@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { WorkspaceService } from './workspace.service';
 import { AuthService } from '../../../core/services/login/platform-admin-session';
 import { RoleReportsComponent } from '../../../features/reports-and-tracking/reports-and-tracking';
+import { normalizeRoleScopes, roleScopeRows } from '../../../core/permissions/role-scopes';
 
 describe('Approved Platform Admin review workflows', () => {
   let s: WorkspaceService;
@@ -222,6 +223,62 @@ describe('Approved Platform Admin review workflows', () => {
     s.setField({ label: 'Role Name' }, ' review ROLE ');
     s.save();
     expect(s.error).toContain('already exists');
+  });
+  it('preserves module scopes through draft restore, review, save, reload and edit', () => {
+    s.openTask('RoleBuilder');
+    s.setField({ label: 'Role Name' }, 'Scoped review role');
+    s.grant('drf.read', true);
+    const scopes = { ...normalizeRoleScopes({}), Clients: 'All', Events: 'All' };
+    s.setField({ label: 'Module scopes' }, scopes);
+    s.saveDraft();
+    s.cancel();
+    s.openTask('RoleBuilder');
+    expect(s.wizard.values['Module scopes']).toEqual(scopes);
+    expect(s.moduleScopeRows(scopes)).toContainEqual(['Calling work (own records)', 'Own']);
+    expect(s.moduleScopeRows(scopes)).toContainEqual(['Master Database', 'All']);
+    s.save();
+    expect(s.error).toBe('');
+    const restored = TestBed.runInInjectionContext(() => new WorkspaceService());
+    const row = restored.rows.RoleBuilder.find(
+      (row: any) => row.values[0] === 'Scoped review role',
+    );
+    expect(row.values[3]).toBe('All / Assigned');
+    expect(row.grants).toEqual(['drf.read']);
+    restored.openTask('RoleBuilder', row);
+    expect(restored.wizard.values['Module scopes']).toEqual(scopes);
+  });
+  it('rejects invalid module scopes and rolls saved scopes back if storage fails', () => {
+    const row = s.rows.RoleBuilder.find((role: any) => !role.locked);
+    const before = JSON.stringify(row);
+    s.openTask('RoleBuilder', row);
+    s.wizard.values['Module scopes'].Events = 'Own';
+    s.save();
+    expect(s.error).toContain('All or Assigned');
+    expect(JSON.stringify(row)).toBe(before);
+    s.wizard.values['Module scopes'].Events = 'All';
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    s.save();
+    expect(s.error).toContain('storage');
+    expect(JSON.stringify(s.rows.RoleBuilder.find((role: any) => role.id === row.id))).toBe(before);
+    expect(s.wizard.values['Module scopes'].Events).toBe('All');
+  });
+  it('uses configured custom-role scopes for user scope summaries and assignment visibility', () => {
+    s.openTask('RoleBuilder');
+    s.setField({ label: 'Role Name' }, 'All scope reviewer');
+    s.setField({ label: 'Module scopes' }, normalizeRoleScopes({}, 'All'));
+    s.save();
+    expect(s.hasAssignedUserScope(['All scope reviewer'])).toBe(false);
+    create('all-scope@example.com', ['All scope reviewer']);
+    expect(s.userScope(s.userRow('all-scope@example.com'))).toBe('All');
+    const role = s.rows.RoleBuilder.find((role: any) => role.values[0] === 'All scope reviewer');
+    s.openTask('RoleBuilder', role);
+    s.wizard.values['Module scopes'].Database = 'Assigned';
+    s.save();
+    expect(s.hasAssignedUserScope(['All scope reviewer'])).toBe(true);
+    expect(s.userScope(s.userRow('all-scope@example.com'))).toBe('All / Assigned');
+    expect(roleScopeRows({})).toContainEqual(['Suppression and flag overrides', 'All']);
   });
   it('protects the last active Platform Admin from disabling or losing its role', () => {
     const admin = s.userRow(auth.session.email);

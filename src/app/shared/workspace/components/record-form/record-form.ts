@@ -6,6 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { WorkspaceService } from '../../data-access/workspace.service';
 import { IconComponent } from '../../../components/platform-admin/ui.components';
 import { RecordReviewComponent } from '../record-review/record-review';
+import { RoleScopesComponent } from '../role-scopes/role-scopes';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -19,6 +20,7 @@ import { RecordReviewComponent } from '../record-review/record-review';
     FormsModule,
     IconComponent,
     RecordReviewComponent,
+    RoleScopesComponent,
   ],
   templateUrl: './record-form.html',
   styleUrl: './record-form.css',

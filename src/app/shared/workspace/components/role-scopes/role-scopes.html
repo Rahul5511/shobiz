@@ -1,0 +1,35 @@
+<section aria-label="Module scope settings">
+  <p class="scope-help">
+    Choose which records this role can access in each module. Assigned scope shows no records until
+    assignments are added.
+  </p>
+  <div class="scope-grid">
+    @for (module of modules; track module) {
+      <label [for]="'role-scope-' + module">
+        <span>{{ module }}</span>
+        <select
+          ngageInput
+          [id]="'role-scope-' + module"
+          [ngModel]="value()[module]"
+          (ngModelChange)="select(module, $event)"
+        >
+          <option value="All">All</option>
+          <option value="Assigned">Assigned</option>
+        </select>
+      </label>
+    }
+  </div>
+  <div class="fixed-scopes">
+    <h3>Fixed feature scopes</h3>
+    @for (item of fixedScopes; track item.feature) {
+      <p>
+        <span>{{ item.feature }}</span
+        ><strong>{{ item.scope }}</strong>
+      </p>
+    }
+    <small
+      >These features keep their fixed scope regardless of the module selection. Scope does not
+      grant feature permissions.</small
+    >
+  </div>
+</section>

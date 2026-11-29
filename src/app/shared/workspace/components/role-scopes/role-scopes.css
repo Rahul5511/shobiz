@@ -1,0 +1,40 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.scope-help,
+small {
+  color: var(--ngage-content-secondary);
+}
+.scope-help {
+  margin: 0 0 var(--ngage-space-l);
+}
+.scope-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--ngage-space-l);
+}
+.scope-grid label {
+  display: grid;
+  gap: var(--ngage-space-s);
+}
+.fixed-scopes {
+  margin-top: var(--ngage-space-l);
+  padding: var(--ngage-space-m);
+  border: 1px solid var(--ngage-border-tertiary);
+  border-radius: 8px;
+  background: var(--ngage-background-hover);
+}
+.fixed-scopes h3 {
+  margin: 0 0 var(--ngage-space-m);
+  font-size: var(--ngage-text-m-size);
+}
+.fixed-scopes p {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ngage-space-m);
+  margin: var(--ngage-space-s) 0;
+}
+.fixed-scopes strong {
+  white-space: nowrap;
+}

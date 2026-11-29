@@ -44,7 +44,9 @@
               <div
                 class="field"
                 [class.full-width]="
-                  ['permissions', 'records', 'fieldrules', 'eventcities'].includes(f.kind)
+                  ['permissions', 'modulescopes', 'records', 'fieldrules', 'eventcities'].includes(
+                    f.kind
+                  )
                 "
               >
                 <label [for]="f.label"
@@ -54,6 +56,12 @@
                   }
                 </label>
                 @switch (f.kind) {
+                  @case ('modulescopes') {
+                    <app-role-scopes
+                      [value]="w.values[f.label]"
+                      (changed)="s.setField(f, $event)"
+                    />
+                  }
                   @case ('permissions') {
                     <input
                       class="permission-search"

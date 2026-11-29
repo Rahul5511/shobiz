@@ -10,12 +10,21 @@
     </header>
     <dl class="review-grid">
       @for (f of section.fields; track f) {
-        <div [class.full-width]="s.isRecordArray(s.value(f)) || f.kind === 'permissions'">
+        <div
+          [class.full-width]="
+            s.isRecordArray(s.value(f)) || ['permissions', 'modulescopes'].includes(f.kind)
+          "
+        >
           <dt>
             {{ s.fieldLabel(f) }}<small>{{ f.source }}</small>
           </dt>
           <dd>
-            @if (f.kind === 'permissions') {
+            @if (f.kind === 'modulescopes') {
+              <app-data-table
+                [headers]="['Module / Feature', 'Scope']"
+                [data]="s.moduleScopeRows(s.value(f))"
+              />
+            } @else if (f.kind === 'permissions') {
               <app-data-table
                 [headers]="['Module', 'Permission', 'Access']"
                 [data]="s.permissionRows()"

@@ -19,6 +19,12 @@ import model from '../data/model';
 import QRCode from 'qrcode';
 import { buildUserHierarchy } from '../models/user-hierarchy';
 import {
+  normalizeRoleScopes,
+  validRoleScopes,
+  roleScopeSummary,
+  roleScopeRows,
+} from '../../../core/permissions/role-scopes';
+import {
   isPlatformAdmin,
   PLATFORM_ADMIN_ENTITIES,
   PLATFORM_ADMIN_WORKFLOWS,
@@ -429,6 +435,10 @@ export class WorkspaceService {
       if (stepIndex >= 0) this.wizard.step = stepIndex;
       if (visitedIndex >= 0) this.wizard.visited = Math.max(this.wizard.step, visitedIndex);
     }
+    if (key === 'RoleBuilder')
+      this.wizard.values['Module scopes'] = normalizeRoleScopes(
+        this.wizard.values['Module scopes'],
+      );
     if (key === 'Events') this.configureEventCities();
     this.normaliseSelections();
     this.view = 'form';
@@ -732,6 +742,10 @@ export class WorkspaceService {
   valid() {
     for (const f of this.step.fields.filter((field: any) => this.fieldVisible(field))) {
       const v = this.wizard.values[f.label];
+      if (f.kind === 'modulescopes' && !validRoleScopes(v)) {
+        this.error = 'Choose All or Assigned for every module scope.';
+        return false;
+      }
       if (
         f.required &&
         (!v || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length))
@@ -980,7 +994,7 @@ export class WorkspaceService {
         w.values['Role Name'],
         w.values.Description,
         w.grants.length + ' granted',
-        'Separate client/event assignments',
+        roleScopeSummary(w.values['Module scopes']),
         'Active',
       ];
       this.grants[w.values['Role Name']] = copy(w.grants);
@@ -1238,12 +1252,14 @@ export class WorkspaceService {
     return this.wizard?.values || this.selected?.details || {};
   }
   value(f: any) {
+    if (f.kind === 'modulescopes') return normalizeRoleScopes(this.reviewValues[f.label]);
     const v = this.reviewValues[f.label];
     return v === undefined || v === null || v === '' ? 'Not provided' : v;
   }
   isRecordArray(v: any) {
     return Array.isArray(v) && v.length && typeof v[0] === 'object';
   }
+  readonly moduleScopeRows = roleScopeRows;
   isArray(v: any) {
     return Array.isArray(v);
   }
@@ -1731,6 +1747,10 @@ export class WorkspaceService {
     return domain ? (name[0] || '') + '***@' + domain : 'Not recorded';
   }
   userScope(row: any): string {
+    const role = this.rows.RoleBuilder.find(
+      (role: any) => role.values[0] === row.details?.Roles?.[0],
+    );
+    if (role?.details?.['Module scopes']) return roleScopeSummary(role.details['Module scopes']);
     return row.details?.Roles?.[0] === 'Super User'
       ? 'All'
       : row.details?.Roles?.[0] === 'Telecaller'
@@ -1738,6 +1758,9 @@ export class WorkspaceService {
         : 'Assigned';
   }
   hasAssignedUserScope(roles: string[] = []): boolean {
+    const role = this.rows.RoleBuilder.find((role: any) => role.values[0] === roles[0]);
+    if (role?.details?.['Module scopes'])
+      return Object.values(normalizeRoleScopes(role.details['Module scopes'])).includes('Assigned');
     return roles.length > 0 && !['Super User', 'Telecaller'].includes(roles[0]);
   }
   fieldVisible(field: { label: string; kind?: string }): boolean {
@@ -1873,7 +1896,7 @@ export class WorkspaceService {
         history: [],
       });
     this.rows.RoleBuilder.forEach((r: any) => {
-      if (!r.locked) r.values[3] = 'Assigned';
+      if (!r.locked) r.values[3] = roleScopeSummary(r.details?.['Module scopes']);
     });
     for (const draft of Object.values(this.drafts) as any[]) {
       if (draft.key !== 'UserRoleGrant') continue;

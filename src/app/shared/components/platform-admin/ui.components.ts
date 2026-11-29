@@ -364,9 +364,6 @@ export class DataTableComponent {
                     variant="border"
                   >
                     <app-icon name="view" />
-                    @if (event) {
-                      <span>View</span>
-                    }
                   </button>
                   @if (userManagement) {
                     @if (r.values[4] === 'Disabled') {
@@ -402,9 +399,6 @@ export class DataTableComponent {
                       variant="border"
                     >
                       <app-icon name="assets" />
-                      @if (event) {
-                        <span>Requirements</span>
-                      }
                     </button>
                   }
                   @if (canEdit(r)) {
@@ -417,9 +411,6 @@ export class DataTableComponent {
                       variant="border"
                     >
                       <app-icon name="edit" />
-                      @if (event) {
-                        <span>Edit</span>
-                      }
                     </button>
                   }
                   @if (editable && !r.locked && ['Draft', 'New'].includes(r.values[4])) {
@@ -455,7 +446,7 @@ export class DataTableComponent {
                       ngageButton
                       variant="border"
                     >
-                      <app-icon name="qr" /><span>Registration QR</span>
+                      <app-icon name="qr" />
                     </button>
                   }
                   @if (sample) {
@@ -480,9 +471,6 @@ export class DataTableComponent {
                       variant="border"
                     >
                       <app-icon name="history" />
-                      @if (event) {
-                        <span>History</span>
-                      }
                     </button>
                   }
                 </div>
