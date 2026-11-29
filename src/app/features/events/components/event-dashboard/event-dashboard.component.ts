@@ -111,24 +111,16 @@ export class EventDashboardComponent {
   }
   get canReadLog() {
     return (
-      this.s.role !== 'Client Contact' && !!this.eventRow && this.events.includes(this.eventRow)
+      this.s.effectiveAccess.permissions['client-requirements-log'] !== 'N' &&
+      !!this.eventRow &&
+      this.events.includes(this.eventRow)
     );
   }
   get canWriteLog() {
-    return (
-      this.canReadLog &&
-      [
-        'Super User',
-        'Account Manager',
-        'Client Servicing Manager',
-        'AG Manager',
-        'AG Head',
-        'Event Executive',
-      ].includes(this.s.role)
-    );
+    return this.canReadLog && this.s.effectiveAccess.permissions['client-requirements-log'] === 'M';
   }
   get canManageExecutives() {
-    return this.s.role !== 'Super User' && this.s.eventEditor && !!this.eventRow;
+    return !this.s.isPlatformAdmin && this.s.eventEditor && !!this.eventRow;
   }
   get daysToEvent() {
     const start = this.details['Event Start Date'];
@@ -136,7 +128,7 @@ export class EventDashboardComponent {
     return start ? Math.ceil((Date.parse(start) - Date.parse(today)) / 86400000) : null;
   }
   get calling() {
-    return this.s.role === 'Telecaller';
+    return this.s.onlyCallingRole;
   }
   get cities(): string[] {
     return [
@@ -171,7 +163,7 @@ export class EventDashboardComponent {
     );
   }
   get approvalAllowed() {
-    return !this.calling && !['DB Head', 'DB Manager'].includes(this.s.role);
+    return this.s.effectiveAccess.permissions['approvals-and-messages'] === 'M';
   }
   get counts() {
     const rows = this.registrations;
@@ -238,7 +230,9 @@ export class EventDashboardComponent {
   get approvers() {
     const counts = new Map<string, number>();
     for (const row of this.registrations.filter((row) => row.approval === 'Approved')) {
-      const name = row.clientApprover || 'Unrecorded';
+      const name = this.s.canViewPii('Registrations')
+        ? row.clientApprover || 'Unrecorded'
+        : 'Restricted';
       counts.set(name, (counts.get(name) || 0) + 1);
     }
     return [...counts.entries()];
@@ -405,14 +399,14 @@ export class EventDashboardComponent {
     link.click();
   }
   schedule() {
-    if (this.s.role === 'Super User' || !this.s.eventEditor || !this.time || !this.eventRow) return;
+    if (this.s.isPlatformAdmin || !this.s.eventEditor || !this.time || !this.eventRow) return;
     this.save(this.eventRow.id, {
       ...this.state,
       schedule: { frequency: this.frequency, time: this.time, format: this.format },
     });
   }
   preview() {
-    if (this.s.role === 'Super User' || !this.s.eventEditor || !this.eventRow) return;
+    if (this.s.isPlatformAdmin || !this.s.eventEditor || !this.eventRow) return;
     try {
       exportTable(
         this.state.schedule?.format || this.format,

@@ -18,7 +18,7 @@ import { xlsx } from '../../../../shared/utils/platform-admin/export';
 export class SampleContactsPage {
   s = inject(WorkspaceService);
   exportSample() {
-    if (this.s.role !== 'DB Manager') return;
+    if (this.s.effectiveAccess.permissions['samples'] !== 'M') return;
     const bytes = xlsx(
       this.s.m.sampleHeaders,
       this.s.sampleRows.slice(0, Math.max(1, this.s.limit)),
@@ -35,7 +35,7 @@ export class SampleContactsPage {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   printSample() {
-    if (this.s.role !== 'DB Manager') return;
+    if (this.s.effectiveAccess.permissions['samples'] !== 'M') return;
     const escape = (x: any) =>
       String(x ?? '').replace(
         /[&<>"']/g,

@@ -479,6 +479,21 @@
               "options": [],
               "kind": "text",
               "multi": false
+            },
+            {
+              "label": "Role type",
+              "kind": "select",
+              "value": "Internal",
+              "required": false,
+              "source": "Follow-up review F-03 to F-06",
+              "options": ["Internal", "Client"]
+            },
+            {
+              "label": "Copy from existing role",
+              "kind": "rolecopy",
+              "value": "",
+              "required": false,
+              "source": "Follow-up review F-03 to F-06"
             }
           ]
         },
@@ -502,6 +517,34 @@
               "options": [],
               "kind": "permissions",
               "multi": false
+            }
+          ]
+        },
+        {
+          "label": "Contact details access",
+          "fields": [
+            {
+              "label": "Contact details access",
+              "kind": "piiaccess",
+              "value": {
+                "Database": "No PII",
+                "Registrations": "No PII",
+                "Response": "No PII"
+              },
+              "required": false,
+              "source": "Follow-up review F-03 to F-06"
+            }
+          ]
+        },
+        {
+          "label": "Can add",
+          "fields": [
+            {
+              "label": "Can add",
+              "kind": "canadd",
+              "value": [],
+              "required": false,
+              "source": "Follow-up review F-03 to F-06"
             }
           ]
         },

@@ -102,13 +102,15 @@ export class RoleReportsComponent {
 
   s = inject(WorkspaceService);
   catalog = [
-    ...(audienceAccess[this.s.role] || []).map((key) => ({
-      key,
-      title: audienceReports[key][0],
-      basis: audienceReports[key][1],
-    })),
+    ...[...new Set(this.s.sessionRoles.flatMap((role) => audienceAccess[role] || []))].map(
+      (key) => ({
+        key,
+        title: audienceReports[key][0],
+        basis: audienceReports[key][1],
+      }),
+    ),
     ...Object.entries(entityReports)
-      .filter(([key]) => this.s.role !== 'Telecaller' && this.s.accessible(key))
+      .filter(([key]) => !this.s.onlyCallingRole && this.s.accessible(key))
       .map(([key, [title, dateField]]) => ({
         key,
         title,
@@ -224,10 +226,10 @@ export class RoleReportsComponent {
     const eventRows: any[] = this.s.scopedEvents;
     const events = new Map(eventRows.map((row) => [String(row.values[0]), row.details || {}]));
     const locations: any[] = this.s.rows.Cities || [];
-    const isClient = this.s.role === 'Client Contact';
+    const isClient = this.s.sessionRoles.every((role) => role === 'Client Contact');
     const email = this.s.auth.session?.email;
     const clientScope = email === 'clientcontact@demo.local' ? 'Northstar Technologies' : null;
-    const isExecutive = this.s.role === 'Event Executive';
+    const isExecutive = this.s.sessionRoles.every((role) => role === 'Event Executive');
     const assignedCaller = email === 'telecaller@demo.local' ? 'Neha Singh' : null;
     const fact = (
       date: unknown,
@@ -257,15 +259,15 @@ export class RoleReportsComponent {
       return { ...result, search: Object.values(result).join(' ').toLowerCase() };
     };
     if (key in audienceReports) {
-      if (!(audienceAccess[this.s.role] || []).includes(key)) return [];
+      if (!this.s.sessionRoles.some((role) => (audienceAccess[role] || []).includes(key)))
+        return [];
       const callReport = key === 'calls' || key === 'queue';
       return this.s.regs
         .filter(
           (row) =>
             (!isClient || (!!clientScope && row.client === clientScope)) &&
             (!isExecutive || events.has(row.event)) &&
-            (this.s.role !== 'Telecaller' ||
-              (!!assignedCaller && row.telecaller === assignedCaller)) &&
+            (!this.s.onlyCallingRole || (!!assignedCaller && row.telecaller === assignedCaller)) &&
             (callReport
               ? row.telecaller &&
                 row.telecaller !== 'Unassigned' &&

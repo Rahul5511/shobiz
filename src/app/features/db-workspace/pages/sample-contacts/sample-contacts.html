@@ -24,14 +24,14 @@
     <app-data-table [headers]="s.m.sampleHeaders" [data]="s.sampleRows" />
     <footer class="record-footer">
       <span>{{ s.sampleRows.length }} sample contacts</span>
-      @if (s.role === 'DB Manager') {
+      @if (s.effectiveAccess.permissions['samples'] === 'M') {
         <div class="row">
           <button (click)="exportSample()" ngageButton variant="border">
             <app-icon name="download" />Excel</button
           ><button (click)="printSample()" ngageButton variant="border">PDF / Print</button>
         </div>
       }
-      @if (s.role !== 'DB Manager') {
+      @if (s.effectiveAccess.permissions['samples'] !== 'M') {
         <span class="muted">View only for this role</span>
       }
     </footer>

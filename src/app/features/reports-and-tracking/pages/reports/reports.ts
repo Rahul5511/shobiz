@@ -65,10 +65,12 @@ export class ReportsPage {
   columns = [true, true, true, true, true, true, true, true, false, false];
   get catalog() {
     return [
-      ...(audienceAccess[this.s.role] || []).map((key) => ({
-        key,
-        title: audienceReports[key][0],
-      })),
+      ...[...new Set(this.s.sessionRoles.flatMap((role) => audienceAccess[role] || []))].map(
+        (key) => ({
+          key,
+          title: audienceReports[key][0],
+        }),
+      ),
       ...Object.entries(entityReports)
         .filter(([key]) => this.s.accessible(key))
         .map(([key, [title]]) => ({ key, title })),
@@ -96,7 +98,7 @@ export class ReportsPage {
   }
   get facts() {
     if (this.invalidRange) return [];
-    return this.s.regs.filter((row) =>
+    return this.s.registrationRows.filter((row) =>
       Object.entries(this.filters).every(([key, value]) => {
         if (!value) return true;
         if (key === 'search' || key === 'more')
@@ -124,7 +126,7 @@ export class ReportsPage {
   options(key: string): string[] {
     return [
       ...new Set<string>(
-        this.s.regs
+        this.s.registrationRows
           .filter(
             (row) =>
               (key !== 'event' || !this.filters.client || row.client === this.filters.client) &&
@@ -165,7 +167,10 @@ export class ReportsPage {
     this.page = 1;
   }
   get indexes() {
-    return this.columns.map((on, index) => (on ? index : -1)).filter((index) => index >= 0);
+    const allowed = this.s.reportColumns(this.headers, 'Registrations');
+    return this.columns
+      .map((on, index) => (on && allowed.includes(this.headers[index]) ? index : -1))
+      .filter((index) => index >= 0);
   }
   get today() {
     return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
@@ -183,6 +188,7 @@ export class ReportsPage {
     );
   }
   values(row: any) {
+    row = this.s.contactProjection(row, 'Registrations');
     return [
       row.id,
       row.name,

@@ -1,4 +1,17 @@
 import {
+  RoleAccess,
+  PII_MODULES,
+  normalizePii,
+  combineRoleAccess,
+  canonicalRole,
+  hasPlatformAdmin,
+  exceedsAccess,
+  ENTITY_FEATURES,
+  entityPiiModule,
+  isPiiField,
+  maskPersonalDetails,
+} from '../../../core/permissions/role-access';
+import {
   PermissionValues,
   PermissionChange,
   PERMISSION_FEATURES,
@@ -6,6 +19,7 @@ import {
   initialPermissionValues,
   validPermissionOptions,
   permissionCellKey,
+  legacyMapping,
 } from '../../../core/permissions/feature-permissions';
 import {
   InvitationPreview,
@@ -25,7 +39,6 @@ import {
   roleScopeRows,
 } from '../../../core/permissions/role-scopes';
 import {
-  isPlatformAdmin,
   PLATFORM_ADMIN_ENTITIES,
   PLATFORM_ADMIN_WORKFLOWS,
   canCreatePlatformAdminRecord,
@@ -104,30 +117,254 @@ export class WorkspaceService {
     } catch {}
     this.migrateReviewData();
   }
+  get sessionRoles(): string[] {
+    return (this.auth.session?.roles || [this.auth.session?.role || ''])
+      .filter(Boolean)
+      .map(canonicalRole);
+  }
+  hasRole(role: string): boolean {
+    return this.sessionRoles.includes(canonicalRole(role));
+  }
+  get isPlatformAdmin() {
+    return hasPlatformAdmin(this.sessionRoles);
+  }
+  // Compatibility for presentation only; authorization always uses combined access.
   get role() {
-    return this.auth.session?.role || '';
+    return this.isPlatformAdmin ? 'Super User' : [...this.sessionRoles].sort()[0] || '';
+  }
+  get effectiveAccess() {
+    return this.accessForRoles(this.sessionRoles);
+  }
+  accessForRoles(names: readonly string[]): RoleAccess {
+    const all = permissionRoles(this.rows.RoleBuilder || []);
+    const values = initialPermissionValues(all, PERMISSION_FEATURES, this.featurePermissionValues);
+    return combineRoleAccess(
+      names.map((name) => {
+        const canonical = canonicalRole(name);
+        const role = all.find((role) => canonicalRole(role.name) === canonical);
+        const stored = this.rows.RoleBuilder?.find(
+          (row: any) => canonicalRole(row.values[0]) === canonical,
+        );
+        const admin = canonical === 'Super User';
+        return {
+          permissions: role ? values[role.id] : {},
+          scopes: normalizeRoleScopes(
+            stored?.details?.['Module scopes'],
+            admin ? 'All' : 'Assigned',
+          ),
+          pii: normalizePii(stored?.details?.['Contact details access'], admin),
+          canAdd: admin ? this.allRoleOptions() : stored?.details?.['Can add'] || [],
+        };
+      }),
+    );
+  }
+  canViewPii(module: 'Database' | 'Registrations' | 'Response'): boolean {
+    return this.effectiveAccess.pii[module] === 'With PII';
+  }
+  contactProjection<T>(value: T, module: 'Database' | 'Registrations' | 'Response'): T {
+    return this.canViewPii(module) ? copy(value) : maskPersonalDetails(value);
+  }
+  projectRecord(row: any, key: string): any {
+    const module = entityPiiModule(key);
+    if (!module || this.canViewPii(module)) return row;
+    return {
+      ...row,
+      details: maskPersonalDetails(row.details || {}),
+      values: row.values.map((value: unknown, i: number) =>
+        isPiiField(this.m.entities[key]?.columns[i] || '') ? 'Restricted' : value,
+      ),
+    };
+  }
+  get registrationRows(): any[] {
+    const visible = new Set(this.scopedEvents.map((event: any) => event.values[0]));
+    return this.contactProjection(
+      this.regs.filter((row) => visible.has(row.event)),
+      'Registrations',
+    );
+  }
+  reportColumns(columns: string[], module: 'Database' | 'Registrations' | 'Response'): string[] {
+    return this.canViewPii(module) ? columns : columns.filter((column) => !isPiiField(column));
+  }
+  readonly piiModules = PII_MODULES;
+  readonly piiRows = (value: unknown) => Object.entries(normalizePii(value));
+  allRoleOptions(): string[] {
+    return [
+      ...new Set<string>([
+        ...this.m.roles,
+        ...this.rows.RoleBuilder.filter(
+          (row: any) => row.values[4] === 'Active' && !row.locked,
+        ).map((row: any) => row.values[0]),
+      ]),
+    ];
+  }
+  get roleTypeLocked(): boolean {
+    const row = this.wizard?.row;
+    return (
+      !!row &&
+      (!!row.details?.['Role type locked'] ||
+        this.rows.Admin.some((user: any) => user.details?.Roles?.includes(row.values[0])) ||
+        this.auth.users.some((user: any) => user.roles.includes(row.values[0])))
+    );
+  }
+  copyRole(name: string) {
+    const w = this.wizard;
+    if (!w || w.key !== 'RoleBuilder' || w.row) return;
+    if (!name) {
+      w.grants = [];
+      Object.assign(w.values, {
+        'Copy from existing role': '',
+        'Role type': 'Internal',
+        'Feature permissions': { 'reports-and-downloads': 'V' },
+        'Module scopes': normalizeRoleScopes({}),
+        'Contact details access': normalizePii({}),
+        'Can add': [],
+      });
+      w.canAddAcknowledged = false;
+      return;
+    }
+    const source = this.rows.RoleBuilder.find(
+      (row: any) => canonicalRole(row.values[0]) === canonicalRole(name),
+    );
+    const access = this.accessForRoles([name]);
+    w.grants = copy(source?.grants || this.grants[name] || []);
+    if (!source)
+      w.grants = Object.entries(legacyMapping)
+        .filter(
+          ([, [feature, level]]) =>
+            access.permissions[feature] === 'M' || access.permissions[feature] === level,
+        )
+        .map(([code]) => code);
+    w.values['Feature permissions'] = copy(access.permissions);
+    w.values['Role type'] =
+      source?.details?.['Role type'] ||
+      (canonicalRole(name) === 'Client Contact' ? 'Client' : 'Internal');
+    w.values['Module scopes'] = copy(access.scopes);
+    w.values['Contact details access'] = copy(access.pii);
+    w.values['Can add'] = copy(access.canAdd);
+    w.values['Copy from existing role'] = name;
+    w.canAddAcknowledged = false;
+  }
+  roleSummary(
+    values = this.reviewValues,
+    grants = this.wizard?.grants || this.selected?.grants || [],
+  ) {
+    const record = {
+      id: 'preview',
+      values: [values['Role Name'] || 'Preview'],
+      grants,
+      details: values,
+    };
+    const role = permissionRoles([record]).find((role) => role.id === 'custom-preview');
+    const permissions =
+      !this.wizard && this.selected
+        ? this.accessForRoles([this.selected.values[0]]).permissions
+        : values['Feature permissions'] || role?.permissions || {};
+    return PERMISSION_FEATURES.filter(
+      (feature) => permissions[feature.id] && permissions[feature.id] !== 'N',
+    ).map((feature) => [feature.name, permissions[feature.id] === 'M' ? 'Manage' : 'View']);
+  }
+  get canAddWarning(): string[] {
+    if (this.wizard?.key !== 'RoleBuilder') return [];
+    const w = this.wizard;
+    const record = {
+      id: 'warning',
+      values: ['Warning preview'],
+      grants: w.grants,
+      details: w.values,
+    };
+    const preview = permissionRoles([record]).find((role) => role.id === 'custom-warning');
+    const owner: RoleAccess = {
+      permissions: w.values['Feature permissions'] || preview?.permissions || {},
+      scopes: normalizeRoleScopes(w.values['Module scopes']),
+      pii: normalizePii(w.values['Contact details access']),
+      canAdd: w.values['Can add'] || [],
+    };
+    return owner.canAdd.filter((name) => exceedsAccess(this.accessForRoles([name]), owner));
+  }
+  readonly roleFeatures = PERMISSION_FEATURES;
+  readonly roleFeatureGroups = [
+    ...new Set(PERMISSION_FEATURES.map((feature) => feature.module)),
+  ].map((module) => ({
+    module,
+    features: PERMISSION_FEATURES.filter((feature) => feature.module === module),
+  }));
+  roleFeatureOptions(feature: any) {
+    return validPermissionOptions(
+      {
+        id: 'draft',
+        name: '',
+        abbreviation: '',
+        fixed: false,
+        type: this.wizard?.values['Role type'] === 'Client' ? 'Client' : 'Internal',
+        permissions: {},
+      },
+      feature,
+    );
+  }
+  setRoleFeature(feature: string, level: 'N' | 'V' | 'M') {
+    const w = this.wizard;
+    w.values['Feature permissions'] = { ...w.values['Feature permissions'], [feature]: level };
+    w.grants = w.grants.filter((code: string) => legacyMapping[code]?.[0] !== feature);
+    for (const [code, mapping] of Object.entries(legacyMapping))
+      if (mapping[0] === feature && (mapping[1] === level || (level === 'M' && mapping[1] === 'V')))
+        w.grants.push(code);
+    w.canAddAcknowledged = false;
+  }
+  setPii(module: string, level: string) {
+    this.setField(
+      { label: 'Contact details access' },
+      { ...this.wizard.values['Contact details access'], [module]: level },
+    );
+  }
+  toggleCanAdd(name: string, checked: boolean) {
+    const w = this.wizard;
+    const current: string[] = w.values['Can add'] || [];
+    this.setField(
+      { label: 'Can add' },
+      checked ? [...new Set([...current, name])] : current.filter((role) => role !== name),
+    );
+  }
+  reviewCanAdd() {
+    this.wizard.step = this.wizard.flow.steps.findIndex((step: any) => step.label === 'Can add');
+    this.wizard.canAddAcknowledged = false;
   }
   get roleName() {
-    return this.labelRole(this.role);
+    return this.roleLabels(this.sessionRoles);
   }
   labelRole(r: string) {
     return r === 'Super User' ? 'Platform Admin' : r;
   }
   get entities() {
-    return isPlatformAdmin(this.role) ? PLATFORM_ADMIN_ENTITIES : [];
+    return this.isPlatformAdmin
+      ? PLATFORM_ADMIN_ENTITIES
+      : Object.keys(ENTITY_FEATURES).filter(
+          (key) =>
+            this.m.entities[key] &&
+            ['M', 'V'].includes(this.effectiveAccess.permissions[ENTITY_FEATURES[key]]),
+        );
   }
   get flowKeys() {
-    return isPlatformAdmin(this.role) ? PLATFORM_ADMIN_WORKFLOWS : [];
+    return this.isPlatformAdmin
+      ? PLATFORM_ADMIN_WORKFLOWS
+      : Object.keys(this.m.flows).filter(
+          (key) =>
+            this.effectiveAccess.permissions[ENTITY_FEATURES[key]] === 'M' ||
+            (key === 'Admin' && this.effectiveAccess.canAdd.length > 0),
+        );
   }
   can(k: string) {
     return this.flowKeys.includes(k);
   }
   canCreate(k: string) {
-    return isPlatformAdmin(this.role) && canCreatePlatformAdminRecord(k);
+    return this.isPlatformAdmin ? canCreatePlatformAdminRecord(k) : this.can(k);
   }
   masterFocusRequest = signal(0);
   accessible(k: string) {
-    return this.entities.includes(k) || canOpenPlatformAdminPage(this.role, k);
+    return (
+      this.entities.includes(k) ||
+      (k === 'Admin' && this.effectiveAccess.canAdd.length > 0) ||
+      (this.isPlatformAdmin && k === 'RolePermissions')
+    );
   }
   resetData(persist = true) {
     this.rows = Object.fromEntries(
@@ -249,9 +486,9 @@ export class WorkspaceService {
   canExportList(k: string) {
     return (
       !(
-        this.role === 'Telecaller' &&
+        this.onlyCallingRole &&
         ['Calling', 'CallingAssign', 'Updates', 'AudienceContacts'].includes(k)
-      ) && !(k === 'Sample' && this.role !== 'DB Manager')
+      ) && !(k === 'Sample' && this.effectiveAccess.permissions['samples'] !== 'M')
     );
   }
   exportReason(k: string) {
@@ -344,7 +581,11 @@ export class WorkspaceService {
         step.fields = step.fields.filter((field: any) => field.label !== 'Event Executives');
     if (key === 'Events' && this.eventEditor)
       for (const field of this.fields(f)) if (field.label === 'State') field.required = false;
-    if (key === 'SampleFeedback' && this.role === 'Client Contact')
+    if (
+      key === 'SampleFeedback' &&
+      this.sessionRoles.length === 1 &&
+      this.hasRole('Client Contact')
+    )
       f.steps.forEach((s: any) => {
         if (s.label === 'Decision')
           s.fields = s.fields.filter((x: any) =>
@@ -435,10 +676,32 @@ export class WorkspaceService {
       if (stepIndex >= 0) this.wizard.step = stepIndex;
       if (visitedIndex >= 0) this.wizard.visited = Math.max(this.wizard.step, visitedIndex);
     }
-    if (key === 'RoleBuilder')
+    if (key === 'RoleBuilder') {
       this.wizard.values['Module scopes'] = normalizeRoleScopes(
         this.wizard.values['Module scopes'],
       );
+      this.wizard.values['Contact details access'] = normalizePii(
+        this.wizard.values['Contact details access'],
+      );
+      this.wizard.values['Role type'] ||= 'Internal';
+      this.wizard.values['Can add'] ||= [];
+      this.wizard.canAddAcknowledged = false;
+      if (row && !draft)
+        this.wizard.values['Feature permissions'] = copy(
+          this.accessForRoles([row.values[0]]).permissions,
+        );
+      if (!this.wizard.values['Feature permissions']) {
+        const preview = permissionRoles([
+          {
+            id: 'initial',
+            values: ['Initial preview'],
+            grants: this.wizard.grants,
+            details: this.wizard.values,
+          },
+        ]).find((role) => role.id === 'custom-initial');
+        this.wizard.values['Feature permissions'] = copy(preview?.permissions || {});
+      }
+    }
     if (key === 'Events') this.configureEventCities();
     this.normaliseSelections();
     this.view = 'form';
@@ -467,7 +730,18 @@ export class WorkspaceService {
   setField(f: any, value: any) {
     const w = this.wizard;
     if (!w) return;
+    if (w.key === 'RoleBuilder' && f.label === 'Role type' && this.roleTypeLocked) return;
     w.values[f.label] = value;
+    if (w.key === 'RoleBuilder') {
+      w.canAddAcknowledged = false;
+      if (f.label === 'Role type')
+        for (const feature of PERMISSION_FEATURES) {
+          const options = this.roleFeatureOptions(feature);
+          const current = w.values['Feature permissions']?.[feature.id] || 'N';
+          if (!options.includes(current))
+            this.setRoleFeature(feature.id, options[options.length - 1] as 'N' | 'V' | 'M');
+        }
+    }
     if (w.key === 'Events' && ['Event Type', 'City'].includes(f.label)) this.configureEventCities();
     if (w.key === 'Admin' && f.label === 'Event') w.values.City = [];
     if (w.key === 'Admin' && f.label === 'Email' && !w.row) {
@@ -534,14 +808,19 @@ export class WorkspaceService {
     return this.rows.Admin.find((row: any) => row.values[1] === email);
   }
   roleOptions() {
-    return [
-      ...new Set<string>([
-        ...this.m.roles,
-        ...this.rows.RoleBuilder.filter(
-          (row: any) => row.values[4] === 'Active' && !row.locked,
-        ).map((row: any) => row.values[0]),
-      ]),
-    ];
+    if (this.wizard?.key !== 'Admin' && this.wizard?.key !== 'UserRoleGrant')
+      return this.allRoleOptions();
+    const allowed = this.effectiveAccess.canAdd.map(canonicalRole);
+    const existing =
+      this.wizard?.row ||
+      this.userRow(
+        String(this.wizard?.values.Email || '')
+          .trim()
+          .toLowerCase(),
+      );
+    return this.allRoleOptions().filter(
+      (role) => allowed.includes(canonicalRole(role)) || existing?.details?.Roles?.includes(role),
+    );
   }
   optionLabel(f: any, value: string) {
     if (f.label === 'User') return (this.userRow(value)?.values[0] || value) + ' (' + value + ')';
@@ -720,6 +999,7 @@ export class WorkspaceService {
   }
   locked(f: any) {
     const w = this.wizard;
+    if (w.key === 'RoleBuilder' && f.label === 'Role type') return this.roleTypeLocked;
     return (
       (['Admin', 'UserRoleGrant'].includes(w.key) &&
         f.label === 'Email' &&
@@ -917,6 +1197,49 @@ export class WorkspaceService {
       return;
     }
     if (w.key === 'RoleBuilder') {
+      if (
+        PERMISSION_FEATURES.some(
+          (feature) =>
+            !this.roleFeatureOptions(feature).includes(
+              w.values['Feature permissions']?.[feature.id] || 'N',
+            ),
+        )
+      ) {
+        this.error = 'Choose a valid feature permission.';
+        return;
+      }
+      if (!['Internal', 'Client'].includes(w.values['Role type'])) {
+        this.error = 'Choose Internal or Client role type.';
+        return;
+      }
+      if (
+        this.roleTypeLocked &&
+        w.values['Role type'] !== (w.row.details?.['Role type'] || 'Internal')
+      ) {
+        this.error = 'Role type is locked because users hold this role.';
+        return;
+      }
+      if (
+        PII_MODULES.some(
+          (module) =>
+            !['No PII', 'With PII'].includes(w.values['Contact details access']?.[module]),
+        )
+      ) {
+        this.error = 'Choose contact details access for every module.';
+        return;
+      }
+      if (
+        !Array.isArray(w.values['Can add']) ||
+        w.values['Can add'].some((name: string) => !this.allRoleOptions().includes(name))
+      ) {
+        this.error = 'Choose valid roles in Can add.';
+        return;
+      }
+      if (this.canAddWarning.length && !w.canAddAcknowledged) {
+        w.canAddWarningPending = true;
+        w.step = w.flow.steps.length - 1;
+        return;
+      }
       w.values['Role Name'] = String(w.values['Role Name']).trim();
       if (['platform admin', 'super user'].includes(w.values['Role Name'].toLowerCase())) {
         this.error = 'The Platform Admin system role is reserved.';
@@ -978,7 +1301,12 @@ export class WorkspaceService {
           created: new Date().toISOString(),
           history: [],
         };
-    row.details = { ...row.details, ...copy(w.values) };
+    const savedValues = copy(w.values);
+    const protectedModule = entityPiiModule(w.key);
+    if (protectedModule && !this.canViewPii(protectedModule))
+      for (const label of Object.keys(savedValues))
+        if (isPiiField(label)) delete savedValues[label];
+    row.details = { ...row.details, ...savedValues };
     if (w.key === 'Clients') row.details['Postal code'] = w.values['PIN Code'];
     row.flow = w.key;
     row.values[0] = String(w.values[w.flow.identity] || row.values[0]);
@@ -988,6 +1316,7 @@ export class WorkspaceService {
           ? 'Active'
           : 'Draft';
     if (w.key === 'RoleBuilder') {
+      this.featurePermissionValues['custom-' + row.id] = copy(w.values['Feature permissions']);
       row.grants = copy(w.grants);
       row.details['Granted permissions'] = copy(w.grants);
       row.values = [
@@ -1009,8 +1338,14 @@ export class WorkspaceService {
             );
           user.values[2] = this.roleLabels(user.details?.Roles || []);
         }
-        for (const draft of Object.values(this.drafts) as any[])
+        for (const role of this.rows.RoleBuilder)
+          if (Array.isArray(role.details?.['Can add']))
+            role.details['Can add'] = rename(role.details['Can add']);
+        for (const draft of Object.values(this.drafts) as any[]) {
           if (Array.isArray(draft.values?.Roles)) draft.values.Roles = rename(draft.values.Roles);
+          if (Array.isArray(draft.values?.['Can add']))
+            draft.values['Can add'] = rename(draft.values['Can add']);
+        }
         delete this.grants[previousRole];
       }
     }
@@ -1071,7 +1406,10 @@ export class WorkspaceService {
           r.decidedAt = new Date().toISOString();
           r.decidedBy = w.values.Approver || this.auth.session?.name;
           r.clientApprover =
-            w.values.Approver || (this.role === 'Client Contact' ? this.auth.session?.name : '');
+            w.values.Approver ||
+            (this.sessionRoles.length === 1 && this.hasRole('Client Contact')
+              ? this.auth.session?.name
+              : '');
         }
       }
     }
@@ -1112,26 +1450,32 @@ export class WorkspaceService {
       })
     )
       return;
-    if (previousRole && previousRole !== row.values[0] && this.auth.session?.role === previousRole)
+    if (previousRole && previousRole !== row.values[0] && this.sessionRoles.includes(previousRole))
       this.auth.logout();
     this.wizard = null;
     this.view = 'list';
     this.key = k;
   }
   get scopedEvents(): any[] {
+    if (this.effectiveAccess.scopes['Events'] === 'All') return this.rows.Events;
     const email = this.auth.session?.email;
-    if (this.role === 'Client Contact')
-      return email === 'clientcontact@demo.local'
-        ? this.rows.Events.filter((row: any) => row.details?.Client === 'Northstar Technologies')
-        : [];
-    if (this.role !== 'Event Executive' || email === 'eventexecutive@demo.local')
-      return this.rows.Events;
-    let assignments: any = {};
+    const user = this.userRow(email || '');
+    const assignment = user?.details?.['Access assignment'] || {};
+    const assigned = [assignment.Event].flat().filter(Boolean);
+    const clients = [assignment.Client].flat().filter(Boolean);
+    let executives: any = {};
     try {
-      assignments = JSON.parse(localStorage.getItem('ngage-event-dashboard') || '{}');
+      executives = JSON.parse(localStorage.getItem('ngage-event-dashboard') || '{}');
     } catch {}
-    return this.rows.Events.filter((row: any) =>
-      assignments[row.id]?.executives?.some((user: any) => user.email === email),
+    return this.rows.Events.filter(
+      (row: any) =>
+        assigned.includes(row.values[0]) ||
+        clients.includes(row.details?.Client) ||
+        executives[row.id]?.executives?.some((person: any) => person.email === email) ||
+        (this.hasRole('Client Contact') &&
+          email === 'clientcontact@demo.local' &&
+          row.details?.Client === 'Northstar Technologies') ||
+        (this.hasRole('Event Executive') && email === 'eventexecutive@demo.local'),
     );
   }
   get listRows() {
@@ -1183,15 +1527,14 @@ export class WorkspaceService {
           'View assets',
         ];
       return {
-        ...r,
-        values,
+        ...this.projectRecord({ ...r, values }, this.key),
         source: r,
         cities: this.recordCities(r),
         cityDetails: this.eventCityDetails(r),
         lastAdmin:
           this.key === 'Admin' &&
           r.values[4] === 'Active' &&
-          r.details?.Roles?.[0] === 'Super User' &&
+          hasPlatformAdmin(r.details?.Roles || []) &&
           this.lastActiveAdmin,
       };
     });
@@ -1201,7 +1544,7 @@ export class WorkspaceService {
     this.requirementsFocus = false;
     if (this.key === 'Events' && !this.scopedEvents.includes(row)) return;
     if (this.key === 'Events') this.event = row.values[0];
-    this.selected = row;
+    this.selected = this.projectRecord(row, this.key);
     this.wizard = null;
     this.view = 'detail';
   }
@@ -1253,6 +1596,7 @@ export class WorkspaceService {
   }
   value(f: any) {
     if (f.kind === 'modulescopes') return normalizeRoleScopes(this.reviewValues[f.label]);
+    if (f.kind === 'piiaccess') return normalizePii(this.reviewValues[f.label]);
     const v = this.reviewValues[f.label];
     return v === undefined || v === null || v === '' ? 'Not provided' : v;
   }
@@ -1272,10 +1616,15 @@ export class WorkspaceService {
   historyRows() {
     return (this.selected?.history || []).map((x: any) => Object.values(x));
   }
+  get rolePermissionOptions() {
+    return this.m.permissions.filter(
+      (p: any) => !['user.access.manage', 'role.manage', 'permission.assign'].includes(p.code),
+    );
+  }
   get permissionModules() {
     return [
       ...new Set(
-        this.m.permissions
+        this.rolePermissionOptions
           .filter((p: any) =>
             (p.label + ' ' + p.module + ' ' + p.code)
               .toLowerCase()
@@ -1286,7 +1635,7 @@ export class WorkspaceService {
     ];
   }
   modulePermissions(mod: any) {
-    return this.m.permissions.filter(
+    return this.rolePermissionOptions.filter(
       (p: any) =>
         p.module === mod &&
         (p.label + ' ' + p.code).toLowerCase().includes(this.permissionQuery.toLowerCase()),
@@ -1296,9 +1645,23 @@ export class WorkspaceService {
     return this.wizard.grants.includes(code);
   }
   grant(code: string, on: boolean) {
+    this.wizard.canAddAcknowledged = false;
     this.wizard.grants = on
       ? [...new Set([...this.wizard.grants, code])]
       : this.wizard.grants.filter((x: string) => x !== code);
+    const mapping = legacyMapping[code];
+    if (mapping && this.wizard.values['Feature permissions']) {
+      const feature = mapping[0];
+      const levels = this.wizard.grants
+        .map((grant: string) => legacyMapping[grant])
+        .filter((entry: any) => entry?.[0] === feature)
+        .map((entry: any) => entry[1]);
+      this.wizard.values['Feature permissions'][feature] = levels.includes('M')
+        ? 'M'
+        : levels.includes('V')
+          ? 'V'
+          : 'N';
+    }
   }
   permissionRows() {
     const g =
@@ -1366,7 +1729,7 @@ export class WorkspaceService {
     this.wizard.values[f.label].push({ Platform: '', URL: '' });
   }
   get eventEditor() {
-    return ['Super User', 'Account Manager', 'Client Servicing Manager'].includes(this.role);
+    return this.effectiveAccess.permissions['event-details'] === 'M';
   }
   get eventNames() {
     return this.scopedEvents.map((r: any) => r.values[0]);
@@ -1377,10 +1740,22 @@ export class WorkspaceService {
       'Northstar Technologies'
     );
   }
+  get onlyCallingRole() {
+    return this.sessionRoles.length > 0 && this.sessionRoles.every((role) => role === 'Telecaller');
+  }
   get eventData() {
-    return this.regs.filter(
-      (r) =>
-        r.event === this.event && (this.role !== 'Telecaller' || r.telecaller === 'Neha Singh'),
+    const events = new Set(this.scopedEvents.map((row: any) => row.values[0]));
+    return this.contactProjection(
+      this.regs.filter(
+        (r) =>
+          events.has(r.event) &&
+          r.event === this.event &&
+          (!this.onlyCallingRole ||
+            r.telecaller === this.auth.session?.name ||
+            (this.auth.session?.email === 'telecaller@demo.local' &&
+              r.telecaller === 'Neha Singh')),
+      ),
+      this.calling ? 'Response' : 'Registrations',
     );
   }
   get counters() {
@@ -1403,7 +1778,7 @@ export class WorkspaceService {
   }
   get metrics() {
     const c = this.counters;
-    if (this.role === 'Telecaller')
+    if (this.onlyCallingRole)
       return [
         { label: 'My assigned contacts', value: c.assigned, target: 'calling' },
         { label: 'Unique contacts called', value: c.called, target: 'called' },
@@ -1494,9 +1869,7 @@ export class WorkspaceService {
         ];
   }
   get reportRows() {
-    const pii = this.calling
-      ? ['Response Manager', 'Response Head', 'Telecaller'].includes(this.role)
-      : !['DB Head', 'DB Manager'].includes(this.role);
+    const pii = this.canViewPii(this.calling ? 'Response' : 'Registrations');
     return this.reportData.map((r) =>
       this.calling
         ? [
@@ -1747,24 +2120,22 @@ export class WorkspaceService {
     return domain ? (name[0] || '') + '***@' + domain : 'Not recorded';
   }
   userScope(row: any): string {
-    const role = this.rows.RoleBuilder.find(
-      (role: any) => role.values[0] === row.details?.Roles?.[0],
-    );
-    if (role?.details?.['Module scopes']) return roleScopeSummary(role.details['Module scopes']);
-    return row.details?.Roles?.[0] === 'Super User'
-      ? 'All'
-      : row.details?.Roles?.[0] === 'Telecaller'
-        ? 'Own'
-        : 'Assigned';
+    if ((row.details?.Roles || []).length === 1 && row.details.Roles[0] === 'Telecaller')
+      return 'Own';
+    return roleScopeSummary(this.accessForRoles(row.details?.Roles || []).scopes);
   }
   hasAssignedUserScope(roles: string[] = []): boolean {
-    const role = this.rows.RoleBuilder.find((role: any) => role.values[0] === roles[0]);
-    if (role?.details?.['Module scopes'])
-      return Object.values(normalizeRoleScopes(role.details['Module scopes'])).includes('Assigned');
-    return roles.length > 0 && !['Super User', 'Telecaller'].includes(roles[0]);
+    return (
+      roles.length > 0 &&
+      Object.values(this.accessForRoles(roles).scopes).includes('Assigned') &&
+      !hasPlatformAdmin(roles) &&
+      !roles.every((role) => role === 'Telecaller')
+    );
   }
   fieldVisible(field: { label: string; kind?: string }): boolean {
     const key = this.wizard?.key || this.selected?.flow;
+    const piiModule = entityPiiModule(key);
+    if (piiModule && !this.canViewPii(piiModule) && isPiiField(field.label)) return false;
     if (key === 'Admin' && ['Client', 'Event', 'Country', 'State', 'City'].includes(field.label))
       return this.hasAssignedUserScope(this.reviewValues.Roles || []);
     return (
@@ -1890,12 +2261,31 @@ export class WorkspaceService {
         ],
         details: {
           'Role Name': 'Platform Admin',
-          Description: 'Fixed system role. The 22-feature replacement model is deferred.',
+          Description: 'Fixed system role with full Platform Admin access.',
+          'Role type': 'Internal',
+          'Contact details access': normalizePii({}, true),
+          'Module scopes': normalizeRoleScopes({}, 'All'),
+          'Can add': [...this.m.roles],
         },
         flow: 'RoleBuilder',
         history: [],
       });
     this.rows.RoleBuilder.forEach((r: any) => {
+      r.details ||= {};
+      r.details['Role type'] ||= 'Internal';
+      if (
+        this.rows.Admin.some((user: any) =>
+          user.details?.Roles?.some(
+            (name: string) => canonicalRole(name) === canonicalRole(r.values[0]),
+          ),
+        )
+      )
+        r.details['Role type locked'] = true;
+      r.details['Contact details access'] = normalizePii(
+        r.details['Contact details access'],
+        !!r.locked,
+      );
+      r.details['Can add'] ||= r.locked ? [...this.m.roles] : [];
       if (!r.locked) r.values[3] = roleScopeSummary(r.details?.['Module scopes']);
     });
     for (const draft of Object.values(this.drafts) as any[]) {
@@ -1926,7 +2316,7 @@ export class WorkspaceService {
   get lastActiveAdmin(): boolean {
     return (
       this.rows.Admin.filter(
-        (r: any) => r.values[4] === 'Active' && r.details?.Roles?.[0] === 'Super User',
+        (r: any) => r.values[4] === 'Active' && hasPlatformAdmin(r.details?.Roles || []),
       ).length <= 1
     );
   }
@@ -1940,10 +2330,15 @@ export class WorkspaceService {
     const roles = w.row
       ? [...new Set<string>(v.Roles || [])]
       : [...new Set<string>([...currentRoles, ...(v.Roles || [])])];
+    const allowed = this.effectiveAccess.canAdd;
+    if (roles.some((role) => !currentRoles.includes(role) && !allowed.includes(role))) {
+      this.error = 'You can only assign roles in your Can add list.';
+      return;
+    }
     if (
       existing?.values[4] === 'Active' &&
-      currentRoles[0] === 'Super User' &&
-      roles[0] !== 'Super User' &&
+      hasPlatformAdmin(currentRoles) &&
+      !hasPlatformAdmin(roles) &&
       this.lastActiveAdmin
     ) {
       this.error = 'At least one Platform Admin must remain active.';
@@ -1991,6 +2386,12 @@ export class WorkspaceService {
       Roles: roles,
       'Access assignment': { ...previous, ...copy(v), Roles: roles, Event: events, City: cities },
     };
+    for (const name of roles) {
+      const heldRole = this.rows.RoleBuilder.find(
+        (role: any) => canonicalRole(role.values[0]) === canonicalRole(name),
+      );
+      if (heldRole) heldRole.details['Role type locked'] = true;
+    }
     const status = existing?.values[4] === 'Disabled' ? 'Disabled' : 'Active';
     row.values = [
       name,
@@ -2035,7 +2436,10 @@ export class WorkspaceService {
     this.wizard = null;
     this.view = 'list';
     this.notice = 'User access saved. Invitation prepared locally - not sent.';
-    if (email === this.auth.session?.email && roles[0] !== this.auth.session?.role)
+    if (
+      email === this.auth.session?.email &&
+      [...roles].sort().join('|') !== [...this.sessionRoles].sort().join('|')
+    )
       this.auth.logout();
   }
   get hierarchyUsers() {
@@ -2112,7 +2516,7 @@ export class WorkspaceService {
     const row = candidate.source || candidate;
     if (
       row.values[4] === 'Active' &&
-      row.details?.Roles?.[0] === 'Super User' &&
+      hasPlatformAdmin(row.details?.Roles || []) &&
       this.lastActiveAdmin
     ) {
       this.error = 'The last active Platform Admin cannot be disabled.';
@@ -2151,13 +2555,13 @@ export class WorkspaceService {
               ? ['Event Executive']
               : assignment.entity === 'Assignment'
                 ? [record?.details?.['Manager role']].filter(Boolean)
-                : (source?.details?.Roles || []).slice(0, 1);
+                : source?.details?.Roles || [];
     return this.rows.Admin.filter(
       (row: any) =>
         row.id !== this.disableTarget?.id &&
         row.values[4] === 'Active' &&
         required.length &&
-        required.includes(row.details?.Roles?.[0]),
+        (row.details?.Roles || []).some((role: string) => required.includes(role)),
     );
   }
   enableUser(candidate: any) {
@@ -2184,7 +2588,7 @@ export class WorkspaceService {
     const snapshot = this.reviewSnapshot();
     if (
       row.values[4] === 'Active' &&
-      row.details?.Roles?.[0] === 'Super User' &&
+      hasPlatformAdmin(row.details?.Roles || []) &&
       this.lastActiveAdmin
     ) {
       this.error = 'The last active Platform Admin cannot be disabled.';
@@ -2346,15 +2750,14 @@ export class WorkspaceService {
     return roles.map((role) => this.labelRole(role)).join(', ');
   }
   get userAccessPreview(): string[] {
-    const role = this.wizard?.values.Roles?.[0];
-    if (!role) return [];
-    if (role === 'Super User') return this.entities.map((key) => this.m.entities[key].label);
-    const configured = this.grants[role];
-    return configured
-      ? this.m.permissions
-          .filter((permission: any) => configured.includes(permission.code))
-          .map((permission: any) => permission.label)
-      : (this.m.roleEntities[role] || []).map((key: string) => this.m.entities[key]?.label || key);
+    const access = this.accessForRoles(this.wizard?.values.Roles || []);
+    return PERMISSION_FEATURES.filter((feature) => access.permissions[feature.id] !== 'N').map(
+      (feature) =>
+        feature.name + ': ' + (access.permissions[feature.id] === 'M' ? 'Manage' : 'View'),
+    );
+  }
+  get userEffectiveAccess() {
+    return this.accessForRoles(this.wizard?.values.Roles || this.selected?.details?.Roles || []);
   }
 
   prepareShare(
@@ -2365,6 +2768,7 @@ export class WorkspaceService {
     columns: string[],
   ) {
     const snapshot = this.reviewSnapshot();
+    columns = this.reportColumns(columns, 'Registrations');
     if (!columns.length) {
       this.error = 'Select at least one report column.';
       return false;

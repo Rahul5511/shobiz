@@ -1,4 +1,4 @@
-@for (section of s.reviewSections; track section; let i = $index) {
+@for (section of s.reviewSections; track section.label; let i = $index) {
   <section class="review-section">
     <header>
       <h3>{{ section.label }}</h3>
@@ -9,25 +9,41 @@
       }
     </header>
     <dl class="review-grid">
-      @for (f of section.fields; track f) {
+      @for (f of section.fields; track f.label) {
         <div
           [class.full-width]="
-            s.isRecordArray(s.value(f)) || ['permissions', 'modulescopes'].includes(f.kind)
+            s.isRecordArray(s.value(f)) ||
+            ['permissions', 'modulescopes', 'piiaccess', 'canadd'].includes(f.kind)
           "
         >
           <dt>
             {{ s.fieldLabel(f) }}<small>{{ f.source }}</small>
           </dt>
           <dd>
-            @if (f.kind === 'modulescopes') {
+            @if (f.kind === 'piiaccess') {
+              <app-data-table
+                [headers]="['Module', 'Contact details access']"
+                [data]="s.piiRows(s.reviewValues[f.label])"
+              />
+            } @else if (f.kind === 'canadd') {
+              {{ s.roleLabels(s.reviewValues[f.label] || []) || 'Cannot add roles' }}
+            } @else if (f.kind === 'modulescopes') {
               <app-data-table
                 [headers]="['Module / Feature', 'Scope']"
                 [data]="s.moduleScopeRows(s.value(f))"
               />
             } @else if (f.kind === 'permissions') {
               <app-data-table
-                [headers]="['Module', 'Permission', 'Access']"
-                [data]="s.permissionRows()"
+                [headers]="
+                  (s.wizard?.key || s.selected?.flow) === 'RoleBuilder'
+                    ? ['Feature', 'Access']
+                    : ['Module', 'Permission', 'Access']
+                "
+                [data]="
+                  (s.wizard?.key || s.selected?.flow) === 'RoleBuilder'
+                    ? s.roleSummary()
+                    : s.permissionRows()
+                "
               />
             } @else {
               @if (s.isRecordArray(s.value(f))) {
@@ -58,5 +74,12 @@
         </div>
       }
     </dl>
+  </section>
+}
+
+@if ((s.wizard?.key || s.selected?.flow) === 'RoleBuilder') {
+  <section class="review-section">
+    <h3>Access summary</h3>
+    <app-data-table [headers]="['Feature', 'Access']" [data]="s.roleSummary()" />
   </section>
 }

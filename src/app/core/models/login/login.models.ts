@@ -8,6 +8,7 @@ export interface AuthUser {
   readonly id: string;
   readonly name: string;
   readonly email: string;
+  /** Legacy display label for single-role accounts; never used as an access selector. */
   readonly role?: string;
   readonly roles?: readonly string[];
 }

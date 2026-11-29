@@ -73,18 +73,20 @@ describe('LoginService dummy login', () => {
     localStorage.clear();
   });
 
-  it('uses the first assigned role and changes the demo password only in this service session', async () => {
+  it('keeps all assigned roles without an active multi-role selection and changes the demo password only in this service session', async () => {
     localStorage.clear();
     const api = new LoginService();
     api.upsertDemoUser(
       'new@demo.local',
       'New User',
-      ['Super User', 'Account Manager'],
+      ['Account Manager', 'Super User'],
       'Email & Password',
     );
     const result = firstValueFrom(api.login({ email: 'new@demo.local', password: 'Demo@123' }));
     await vi.advanceTimersByTimeAsync(650);
-    expect((await result).role).toBe('Super User');
+    const user = await result;
+    expect(user.role).toBeUndefined();
+    expect(user.roles).toEqual(['Account Manager', 'Super User']);
     expect(api.changePassword('new@demo.local', 'wrong', 'Changed@123', 'Changed@123')).toContain(
       'incorrect',
     );

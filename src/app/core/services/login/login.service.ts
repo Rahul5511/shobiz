@@ -45,7 +45,13 @@ export class LoginService {
           request.password !== (this.passwords[email] || accounts.password)
         )
           throw new AuthApiError('invalid-credentials');
-        return { id: email, name: user.name, email, role: user.roles[0], roles: [...user.roles] };
+        return {
+          id: email,
+          name: user.name,
+          email,
+          role: user.roles.length === 1 ? user.roles[0] : undefined,
+          roles: [...user.roles],
+        };
       }),
     );
   }

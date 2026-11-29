@@ -44,9 +44,15 @@
               <div
                 class="field"
                 [class.full-width]="
-                  ['permissions', 'modulescopes', 'records', 'fieldrules', 'eventcities'].includes(
-                    f.kind
-                  )
+                  [
+                    'permissions',
+                    'modulescopes',
+                    'piiaccess',
+                    'canadd',
+                    'records',
+                    'fieldrules',
+                    'eventcities',
+                  ].includes(f.kind)
                 "
               >
                 <label [for]="f.label"
@@ -56,6 +62,67 @@
                   }
                 </label>
                 @switch (f.kind) {
+                  @case ('rolecopy') {
+                    <select
+                      [id]="f.label"
+                      [disabled]="!!w.row"
+                      [ngModel]="w.values[f.label]"
+                      (ngModelChange)="s.copyRole($event)"
+                    >
+                      <option value="">Start without copying</option>
+                      @for (role of s.allRoleOptions(); track role) {
+                        <option [value]="role">{{ s.labelRole(role) }}</option>
+                      }
+                    </select>
+                    <small
+                      >Copies access settings into this new role. Its name and description stay
+                      separate.</small
+                    >
+                  }
+                  @case ('piiaccess') {
+                    <p>
+                      Personal names, email addresses and phone numbers are masked with No PII. This
+                      applies to contact screens, downloads and prepared sharing.
+                    </p>
+                    @for (module of s.piiModules; track module) {
+                      <fieldset class="role-access-choice">
+                        <legend>{{ module }}</legend>
+                        @for (level of ['No PII', 'With PII']; track level) {
+                          <label class="checkbox-label"
+                            ><input
+                              type="radio"
+                              [name]="'pii-' + module"
+                              [value]="level"
+                              [ngModel]="w.values[f.label][module]"
+                              (ngModelChange)="s.setPii(module, $event)"
+                            />{{ level }}</label
+                          >
+                        }
+                      </fieldset>
+                    }
+                  }
+                  @case ('canadd') {
+                    <p>
+                      Choose the roles this role may assign when adding users. Leave empty to
+                      prevent adding roles.
+                    </p>
+                    @for (role of s.allRoleOptions(); track role) {
+                      <label class="checkbox-label"
+                        ><input
+                          type="checkbox"
+                          [checked]="w.values[f.label]?.includes(role)"
+                          (change)="s.toggleCanAdd(role, $any($event.target).checked)"
+                        />{{ s.labelRole(role) }}</label
+                      >
+                    }
+                    @if (s.canAddWarning.length) {
+                      <p role="status">
+                        These roles grant wider access than this role:
+                        {{ s.roleLabels(s.canAddWarning) }}. You can review the selection or save
+                        anyway.
+                      </p>
+                    }
+                  }
                   @case ('modulescopes') {
                     <app-role-scopes
                       [value]="w.values[f.label]"
@@ -63,29 +130,48 @@
                     />
                   }
                   @case ('permissions') {
-                    <input
-                      class="permission-search"
-                      [(ngModel)]="s.permissionQuery"
-                      placeholder="Search module or permission"
-                    />
-                    <div class="permission-grid">
-                      @for (mod of s.permissionModules; track mod) {
-                        <section class="permission-module">
-                          <h3>{{ mod }}</h3>
-                          @for (p of s.modulePermissions(mod); track p) {
-                            <label class="checkbox-label"
-                              ><input
-                                type="checkbox"
-                                [checked]="s.hasGrant(p.code)"
-                                (change)="s.grant(p.code, $any($event.target).checked)"
-                              /><span
-                                >{{ p.label }}<small>{{ p.code }}</small></span
-                              ></label
-                            >
-                          }
-                        </section>
-                      }
-                    </div>
+                    @if (w.key === 'RoleBuilder') {
+                      <div class="role-permission-editor">
+                        @for (group of s.roleFeatureGroups; track group.module) {
+                          <section class="role-permission-module">
+                            <h3>{{ group.module }}</h3>
+                            @for (feature of group.features; track feature.id) {
+                              <div class="role-feature-row">
+                                <div>
+                                  <strong>{{ feature.name }}</strong>
+                                  <p>{{ feature.description }}</p>
+                                </div>
+                                <app-permission-options
+                                  [label]="feature.name + ' permission'"
+                                  [value]="w.values['Feature permissions'][feature.id] || 'N'"
+                                  [options]="s.roleFeatureOptions(feature)"
+                                  [compact]="true"
+                                  [disabled]="s.roleFeatureOptions(feature).length < 2"
+                                  (changed)="s.setRoleFeature(feature.id, $event)"
+                                />
+                              </div>
+                            }
+                          </section>
+                        }
+                      </div>
+                    } @else {
+                      <div class="permission-grid">
+                        @for (mod of s.permissionModules; track mod) {
+                          <section class="permission-module">
+                            <h3>{{ mod }}</h3>
+                            @for (p of s.modulePermissions(mod); track p.code) {
+                              <label class="checkbox-label"
+                                ><input
+                                  type="checkbox"
+                                  [checked]="s.hasGrant(p.code)"
+                                  (change)="s.grant(p.code, $any($event.target).checked)"
+                                />{{ p.label }}</label
+                              >
+                            }
+                          </section>
+                        }
+                      </div>
+                    }
                   }
                   @case ('contacts') {
                     @for (contact of w.values[f.label]; track contact; let i = $index) {
@@ -353,6 +439,9 @@
                     }
                   }
                 }
+                @if (f.label === 'Role type' && s.roleTypeLocked) {
+                  <small>Role type is locked because users hold this role.</small>
+                }
                 <small class="field-source">{{ f.source }}</small>
               </div>
             }
@@ -367,9 +456,17 @@
       <section class="padded">
         <h3>Access preview</h3>
         <p>
-          Active sign-in role: {{ s.labelRole(w.values.Roles[0] || 'Choose a role') }}. The first
-          assigned role remains active until the replacement permission model is specified.
+          Access combines all selected roles: highest feature permission, widest scope and With PII
+          when any role grants it.
         </p>
+        <app-data-table
+          [headers]="['Module / Feature', 'Effective scope']"
+          [data]="s.moduleScopeRows(s.userEffectiveAccess.scopes)"
+        />
+        <app-data-table
+          [headers]="['Module', 'Contact details access']"
+          [data]="s.piiRows(s.userEffectiveAccess.pii)"
+        />
         <p>Roles: {{ s.roleLabels(w.values.Roles) || 'Choose a role' }}</p>
         @if (s.hasAssignedUserScope(w.values.Roles)) {
           <p>Events: {{ w.values.Event?.join(', ') || 'No event assignments' }}</p>
@@ -384,6 +481,26 @@
         @for (permission of s.userAccessPreview; track $index) {
           <span class="chip">{{ permission }}</span>
         }
+      </section>
+    }
+    @if (w.key === 'RoleBuilder' && s.step.label !== 'Review') {
+      <section class="padded">
+        <h3>Access summary</h3>
+        <app-data-table [headers]="['Feature', 'Access']" [data]="s.roleSummary()" />
+      </section>
+    }
+    @if (w.canAddWarningPending && s.canAddWarning.length) {
+      <section class="padded" role="alert">
+        <h3>Review roles with wider access</h3>
+        <p>{{ s.roleLabels(s.canAddWarning) }} can grant more access than this role holds.</p>
+        <button
+          (click)="s.reviewCanAdd(); w.canAddWarningPending = false"
+          ngageButton
+          variant="border"
+        >
+          Review roles
+        </button>
+        <button (click)="w.canAddAcknowledged = true; s.save()" ngageButton>Save anyway</button>
       </section>
     }
     <footer class="form-actions">

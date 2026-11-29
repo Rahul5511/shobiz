@@ -88,7 +88,7 @@ export function initialPermissionValues(
     ]),
   );
 }
-const legacyMapping: Record<string, [string, PermissionLevel]> = {
+export const legacyMapping: Record<string, [string, PermissionLevel]> = {
   'client.read': ['clients', 'V'],
   'client.create': ['clients', 'M'],
   'client.update': ['clients', 'M'],
@@ -151,6 +151,7 @@ export function permissionRoles(records: LegacyPermissionRole[]): PermissionRole
         if (mapping && rank[mapping[1]] > rank[permissions[mapping[0]] || 'N'])
           permissions[mapping[0]] = mapping[1];
       }
+    Object.assign(permissions, record.details?.['Feature permissions'] || {});
     roles.push({
       id: 'custom-' + record.id,
       name,

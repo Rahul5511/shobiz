@@ -71,3 +71,71 @@
     font-size: 12px;
   }
 }
+
+.role-access-choice {
+  border: 1px solid var(--ngage-border-tertiary);
+  border-radius: var(--ngage-radius-m);
+  padding: 12px;
+  margin-block: 12px;
+}
+.role-access-choice .checkbox-label {
+  display: inline-flex;
+  margin-inline-end: 24px;
+  gap: 8px;
+}
+
+.role-permission-editor {
+  max-height: 38rem;
+  overflow: auto;
+  border: 1px solid var(--ngage-border-tertiary);
+  border-radius: var(--ngage-radius-m);
+}
+.role-permission-module h3 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px 16px;
+  background: var(--ngage-background-hover);
+  border-bottom: 1px solid var(--ngage-border-tertiary);
+}
+.role-feature-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ngage-border-tertiary);
+}
+.role-feature-row > div {
+  min-width: 0;
+}
+.role-feature-row p {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ngage-content-secondary);
+}
+.role-feature-row app-permission-options {
+  flex: none;
+}
+.role-access-choice .checkbox-label {
+  align-items: center;
+  white-space: nowrap;
+  min-height: 32px;
+}
+.role-access-choice input[type='radio'] {
+  appearance: auto;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  min-height: 14px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--ngage-background-brand);
+}
+@media (max-width: 640px) {
+  .role-feature-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

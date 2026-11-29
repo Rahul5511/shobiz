@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { isPlatformAdmin } from '../../permissions/platform-admin-policy';
+import { hasPlatformAdmin } from '../../permissions/role-access';
 import { AuthSession } from '../../services/login/auth-session.service';
 import { loginDestination } from '../../../shared/utils/login/login-navigation';
 
@@ -20,7 +20,8 @@ export const guestGuard: CanActivateFn = (route) => {
 };
 
 export const platformAdminGuard: CanActivateFn = () => {
-  return isPlatformAdmin(inject(AuthSession).user()?.role)
+  const user = inject(AuthSession).user();
+  return hasPlatformAdmin(user?.roles || [user?.role || ''])
     ? true
     : inject(Router).createUrlTree(['/events']);
 };
