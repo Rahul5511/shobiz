@@ -1336,6 +1336,15 @@
     border-bottom: 1px solid var(--line);
     margin-bottom: 5px;
   }
+  .profile-menu-actions {
+    display: grid;
+    gap: var(--ngage-space-2);
+    padding: var(--ngage-space-2);
+    --ngage-button-width: 100%;
+  }
+  .profile-menu-actions button[ngageButton] {
+    justify-content: flex-start;
+  }
   .profile-dropdown b {
     font-size: 12px;
   }

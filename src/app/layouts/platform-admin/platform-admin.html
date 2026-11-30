@@ -201,13 +201,15 @@
                 <b>{{ profile.name }}</b
                 ><small>{{ auth.session?.email }}</small>
               </header>
-              <button role="menuitem" (click)="account('account')" ngageButton variant="border">
-                <app-icon name="profile" />View Profile</button
-              ><button role="menuitem" (click)="account('password')" ngageButton variant="border">
-                <app-icon name="password" />Change Password</button
-              ><button role="menuitem" (click)="logout()" ngageButton variant="border">
-                <app-icon name="logout" />Logout
-              </button>
+              <div class="profile-menu-actions">
+                <button role="menuitem" (click)="account('account')" ngageButton variant="border">
+                  <app-icon name="profile" />View Profile</button
+                ><button role="menuitem" (click)="account('password')" ngageButton variant="border">
+                  <app-icon name="password" />Change Password</button
+                ><button role="menuitem" (click)="logout()" ngageButton variant="border">
+                  <app-icon name="logout" />Logout
+                </button>
+              </div>
             </div>
           }
         </div>

@@ -23,6 +23,8 @@ src/app/
 
 This is a placement guide; create each folder only when a concrete file needs it. Keep the existing root filenames (`app.ts`, `app.routes.ts`) and established naming patterns. Do not perform a suffix-renaming exercise.
 
+Keep feature-owned interfaces, types, and API request/response DTOs in `features/<feature>/models/*.models.ts`; services import these contracts. For example, login token responses belong in `features/login/models/login.models.ts`. Use the feature's established `services/` or `data-access/` folder for services. Do not create an empty `models/` folder merely because a service exists, or move application-wide core contracts into a feature.
+
 ## Dependency direction
 
 - Features may use shared UI, core contracts, and their own internals. Shared must not import features or layouts. Core must not import business features or layout implementations.

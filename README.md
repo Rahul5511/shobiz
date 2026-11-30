@@ -4,6 +4,26 @@ This project was generated using [Angular CLI](https://github.com/angular/angula
 
 ## Login demo
 
+### API base URL
+
+Set `API_BASE_URL` in the root `.env` file (copy `.env.example` on a fresh checkout):
+
+```dotenv
+API_BASE_URL=http://localhost:9000
+```
+
+For production, set it to your deployed API URL before running `npm run build`.
+A deployment environment variable named `API_BASE_URL` overrides `.env`.
+The URL is embedded at build time; restart `npm start` or rebuild after changing it.
+Only the public API URL is copied into the browser bundle. Do not put secrets in it.
+
+The npm start/build/watch/test commands generate the configuration automatically,
+as does `npm install`. When invoking Angular CLI directly, run `npm run config:api`
+first. Configuration generation requires Node.js 22.16+ (or 24+).
+Without a setting, the URL defaults to `http://localhost:9000`.
+The feature login and forgot-password API methods use this configuration; the UI
+still uses the demo authentication flow described below.
+
 Run `npm start` and open `http://localhost:4200/login`.
 
 - Email: `admin@eventflow.demo`

@@ -1,0 +1,2743 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "AI Event Auth Service",
+        "version": "0.0.1-SNAPSHOT"
+    },
+    "servers": [
+        {
+            "url": "http://localhost:9000",
+            "description": "Generated server url"
+        }
+    ],
+    "tags": [
+        {
+            "name": "Roles and permissions",
+            "description": "The roles held by users platform-wide, and the permissions they map to. PLATFORM_ADMIN itself is not managed here"
+        },
+        {
+            "name": "Users",
+            "description": "The accounts of the platform and their roles. Each endpoint needs its platform permission"
+        },
+        {
+            "name": "Password recovery",
+            "description": "Forgotten password: emailed code, then a new password"
+        },
+        {
+            "name": "Activation",
+            "description": "First sign-in of an invited account: an emailed link, then a password"
+        },
+        {
+            "name": "Current user",
+            "description": "The authenticated user's own profile"
+        },
+        {
+            "name": "Sessions",
+            "description": "Where the current user is signed in, and signing those places out"
+        },
+        {
+            "name": "Authentication",
+            "description": "Sign in, refresh and sign out for the web and the mobile app"
+        },
+        {
+            "name": "Phone verification",
+            "description": "Codes that prove control of a phone number for the signed-in user"
+        },
+        {
+            "name": "Single sign-on",
+            "description": "Sign in with the configured identity provider, matched by verified email"
+        }
+    ],
+    "paths": {
+        "/api/v1/users/{userId}": {
+            "get": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Get the security state of a user",
+                "operationId": "user",
+                "parameters": [
+                    {
+                        "name": "userId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The user's security state",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserSecurityResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The caller lacks the permission this endpoint needs",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "User not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer-jwt": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Change a user's name and roles",
+                "description": "Replaces the name and the whole set of platform roles, all or nothing. PLATFORM_ADMIN cannot be added or removed: send it back for a user who has it. A PENDING user is also sent a fresh invitation link, unless one was sent within the resend cooldown.",
+                "operationId": "update",
+                "parameters": [
+                    {
+                        "name": "userId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateUserRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "The user has the name and the roles"
+                    },
+                    "400": {
+                        "description": "A blank or invalid name, no roles, or PLATFORM_ADMIN left out for a user who has it",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The caller lacks the permission this endpoint needs, the user outranks the caller, or a role added or removed holds permissions the caller lacks",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "User not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A role that cannot be granted here (ROLE_NOT_FOUND)",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer-jwt": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/users/{userId}/status": {
+            "put": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Suspend or reactivate a user",
+                "description": "Suspending ends every session of the user at once; they can neither log in nor refresh until reactivated. Suspending a PENDING user also ends the invitation link, and reactivating one who never activated makes them PENDING again and sends a fresh link. Setting the status the account already has changes nothing.",
+                "operationId": "changeStatus",
+                "parameters": [
+                    {
+                        "name": "userId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangeUserStatusRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "The account has the requested status"
+                    },
+                    "400": {
+                        "description": "A status other than SUSPENDED or ACTIVE",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The caller lacks the permission this endpoint needs",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "User not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The account's state does not allow it, the caller is suspending themself, or no usable platform admin would be left",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer-jwt": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/roles/{roleId}": {
+            "get": {
+                "tags": [
+                    "Roles and permissions"
+                ],
+                "summary": "Get one role with its permissions",
+                "operationId": "role",
+                "parameters": [
+                    {
+                        "name": "roleId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The role",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RoleView"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The caller lacks the permission this endpoint needs",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such built-in role",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer-jwt": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Roles and permissions"
+                ],
+                "summary": "Update a role and replace its permissions",
+                "description": "Replaces the name, the description, the scope and the whole permission set. Everyone holding the role gets the new permissions on their next request. The code cannot be changed.",
+                "operationId": "update_1",
+                "parameters": [
+                    {
+                        "name": "roleId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateRoleRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "The updated role",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RoleView"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input, or a permission that does not exist",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The caller lacks the permission this endpoint needs",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such built-in role",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer-jwt": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Roles and permissions"
+                ],
+                "summary": "Delete a built-in role",
+                "operationId": "delete",
+                "parameters": [
+                    {
+                        "name": "roleId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Role deleted"
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The caller lacks the permission this endpoint needs",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such built-in role",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Someone still holds the role",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer-jwt": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/password": {
+            "put": {
+                "tags": [
+                    "Password recovery"
+                ],
+                "summary": "Change the password of the signed-in user",
+                "description": "Needs a user token whose sign-in is recent (403 REAUTHENTICATION_REQUIRED otherwise, checked before the current password is examined). Ends every other session of the user and every browser login session; the caller's own refresh token keeps working. A wrong current password is 401 AUTH_INVALID_CREDENTIALS and counts toward the login lockout; while the account is locked the change is refused with 423 AUTH_ACCOUNT_LOCKED.",
+                "operationId": "change",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangePasswordRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "Password changed"
+                    },
+                    "400": {
+                        "description": "Validation failed, or the new password equals the current one",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token, or wrong current password",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not a user token, or recent authentication is required",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "423": {
+                        "description": "The account is temporarily locked",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer-jwt": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/users": {
+            "get": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Search users",
+                "description": "Users whose email, name or phone number contains q, case-insensitively, newest first. The phone is compared by digits only, so \"+91 98765\" and \"98-765\" both find +919876543210; a q with fewer than 3 digits searches emails and names only. No q and no status lists every user. Each item is GET /api/v1/users/{userId} without platformAdmin.",
+                "operationId": "search",
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Part of an email, name or phone number, 3 to 100 characters",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "PENDING, ACTIVE, SUSPENDED, LOCKED or DISABLED",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "platformRoleId",
+                        "in": "query",
+                        "description": "Only users holding this platform role, e.g. the id of DB_HEAD",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 0,
+                            "minimum": 0
+                        }
+                    },
+                    {
+                        "name": "size",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 20,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "One page of users; no match is an empty page",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserSearchResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "q not 3 to 100 characters after trimming, an unknown status, page below 0 or size outside 1 to 100",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The caller lacks the permission this endpoint needs",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer-jwt": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Create a user",
+                "description": "Creates a PENDING account holding the roles and emails an invitation; its owner opens the link and activates the account (POST /api/v1/activation).",
+                "operationId": "create",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateUserRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "User created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CreatedUserResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid email or name, or no roles",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The caller lacks the permission this endpoint needs",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The email already has an account (USER_ALREADY_EXISTS)",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A role is not a platform role that can be granted here (ROLE_NOT_FOUND); nothing is created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer-jwt": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/roles": {
+            "get": {
+                "tags": [
+                    "Roles and permissions"
+                ],
+                "summary": "List the built-in roles",
+                "operationId": "roles",
+                "responses": {
+                    "200": {
+                        "description": "The roles, each with its permissions, sorted by code",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/RoleView"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The caller lacks the permission this endpoint needs",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer-jwt": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Roles and permissions"
+                ],
+                "summary": "Create a built-in role",
+                "description": "Granted to users through POST /api/v1/users and PUT /api/v1/users/{userId}.",
+                "operationId": "create_1",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateRoleRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Role created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RoleView"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input, or a permission that does not exist",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The caller lacks the permission this endpoint needs",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The code is already used by a role",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer-jwt": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/phone/verification": {
+            "post": {
+                "tags": [
+                    "Phone verification"
+                ],
+                "summary": "Request a code for a phone number",
+                "description": "Needs a user token whose sign-in is recent (403 REAUTHENTICATION_REQUIRED otherwise, before anything is sent). Answers 202 with a challenge id whether or not a code was sent, so the endpoint cannot be used to find out whether a number is verified on another account: a number that is taken, a request inside the 60-second cooldown and a request over the number's hourly or daily code budget all get an id that no code can verify. A provider outage is 503 for every number alike.",
+                "operationId": "start",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PhoneVerificationRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "202": {
+                        "description": "Request accepted",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChallengeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Not a valid international phone number",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not a user access token, or recent authentication is required",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests from this address",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The SMS provider is unavailable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer-jwt": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/phone/verification/{challengeId}/verify": {
+            "post": {
+                "tags": [
+                    "Phone verification"
+                ],
+                "summary": "Verify a code and attach the phone number",
+                "description": "Needs a user token whose sign-in is recent (403 REAUTHENTICATION_REQUIRED otherwise, before the code is examined). Sets the verified phone number of the caller, replacing a previous one, and sends a notice to the account's email address. Every other failure (wrong, expired or exhausted code, unknown challenge, a challenge started by another user, a number verified by another account meanwhile) answers 400 OTP_INVALID.",
+                "operationId": "verify",
+                "parameters": [
+                    {
+                        "name": "challengeId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/VerifyChallengeRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "Phone number verified"
+                    },
+                    "400": {
+                        "description": "Validation failed or code not accepted",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not a user access token, or recent authentication is required",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests from this address",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer-jwt": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/password/reset": {
+            "post": {
+                "tags": [
+                    "Password recovery"
+                ],
+                "summary": "Set a new password with the emailed code",
+                "description": "Replaces the password, lifts any login lockout and revokes every session of the account (access tokens already issued stay valid until they expire). Every verification failure (wrong, expired or exhausted code, unknown address, no code requested) answers 400 OTP_INVALID, so the endpoint cannot be used to discover accounts. A weak new password is a 400 VALIDATION_FAILED before the code is checked, so it does not use up an attempt.",
+                "operationId": "reset",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ResetPasswordRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "Password changed"
+                    },
+                    "400": {
+                        "description": "Validation failed or code not accepted",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests from this address",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/password/forgot": {
+            "post": {
+                "tags": [
+                    "Password recovery"
+                ],
+                "summary": "Request a password reset code",
+                "description": "Always answers 202 immediately, whether or not the address is registered; the lookup and the email happen afterwards. A code is sent only to a registered address, outside the resend cooldown and within the hourly and daily code budget of the address; every other case, including a provider outage, is silently ignored.",
+                "operationId": "forgot",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ForgotPasswordRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "202": {
+                        "description": "Request accepted"
+                    },
+                    "400": {
+                        "description": "Validation failed",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests from this address",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/sso/exchange": {
+            "post": {
+                "tags": [
+                    "Single sign-on"
+                ],
+                "summary": "Trade the one-time code for tokens",
+                "description": "Returns access and refresh tokens with amr [sso]. The code works once, within a minute. 401 SSO_FAILED for a wrong, used or expired code.",
+                "operationId": "exchange",
+                "parameters": [
+                    {
+                        "name": "X-Device-Id",
+                        "in": "header",
+                        "description": "Optional: see the login endpoints",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExchangeRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Signed in",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TokenResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/refresh": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Exchange a refresh token for new tokens",
+                "description": "Returns a new access token and a new refresh token; the old refresh token is spent. Presenting a spent token again, or two refreshes of one token at once, ends the session. A suspended user cannot refresh.",
+                "operationId": "refresh",
+                "parameters": [
+                    {
+                        "name": "X-Device-Id",
+                        "in": "header",
+                        "description": "Optional: a random id the app keeps for this install or browser profile, 16-128 characters of A-Z, a-z, 0-9, _ and -. A new sign-in from the same device ends that device's earlier session; a session opened with one refreshes only with the same one.",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RefreshRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Refreshed",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TokenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation failed, DEVICE_ID_INVALID, or the refresh token is not accepted",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests from this address",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/otp/verify": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Sign in with the code received by SMS",
+                "description": "Returns access and refresh tokens with amr [otp]. A wrong, expired or used code, a wrong challenge id and a number that has left the account all answer 400 OTP_INVALID. Five wrong codes end the challenge.",
+                "operationId": "verifyOtp",
+                "parameters": [
+                    {
+                        "name": "X-Device-Id",
+                        "in": "header",
+                        "description": "Optional: a random id the app keeps for this install or browser profile, 16-128 characters of A-Z, a-z, 0-9, _ and -. A new sign-in from the same device ends that device's earlier session; a session opened with one refreshes only with the same one.",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OtpVerifyRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Signed in",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TokenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation failed, DEVICE_ID_INVALID, or the code is not accepted",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests from this address",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/otp/request": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Ask for a sign-in code by SMS",
+                "description": "Always answers 202 with a challenge id, whether or not the number belongs to a verified phone: a code is sent only to a verified phone, outside the 60-second cooldown and within the hourly and daily budget; every other case, including a provider outage, sends nothing and looks the same.",
+                "operationId": "requestOtp",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OtpRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "202": {
+                        "description": "Request accepted",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChallengeIdResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation failed",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests from this address",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/logout": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "End the session of a refresh token",
+                "description": "Always answers 204, whether or not the token was valid. Afterwards the refresh token is refused; access tokens already issued stay valid until they expire.",
+                "operationId": "logout",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LogoutRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "Done"
+                    },
+                    "400": {
+                        "description": "Validation failed",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests from this address",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/login": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Sign in with email and password",
+                "description": "Returns access and refresh tokens. Unknown email, wrong password, unverified, suspended, disabled and locked accounts all answer 401 AUTH_INVALID_CREDENTIALS. Five consecutive wrong passwords lock the account for 15 minutes.",
+                "operationId": "login",
+                "parameters": [
+                    {
+                        "name": "X-Device-Id",
+                        "in": "header",
+                        "description": "Optional: a random id the app keeps for this install or browser profile, 16-128 characters of A-Z, a-z, 0-9, _ and -. A new sign-in from the same device ends that device's earlier session; a session opened with one refreshes only with the same one.",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PasswordLoginRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Signed in",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TokenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation failed, or DEVICE_ID_INVALID",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Credentials not accepted",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many attempts",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/activation": {
+            "post": {
+                "tags": [
+                    "Activation"
+                ],
+                "summary": "Activate the account from the emailed link and sign in",
+                "description": "Takes the link's challenge id and code and the first password; sets the password, marks the email verified, makes the account ACTIVE and returns the same tokens as a password sign-in. Every verification failure (wrong, expired, used or unknown link, account not PENDING) answers 400 OTP_INVALID, so the endpoint cannot be used to discover accounts. A weak password is a 400 VALIDATION_FAILED before the code is checked, so it does not use up an attempt.",
+                "operationId": "activate",
+                "parameters": [
+                    {
+                        "name": "X-Device-Id",
+                        "in": "header",
+                        "description": "Optional: a random id the app keeps for this install or browser profile, 16-128 characters of A-Z, a-z, 0-9, _ and -. As for sign-in.",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ActivationRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Account activated and signed in",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TokenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation failed or link not accepted",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests from this address",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/permissions": {
+            "get": {
+                "tags": [
+                    "Roles and permissions"
+                ],
+                "summary": "List the permission catalog",
+                "operationId": "permissions",
+                "responses": {
+                    "200": {
+                        "description": "Every permission with its module, sorted by code",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PermissionView"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The caller lacks the permission this endpoint needs",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer-jwt": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/me": {
+            "get": {
+                "tags": [
+                    "Current user"
+                ],
+                "summary": "Get the current user",
+                "operationId": "me",
+                "responses": {
+                    "200": {
+                        "description": "The current user",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not a user access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The token's user no longer exists",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer-jwt": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/me/sessions": {
+            "get": {
+                "tags": [
+                    "Sessions"
+                ],
+                "summary": "List the current user's active sessions",
+                "description": "Most recently used first.",
+                "operationId": "sessions",
+                "responses": {
+                    "200": {
+                        "description": "The active sessions",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/SessionView"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not a user access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer-jwt": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Sessions"
+                ],
+                "summary": "End all of the current user's sessions except this one",
+                "description": "The other sessions can no longer refresh. Access tokens they already have stay valid until they expire.",
+                "operationId": "endOthers",
+                "responses": {
+                    "204": {
+                        "description": "Other sessions ended"
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not a user access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer-jwt": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/auth/sso/login": {
+            "get": {
+                "tags": [
+                    "Single sign-on"
+                ],
+                "summary": "Start signing in with the identity provider",
+                "description": "Redirects (302) the browser to the provider. A cookie ties the sign-in to this browser.",
+                "operationId": "login_1",
+                "responses": {
+                    "302": {
+                        "description": "To the identity provider"
+                    },
+                    "503": {
+                        "description": "Single sign-on is not configured"
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/sso/callback": {
+            "get": {
+                "tags": [
+                    "Single sign-on"
+                ],
+                "summary": "Where the identity provider sends the browser after sign-in",
+                "description": "Redirects (302) to the app with code=<one-time code> on success, or error=<code>: SSO_NO_ACCOUNT, ACCOUNT_NOT_ACTIVE, SSO_DENIED or SSO_FAILED.",
+                "operationId": "callback",
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "state",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "error",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "sso_state",
+                        "in": "cookie",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "To the app"
+                    }
+                }
+            }
+        },
+        "/api/v1/me/sessions/{sessionId}": {
+            "delete": {
+                "tags": [
+                    "Sessions"
+                ],
+                "summary": "End one of the current user's sessions",
+                "description": "The session can no longer refresh. Access tokens it already has stay valid until they expire.",
+                "operationId": "end",
+                "parameters": [
+                    {
+                        "name": "sessionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 100,
+                            "minLength": 0
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Session ended"
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not a user access token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not an active session of the current user (another user's session answers the same)",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer-jwt": []
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "UpdateUserRequest": {
+                "type": "object",
+                "description": "The complete new name and roles of an account",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Display name",
+                        "example": "Asha Rao",
+                        "maxLength": 200,
+                        "minLength": 0,
+                        "pattern": "[^\\p{Cc}]*"
+                    },
+                    "roleIds": {
+                        "type": "array",
+                        "description": "Ids of every platform role the user should hold; PLATFORM_ADMIN stays as it is",
+                        "items": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "maxItems": 20,
+                        "minItems": 0,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "name",
+                    "roleIds"
+                ]
+            },
+            "ApiError": {
+                "type": "object",
+                "description": "Machine-readable error",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "description": "Stable error code",
+                        "example": "AUTH_INVALID_CREDENTIALS"
+                    },
+                    "message": {
+                        "type": "string",
+                        "description": "Safe, human-readable message",
+                        "example": "Authentication failed"
+                    },
+                    "traceId": {
+                        "type": "string",
+                        "description": "Trace id for log correlation"
+                    },
+                    "fields": {
+                        "type": "array",
+                        "description": "Which fields failed validation and why; present only on VALIDATION_FAILED",
+                        "items": {
+                            "$ref": "#/components/schemas/FieldIssue"
+                        }
+                    }
+                }
+            },
+            "FieldIssue": {
+                "type": "object",
+                "properties": {
+                    "field": {
+                        "type": "string"
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChangeUserStatusRequest": {
+                "type": "object",
+                "description": "Suspends or reactivates an account",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "description": "SUSPENDED to suspend, ACTIVE to reactivate; no other value is accepted",
+                        "enum": [
+                            "SUSPENDED",
+                            "ACTIVE"
+                        ]
+                    }
+                },
+                "required": [
+                    "status"
+                ]
+            },
+            "UpdateRoleRequest": {
+                "type": "object",
+                "description": "The complete new state of a built-in role",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Display name",
+                        "example": "Stage Manager",
+                        "maxLength": 128,
+                        "minLength": 0
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "What the role is for",
+                        "example": "Runs the stage on event day",
+                        "maxLength": 255,
+                        "minLength": 0
+                    },
+                    "scope": {
+                        "type": "string",
+                        "description": "ASSIGNED: only what the holder is assigned to. ALL: everything",
+                        "enum": [
+                            "ASSIGNED",
+                            "ALL"
+                        ],
+                        "example": "ASSIGNED"
+                    },
+                    "permissions": {
+                        "type": "array",
+                        "description": "Permission codes from the catalog; replaces the current set",
+                        "example": [
+                            "event.read"
+                        ],
+                        "items": {
+                            "type": "string",
+                            "maxLength": 64,
+                            "minLength": 0
+                        },
+                        "maxItems": 100,
+                        "minItems": 0,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "name",
+                    "permissions",
+                    "scope"
+                ]
+            },
+            "RoleView": {
+                "type": "object",
+                "description": "A built-in role, held by users platform-wide",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "code": {
+                        "type": "string",
+                        "example": "ACCOUNT_MANAGER"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Account Manager"
+                    },
+                    "description": {
+                        "type": "string",
+                        "example": "Owns client accounts"
+                    },
+                    "scope": {
+                        "type": "string",
+                        "description": "ASSIGNED: only what the holder is assigned to. ALL: everything",
+                        "enum": [
+                            "ASSIGNED",
+                            "ALL"
+                        ],
+                        "example": "ASSIGNED"
+                    },
+                    "permissions": {
+                        "type": "array",
+                        "description": "Permission codes, sorted",
+                        "example": [
+                            "client.read"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "ChangePasswordRequest": {
+                "type": "object",
+                "description": "The current password and the one to replace it with",
+                "properties": {
+                    "currentPassword": {
+                        "type": "string",
+                        "format": "password",
+                        "maxLength": 128,
+                        "minLength": 0
+                    },
+                    "newPassword": {
+                        "type": "string",
+                        "format": "password",
+                        "description": "12 to 128 characters, different from the current password",
+                        "maxLength": 128,
+                        "minLength": 12
+                    }
+                },
+                "required": [
+                    "currentPassword",
+                    "newPassword"
+                ]
+            },
+            "CreateUserRequest": {
+                "type": "object",
+                "description": "A user to create and the platform roles they hold",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "example": "db.head@example.com",
+                        "maxLength": 320,
+                        "minLength": 0
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Display name",
+                        "example": "Asha Rao",
+                        "maxLength": 200,
+                        "minLength": 0,
+                        "pattern": "[^\\p{Cc}]*"
+                    },
+                    "roleIds": {
+                        "type": "array",
+                        "description": "Ids of platform roles (scope PLATFORM, not PLATFORM_ADMIN)",
+                        "items": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "maxItems": 20,
+                        "minItems": 0,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "email",
+                    "name",
+                    "roleIds"
+                ]
+            },
+            "CreatedUserResponse": {
+                "type": "object",
+                "description": "The created user",
+                "properties": {
+                    "userId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "PENDING until the owner activates the account",
+                        "enum": [
+                            "PENDING",
+                            "ACTIVE",
+                            "SUSPENDED",
+                            "LOCKED",
+                            "DISABLED"
+                        ]
+                    },
+                    "roles": {
+                        "type": "array",
+                        "description": "Every platform role the user now holds",
+                        "items": {
+                            "$ref": "#/components/schemas/PlatformRoleView"
+                        }
+                    }
+                }
+            },
+            "PlatformRoleView": {
+                "type": "object",
+                "description": "A platform (staff) role a user holds",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "code": {
+                        "type": "string",
+                        "example": "DB_HEAD"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "DB Head"
+                    }
+                }
+            },
+            "CreateRoleRequest": {
+                "type": "object",
+                "description": "A new built-in role",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "description": "Unique across all roles. Cannot be changed later",
+                        "example": "STAGE_MANAGER",
+                        "minLength": 1,
+                        "pattern": "[A-Z][A-Z0-9_]{1,63}"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Display name",
+                        "example": "Stage Manager",
+                        "maxLength": 128,
+                        "minLength": 0
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "What the role is for",
+                        "example": "Runs the stage on event day",
+                        "maxLength": 255,
+                        "minLength": 0
+                    },
+                    "scope": {
+                        "type": "string",
+                        "description": "ASSIGNED: only what the holder is assigned to. ALL: everything",
+                        "enum": [
+                            "ASSIGNED",
+                            "ALL"
+                        ],
+                        "example": "ASSIGNED"
+                    },
+                    "permissions": {
+                        "type": "array",
+                        "description": "Permission codes from the catalog",
+                        "example": [
+                            "event.read"
+                        ],
+                        "items": {
+                            "type": "string",
+                            "maxLength": 64,
+                            "minLength": 0
+                        },
+                        "maxItems": 100,
+                        "minItems": 0,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "code",
+                    "name",
+                    "permissions",
+                    "scope"
+                ]
+            },
+            "PhoneVerificationRequest": {
+                "type": "object",
+                "description": "Asks for a code to be sent to a phone number",
+                "properties": {
+                    "phone": {
+                        "type": "string",
+                        "description": "The phone number in international format",
+                        "example": "+14155552671",
+                        "maxLength": 32,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "phone"
+                ]
+            },
+            "ChallengeResponse": {
+                "type": "object",
+                "description": "A code request was accepted",
+                "properties": {
+                    "challengeId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Reference to hand back with the code; the same shape whether or not a code was sent"
+                    }
+                }
+            },
+            "VerifyChallengeRequest": {
+                "type": "object",
+                "description": "The code that was received",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "example": "123456",
+                        "maxLength": 32,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "code"
+                ]
+            },
+            "ResetPasswordRequest": {
+                "type": "object",
+                "description": "The emailed code and the new password",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "example": "alice@example.com",
+                        "maxLength": 320,
+                        "minLength": 0
+                    },
+                    "code": {
+                        "type": "string",
+                        "example": "123456",
+                        "maxLength": 32,
+                        "minLength": 0
+                    },
+                    "newPassword": {
+                        "type": "string",
+                        "format": "password",
+                        "description": "12 to 128 characters",
+                        "maxLength": 128,
+                        "minLength": 12
+                    }
+                },
+                "required": [
+                    "code",
+                    "email",
+                    "newPassword"
+                ]
+            },
+            "ForgotPasswordRequest": {
+                "type": "object",
+                "description": "The address whose password was forgotten",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "example": "alice@example.com",
+                        "maxLength": 320,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "email"
+                ]
+            },
+            "ExchangeRequest": {
+                "type": "object",
+                "description": "The one-time code the browser was sent back to the app with after a single sign-on",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "code"
+                ]
+            },
+            "TokenResponse": {
+                "type": "object",
+                "properties": {
+                    "accessToken": {
+                        "type": "string",
+                        "description": "Bearer access token (JWT)"
+                    },
+                    "refreshToken": {
+                        "type": "string",
+                        "description": "Single-use refresh token; each refresh returns a new one"
+                    },
+                    "tokenType": {
+                        "type": "string",
+                        "example": "Bearer"
+                    },
+                    "expiresIn": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "Seconds",
+                        "example": 600
+                    }
+                }
+            },
+            "RefreshRequest": {
+                "type": "object",
+                "description": "The refresh token to exchange",
+                "properties": {
+                    "refreshToken": {
+                        "type": "string",
+                        "maxLength": 512,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "refreshToken"
+                ]
+            },
+            "OtpVerifyRequest": {
+                "type": "object",
+                "description": "The code received by SMS, with the challenge it belongs to",
+                "properties": {
+                    "challengeId": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "minLength": 0
+                    },
+                    "code": {
+                        "type": "string",
+                        "maxLength": 16,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "challengeId",
+                    "code"
+                ]
+            },
+            "OtpRequest": {
+                "type": "object",
+                "description": "The phone number to send a sign-in code to",
+                "properties": {
+                    "phone": {
+                        "type": "string",
+                        "description": "International format, e.g. +919876543210",
+                        "maxLength": 32,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "phone"
+                ]
+            },
+            "ChallengeIdResponse": {
+                "type": "object",
+                "description": "Names the code request; send it back with the code. The same shape whether or not a code was sent",
+                "properties": {
+                    "challengeId": {
+                        "type": "string"
+                    }
+                }
+            },
+            "LogoutRequest": {
+                "type": "object",
+                "description": "The refresh token of the session to end",
+                "properties": {
+                    "refreshToken": {
+                        "type": "string",
+                        "maxLength": 4096,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "refreshToken"
+                ]
+            },
+            "PasswordLoginRequest": {
+                "type": "object",
+                "description": "Email and password",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "maxLength": 320,
+                        "minLength": 0
+                    },
+                    "password": {
+                        "type": "string",
+                        "format": "password",
+                        "maxLength": 128,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "email",
+                    "password"
+                ]
+            },
+            "ActivationRequest": {
+                "type": "object",
+                "description": "The challenge id and code from the emailed activation link, and the account's first password",
+                "properties": {
+                    "challengeId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "The link's challenge parameter",
+                        "example": "0b9a7c1e-5d6f-4a1b-9c3d-2e8f7a6b5c4d"
+                    },
+                    "code": {
+                        "type": "string",
+                        "description": "The link's code parameter",
+                        "example": "123456",
+                        "maxLength": 32,
+                        "minLength": 0
+                    },
+                    "password": {
+                        "type": "string",
+                        "format": "password",
+                        "description": "12 to 128 characters",
+                        "maxLength": 128,
+                        "minLength": 12
+                    }
+                },
+                "required": [
+                    "challengeId",
+                    "code",
+                    "password"
+                ]
+            },
+            "Item": {
+                "type": "object",
+                "description": "A user's account state; the full view is GET /api/v1/users/{userId}",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Display name; null when none is stored"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "PENDING",
+                            "ACTIVE",
+                            "SUSPENDED",
+                            "LOCKED",
+                            "DISABLED"
+                        ]
+                    },
+                    "emailVerified": {
+                        "type": "boolean"
+                    },
+                    "phoneVerified": {
+                        "type": "boolean"
+                    },
+                    "locked": {
+                        "type": "boolean",
+                        "description": "True while a temporary lockout after failed logins holds"
+                    },
+                    "lockedUntil": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When the lockout lifts; null when there is none"
+                    },
+                    "roles": {
+                        "type": "array",
+                        "description": "Platform roles, sorted by code",
+                        "items": {
+                            "$ref": "#/components/schemas/PlatformRoleView"
+                        }
+                    }
+                }
+            },
+            "UserSearchResponse": {
+                "type": "object",
+                "description": "One page of users, newest first",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Item"
+                        }
+                    },
+                    "page": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "size": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "totalElements": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "totalPages": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                }
+            },
+            "UserSecurityResponse": {
+                "type": "object",
+                "description": "The security state of an account, for platform admins",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Display name; null when none is stored"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "PENDING",
+                            "ACTIVE",
+                            "SUSPENDED",
+                            "LOCKED",
+                            "DISABLED"
+                        ]
+                    },
+                    "emailVerified": {
+                        "type": "boolean"
+                    },
+                    "phoneVerified": {
+                        "type": "boolean"
+                    },
+                    "locked": {
+                        "type": "boolean",
+                        "description": "True while a temporary lockout after failed logins holds"
+                    },
+                    "lockedUntil": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When the lockout lifts; null when there is none"
+                    },
+                    "platformAdmin": {
+                        "type": "boolean",
+                        "description": "True when the user holds usable platform authority"
+                    },
+                    "roles": {
+                        "type": "array",
+                        "description": "Platform roles, sorted by code",
+                        "items": {
+                            "$ref": "#/components/schemas/PlatformRoleView"
+                        }
+                    }
+                }
+            },
+            "ModuleView": {
+                "type": "object",
+                "description": "A product area that groups permissions",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "example": "event"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Events"
+                    },
+                    "description": {
+                        "type": "string",
+                        "example": "Events, their team, remarks and contacts"
+                    }
+                }
+            },
+            "PermissionView": {
+                "type": "object",
+                "description": "A permission of the platform catalog; roles are built from these",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "example": "event.read"
+                    },
+                    "description": {
+                        "type": "string",
+                        "example": "Read events"
+                    },
+                    "module": {
+                        "$ref": "#/components/schemas/ModuleView",
+                        "description": "The module the permission belongs to"
+                    }
+                }
+            },
+            "MeResponse": {
+                "type": "object",
+                "description": "The authenticated user",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Display name; null when none is stored"
+                    },
+                    "phone": {
+                        "type": "string",
+                        "description": "E.164, null when not set"
+                    },
+                    "phoneVerified": {
+                        "type": "boolean",
+                        "description": "True when the phone number was confirmed with a code"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "PENDING",
+                            "ACTIVE",
+                            "SUSPENDED",
+                            "LOCKED",
+                            "DISABLED"
+                        ]
+                    },
+                    "roles": {
+                        "type": "array",
+                        "description": "Platform role codes, sorted; empty for most users",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "permissions": {
+                        "type": "array",
+                        "description": "Every permission of those roles, sorted",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "SessionView": {
+                "type": "object",
+                "description": "One place the user is signed in",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Also the sid claim of the session's access tokens"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "lastUsedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ip": {
+                        "type": "string",
+                        "description": "Address the session was opened from"
+                    },
+                    "userAgent": {
+                        "type": "string",
+                        "description": "Browser or device the session was opened from"
+                    },
+                    "device": {
+                        "type": "string",
+                        "description": "Browser and operating system the session was last used from, e.g. \"Chrome 141 on Windows\"; null when the User-Agent says nothing recognisable"
+                    },
+                    "lastIp": {
+                        "type": "string",
+                        "description": "Address the session was last used from"
+                    },
+                    "current": {
+                        "type": "boolean",
+                        "description": "True for the session this request was made from"
+                    }
+                }
+            }
+        },
+        "securitySchemes": {
+            "bearer-jwt": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
+            }
+        }
+    }
+}

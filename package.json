@@ -2,6 +2,12 @@
   "name": "event-organisation",
   "version": "0.0.0",
   "scripts": {
+    "config:api": "node tools/generate-api-config.mjs",
+    "prestart": "npm run config:api",
+    "prebuild": "npm run config:api",
+    "prewatch": "npm run config:api",
+    "pretest": "npm run config:api",
+    "postinstall": "npm run config:api",
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
