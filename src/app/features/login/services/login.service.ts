@@ -1,15 +1,12 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, InjectionToken } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { LoginRequest } from '../../../core/models/login/login.models';
-import { API_BASE_URL } from '../../../core/config/api-config.generated';
+import { API_BASE_URL_TOKEN } from '../../../core/config/api.config';
 import { ForgotPasswordRequest, LoginTokenResponse } from '../models/login.models';
 
 /** Override in application providers when deploying against another API server. */
-export const LOGIN_API_BASE_URL = new InjectionToken<string>('LOGIN_API_BASE_URL', {
-  providedIn: 'root',
-  factory: () => API_BASE_URL,
-});
+export const LOGIN_API_BASE_URL = API_BASE_URL_TOKEN;
 
 @Injectable({ providedIn: 'root' })
 export class LoginService {
