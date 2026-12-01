@@ -5,133 +5,155 @@
       "id": "clients",
       "name": "Clients",
       "module": "Clients",
-      "description": "See clients, their contacts and their team."
+      "description": "See clients, their contacts and their team.",
+      "manageDescription": "Create and edit clients, add and remove client contacts, give or withdraw their portal access, and move a client to another team member."
     },
     {
       "id": "event-details",
       "name": "Event details",
       "module": "Events",
-      "description": "See all details of events in scope, including key client contacts."
+      "description": "See all details of events in scope, including key client contacts.",
+      "manageDescription": "Create single and multi-city events, edit event and city details, stage and status, and manage key client contacts and their portal access."
     },
     {
       "id": "client-requirements-log",
       "name": "Client requirements log",
       "module": "Events",
-      "description": "Read the log. Not available to Client roles."
+      "description": "Read the log. Not available to Client roles.",
+      "manageDescription": "Add entries."
     },
     {
       "id": "drf-and-wishlist",
       "name": "DRF and wishlist",
       "module": "Database",
-      "description": "See the DRF, requirement tracker and wishlist matches."
+      "description": "See the DRF, requirement tracker and wishlist matches.",
+      "manageDescription": "Fill, submit and revise the DRF of a city. Upload a client wishlist or send the upload link, and review company matches."
     },
     {
       "id": "extraction-and-verification",
       "name": "Extraction and verification",
       "module": "Database",
-      "description": "See extracted datasets, snapshots and shortfall flags."
+      "description": "See extracted datasets, snapshots and shortfall flags.",
+      "manageDescription": "Run data extraction, filter, tag and exclude records, run third-party verification and enrichment, and decide competitor, partner and overlap flags."
     },
     {
       "id": "samples",
       "name": "Samples",
       "module": "Database",
-      "description": "See samples and their status. Client roles can also approve, reject or request changes."
+      "description": "See samples and their status. Client roles can also approve, reject or request changes.",
+      "manageDescription": "Set sample controls, generate and version samples, and share a snapshot, synopsis and sample with the client. Samples never contain email IDs or phone numbers."
     },
     {
       "id": "sample-feedback",
       "name": "Sample feedback",
       "module": "Database",
-      "description": "See recorded client feedback."
+      "description": "See recorded client feedback.",
+      "manageDescription": "Record feedback received outside the Portal (email, call or meeting)."
     },
     {
       "id": "lots-and-handover",
       "name": "Lots and handover",
       "module": "Database",
-      "description": "See lot summaries and handover status."
+      "description": "See lot summaries and handover status.",
+      "manageDescription": "Create calling and broadcast lots, hand them over to the Response team, place contacts on hold and mark a city's handover complete."
     },
     {
       "id": "master-database",
       "name": "Master Database",
       "module": "Database",
-      "description": "Search and view the Master Database."
+      "description": "Search and view the Master Database.",
+      "manageDescription": "Review what the Response team returns, approve changes and apply updates to the Master Database. The change history keeps the old value, new value, user and source."
     },
     {
       "id": "suppression-and-flag-overrides",
       "name": "Suppression and flag overrides",
       "module": "Database",
-      "description": "See suppressions and competitor and partner flags."
+      "description": "See suppressions and competitor and partner flags.",
+      "manageDescription": "Remove or override a suppression, competitor flag or partner flag. Reason, user and date are recorded."
     },
     {
       "id": "campaigns-and-handover",
       "name": "Campaigns and handover",
       "module": "Response",
-      "description": "See the Response workspace, handover readiness, campaigns and progress."
+      "description": "See the Response workspace, handover readiness, campaigns and progress.",
+      "manageDescription": "Acknowledge the AG handover or ask for changes, and create and manage campaigns, sub-campaigns and campaign codes."
     },
     {
       "id": "records-and-lots",
       "name": "Records and lots",
       "module": "Response",
-      "description": "See received lots and records."
+      "description": "See received lots and records.",
+      "manageDescription": "Validate and release records, place or exclude records, review contact updates proposed by Telecallers, ask the DB team for the next lot, publish the check-in list, import attendance and close a city's Response workspace."
     },
     {
       "id": "broadcasts",
       "name": "Broadcasts",
       "module": "Response",
-      "description": "See broadcast lists and progress."
+      "description": "See broadcast lists and progress.",
+      "manageDescription": "Build lists, set up, schedule, pause and cancel email, WhatsApp and SMS broadcasts, and set follow-up rules. Needs an Approved asset."
     },
     {
       "id": "test-broadcasts",
       "name": "Test broadcasts",
       "module": "Response",
-      "description": "See test results."
+      "description": "See test results.",
+      "manageDescription": "Send test broadcasts and approve test results."
     },
     {
       "id": "sender-settings-and-connections",
       "name": "Sender settings and connections",
       "module": "Response",
-      "description": "See sender lists."
+      "description": "See sender lists.",
+      "manageDescription": "Maintain sender lists (email IDs, WhatsApp numbers and calling numbers), bounce and spam alert levels, and provider connection details. Connection details are never shown to other users."
     },
     {
       "id": "response-handover",
       "name": "Response handover",
       "module": "AG",
-      "description": "See the response handover and its status."
+      "description": "See the response handover and its status.",
+      "manageDescription": "Create, submit and update the handover: audience, weekly targets, communication plan, registration link and approval rules."
     },
     {
       "id": "campaign-assets",
       "name": "Campaign assets",
       "module": "AG",
-      "description": "See assets and their versions."
+      "description": "See assets and their versions.",
+      "manageDescription": "Add assets and new versions (emailers, WhatsApp templates, SMS and call scripts, other documents), mark a version Approved after client approval, and retire versions. An Approved version cannot be edited."
     },
     {
       "id": "registration-data",
       "name": "Registration data",
       "module": "Registrations",
-      "description": "See registration summaries, analytics, approval status and registration rows."
+      "description": "See registration summaries, analytics, approval status and registration rows.",
+      "manageDescription": "Record where registration is hosted, record UTM and source codes, build Portal-hosted forms, import registrations, add a single registration, confirm or reject contact matches, and change tags."
     },
     {
       "id": "approvals-and-messages",
       "name": "Approvals and messages",
       "module": "Registrations",
-      "description": "See recommendations, decisions and waiting times."
+      "description": "See recommendations, decisions and waiting times.",
+      "manageDescription": "Add a recommendation, approve, hold or reject registrations, send confirmation and regret messages, and set automatic approval rules. A client user decides for the client. An internal user records the client's decision."
     },
     {
       "id": "calling-management",
       "name": "Calling management",
       "module": "Telecalling",
-      "description": "See team calling progress, status summaries, Telecaller performance and calling-number performance. Can also listen to call recordings, where the telephony solution provides them, if the role has With PII on Response."
+      "description": "See team calling progress, status summaries, Telecaller performance and calling-number performance. Can also listen to call recordings, where the telephony solution provides them, if the role has With PII on Response.",
+      "manageDescription": "Assign, reassign and rebalance calling records, set daily targets, retry rules and call stages, correct a call entry with a reason, and maintain the call status master."
     },
     {
       "id": "calling-work-own-records",
       "name": "Calling work (own records)",
       "module": "Telecalling",
-      "description": "See the user's own call queue and history."
+      "description": "See the user's own call queue and history.",
+      "manageDescription": "Call, record status and remarks, set callbacks, send emailers, WhatsApp messages and SMS from the calling screen (Approved assets marked Available to Telecallers only, with a suppression check before every send), and propose contact updates and new contacts. Own records only. No download or copy of lists."
     },
     {
       "id": "reports-and-downloads",
       "name": "Reports and downloads",
       "module": "Reports",
-      "description": "Open the dashboard and the reports that the user's access allows. Always on."
+      "description": "Open the dashboard and the reports that the user's access allows. Always on.",
+      "manageDescription": "Download reports and on-screen lists as Excel, CSV or PDF, and share a report with client contacts. Every download is logged."
     }
   ],
   "roles": [

@@ -501,15 +501,6 @@
           "label": "Permissions",
           "fields": [
             {
-              "label": "Module scopes",
-              "value": {},
-              "source": "Follow-up review F-02: module scope; calling work is always Own.",
-              "required": true,
-              "options": [],
-              "kind": "modulescopes",
-              "multi": false
-            },
-            {
               "label": "Granted permissions",
               "value": ["dashboard.read", "drf.read"],
               "source": "Not specified in FRD - proposed based on user feedback",
@@ -517,12 +508,7 @@
               "options": [],
               "kind": "permissions",
               "multi": false
-            }
-          ]
-        },
-        {
-          "label": "Contact details access",
-          "fields": [
+            },
             {
               "label": "Contact details access",
               "kind": "piiaccess",
@@ -531,8 +517,7 @@
                 "Registrations": "No PII",
                 "Response": "No PII"
               },
-              "required": false,
-              "source": "Follow-up review F-03 to F-06"
+              "required": false
             }
           ]
         },

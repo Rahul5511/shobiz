@@ -40,7 +40,13 @@
       @if (s.step.label !== 'Review') {
         <div class="form-grid">
           @for (f of s.step.fields; track f) {
-            @if (s.fieldVisible(f)) {
+            @if (s.fieldVisible(f) && !(w.key === 'RoleBuilder' && f.kind === 'piiaccess')) {
+              @if (w.key === 'Clients' && f.label === 'Client logo') {
+                <h3 class="full-width">Branding</h3>
+              }
+              @if (w.key === 'Clients' && f.label === 'Company Address') {
+                <h3 class="full-width">Address</h3>
+              }
               <div
                 class="field"
                 [class.full-width]="
@@ -132,23 +138,109 @@
                   @case ('permissions') {
                     @if (w.key === 'RoleBuilder') {
                       <div class="role-permission-editor">
+                        <header class="permission-editor-heading">
+                          <div>
+                            <h3>Set access</h3>
+                            <p>Choose module access, then fine-tune each feature.</p>
+                          </div>
+                          <span class="permission-count" aria-live="polite"
+                            >{{ s.roleFeatureCount() }} of {{ s.roleFeatures.length }} features
+                            set</span
+                          >
+                        </header>
                         @for (group of s.roleFeatureGroups; track group.module) {
                           <section class="role-permission-module">
-                            <h3>{{ group.module }}</h3>
-                            @for (feature of group.features; track feature.id) {
-                              <div class="role-feature-row">
+                            <div class="role-module-header">
+                              <div class="role-module-identity">
+                                <span
+                                  class="module-chevron"
+                                  [class.expanded]="s.roleModuleExpanded[group.module]"
+                                  aria-hidden="true"
+                                ></span>
                                 <div>
-                                  <strong>{{ feature.name }}</strong>
-                                  <p>{{ feature.description }}</p>
+                                  <h3 class="role-module-title">{{ group.module }}</h3>
+                                  <p class="module-feature-count">
+                                    {{ s.roleFeatureCount(group.features) }} of
+                                    {{ group.features.length }} features set
+                                  </p>
                                 </div>
-                                <app-permission-options
-                                  [label]="feature.name + ' permission'"
-                                  [value]="w.values['Feature permissions'][feature.id] || 'N'"
-                                  [options]="s.roleFeatureOptions(feature)"
-                                  [compact]="true"
-                                  [disabled]="s.roleFeatureOptions(feature).length < 2"
-                                  (changed)="s.setRoleFeature(feature.id, $event)"
-                                />
+                              </div>
+                              <div
+                                class="module-permission-options"
+                                role="group"
+                                [attr.aria-label]="group.module + ' permission'"
+                              >
+                                @for (level of s.roleModuleLevels; track level) {
+                                  <button
+                                    type="button"
+                                    ngageButton
+                                    variant="border"
+                                    [attr.aria-expanded]="!!s.roleModuleExpanded[group.module]"
+                                    [attr.aria-controls]="'role-module-' + group.module"
+                                    [class.active]="s.roleModuleLevel(group) === level"
+                                    [attr.aria-pressed]="s.roleModuleLevel(group) === level"
+                                    [disabled]="!s.roleModuleOptions(group).includes(level)"
+                                    (click)="s.setRoleModule(group, level)"
+                                  >
+                                    {{ s.roleModuleLabels[level] }}
+                                  </button>
+                                }
+                                <span
+                                  class="custom-permission"
+                                  [class.active]="s.roleModuleLevel(group) === 'Custom'"
+                                  [attr.aria-label]="
+                                    group.module +
+                                    (s.roleModuleLevel(group) === 'Custom'
+                                      ? ': Custom access'
+                                      : ': Custom access when features differ')
+                                  "
+                                  >Custom</span
+                                >
+                              </div>
+                              @if (s.isPiiModule(group.module)) {
+                                <fieldset class="inline-pii">
+                                  <legend>Contact details</legend>
+                                  @for (level of ['No PII', 'With PII']; track level) {
+                                    <label
+                                      [class.active]="
+                                        w.values['Contact details access'][group.module] === level
+                                      "
+                                    >
+                                      <input
+                                        type="radio"
+                                        [name]="'pii-' + group.module"
+                                        [value]="level"
+                                        [ngModel]="w.values['Contact details access'][group.module]"
+                                        (ngModelChange)="s.setPii(group.module, $event)"
+                                      />{{ level }}
+                                    </label>
+                                  }
+                                </fieldset>
+                              }
+                            </div>
+                            @if (s.roleModuleExpanded[group.module]) {
+                              <div [id]="'role-module-' + group.module">
+                                @for (feature of group.features; track feature.id) {
+                                  <div class="role-feature-row">
+                                    <div>
+                                      <strong>{{ feature.name }}</strong>
+                                      <p>{{ feature.description }}</p>
+                                      <details class="feature-access-details">
+                                        <summary>Manage access details</summary>
+                                        <p>{{ feature.manageDescription }}</p>
+                                      </details>
+                                    </div>
+                                    <app-permission-options
+                                      [label]="feature.name + ' permission'"
+                                      [value]="w.values['Feature permissions'][feature.id] || 'N'"
+                                      [options]="s.roleFeatureOptions(feature).slice().reverse()"
+                                      [compact]="true"
+                                      [segmented]="true"
+                                      [disabled]="s.roleFeatureOptions(feature).length < 2"
+                                      (changed)="s.setRoleFeature(feature.id, $event)"
+                                    />
+                                  </div>
+                                }
                               </div>
                             }
                           </section>

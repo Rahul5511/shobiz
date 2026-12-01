@@ -3,6 +3,7 @@
   role="group"
   [attr.aria-label]="label()"
   [class.compact]="compact()"
+  [class.segmented]="segmented()"
 >
   @for (level of options(); track level) {
     <button
@@ -15,8 +16,10 @@
       [disabled]="disabled()"
       (click)="changed.emit(level)"
     >
-      <span>{{ level }}</span>
-      @if (!compact()) {
+      @if (!segmented()) {
+        <span>{{ level }}</span>
+      }
+      @if (!compact() || segmented()) {
         <span>{{ labels[level] }}</span>
       }
     </button>

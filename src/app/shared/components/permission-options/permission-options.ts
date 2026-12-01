@@ -14,6 +14,7 @@ export class PermissionOptions {
   readonly options = input.required<PermissionLevel[]>();
   readonly label = input('Permission');
   readonly compact = input(false);
+  readonly segmented = input(false);
   readonly disabled = input(false);
   readonly changed = output<PermissionLevel>();
   readonly labels = PERMISSION_LABELS;

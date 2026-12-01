@@ -26,13 +26,11 @@ describe('Role access form', () => {
   });
   it('renders grouped PII radios and changes the selected module only', async () => {
     s.openTask('RoleBuilder');
-    s.wizard.step = s.wizard.flow.steps.findIndex(
-      (step: any) => step.label === 'Contact details access',
-    );
+    s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Permissions');
     const fixture = TestBed.createComponent(RecordFormComponent);
     fixture.detectChanges();
     await fixture.whenStable();
-    const groups = fixture.nativeElement.querySelectorAll('fieldset.role-access-choice');
+    const groups = fixture.nativeElement.querySelectorAll('fieldset.inline-pii');
     expect(groups.length).toBe(3);
     const labels = Array.from(groups[0].querySelectorAll('label')) as HTMLLabelElement[];
     const withPii = labels
@@ -49,6 +47,7 @@ describe('Role access form', () => {
   it('renders feature controls without the old administration checkboxes', () => {
     s.openTask('RoleBuilder');
     s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Permissions');
+    for (const group of s.roleFeatureGroups) s.roleModuleExpanded[group.module] = true;
     const fixture = TestBed.createComponent(RecordFormComponent);
     fixture.detectChanges();
     expect(
@@ -57,6 +56,66 @@ describe('Role access form', () => {
     ).toBe(22);
     expect(fixture.nativeElement.textContent).not.toContain('Manage user access');
     expect(fixture.nativeElement.textContent).not.toContain('Assign scoped permissions');
+  });
+  it('propagates module access, derives Custom from child changes and preserves PII', () => {
+    s.openTask('RoleBuilder');
+    const group = s.roleFeatureGroups.find((group) => group.module === 'Database')!;
+    s.setRoleModule(group, 'V');
+    expect(s.roleModuleExpanded['Database']).toBe(true);
+    expect(
+      group.features.every((feature) => s.wizard.values['Feature permissions'][feature.id] === 'V'),
+    ).toBe(true);
+    expect(s.roleModuleLevel(group)).toBe('V');
+    s.setRoleFeature(group.features[0].id, 'M');
+    expect(s.roleModuleLevel(group)).toBe('Custom');
+    s.setPii('Database', 'With PII');
+    s.setRoleModule(group, 'N');
+    expect(s.roleModuleLevel(group)).toBe('N');
+    expect(s.wizard.values['Contact details access'].Database).toBe('With PII');
+    expect(s.wizard.flow.steps.some((step: any) => step.label === 'Contact details access')).toBe(
+      false,
+    );
+    expect(
+      s.wizard.flow.steps
+        .find((step: any) => step.label === 'Permissions')
+        .fields.some((field: any) => field.kind === 'modulescopes'),
+    ).toBe(false);
+  });
+  it('opens modules only through permission choices and resets expansion for the next role', () => {
+    s.openTask('RoleBuilder');
+    s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Permissions');
+    const fixture = TestBed.createComponent(RecordFormComponent);
+    fixture.detectChanges();
+    const module = fixture.nativeElement.querySelector('.role-permission-module') as HTMLElement;
+    expect(module.querySelector('.role-feature-row')).toBeNull();
+    (module.querySelector('.role-module-title') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(module.querySelector('.role-feature-row')).toBeNull();
+    (module.querySelector('.module-permission-options button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(module.querySelector('.role-feature-row')).not.toBeNull();
+    expect(module.textContent).toContain('Create and edit clients, add and remove client contacts');
+    s.openTask('RoleBuilder');
+    expect(Object.keys(s.roleModuleExpanded)).toHaveLength(0);
+  });
+  it('reveals assignment fields in order and clears dependent selections', () => {
+    s.openTask('Admin');
+    expect(s.fieldVisible({ label: 'Client' })).toBe(false);
+    s.setField({ label: 'Roles' }, ['DB Head']);
+    expect(s.fieldVisible({ label: 'Client' })).toBe(true);
+    expect(s.fieldVisible({ label: 'Event' })).toBe(false);
+    s.setField({ label: 'Client' }, 'Northstar Technologies');
+    expect(s.fieldVisible({ label: 'Event' })).toBe(true);
+    expect(s.fieldVisible({ label: 'City' })).toBe(false);
+    s.setField({ label: 'Event' }, ['Northstar Roadshow']);
+    expect(s.fieldVisible({ label: 'City' })).toBe(true);
+    s.setField({ label: 'City' }, ['Mumbai']);
+    s.setField({ label: 'Client' }, 'CloudWorks');
+    expect([s.wizard.values.Event].flat().filter(Boolean)).toEqual([]);
+    expect(s.wizard.values.City).toEqual([]);
+    expect(
+      s.fields(s.wizard.flow).some((field: any) => ['Country', 'State'].includes(field.label)),
+    ).toBe(false);
   });
   it('shows PII, delegation and access summary in Review and offers both warning actions', () => {
     s.openTask('RoleBuilder');

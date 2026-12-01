@@ -282,6 +282,36 @@ export class WorkspaceService {
     return owner.canAdd.filter((name) => exceedsAccess(this.accessForRoles([name]), owner));
   }
   readonly roleFeatures = PERMISSION_FEATURES;
+  readonly roleModuleLevels = ['N', 'V', 'M'] as const;
+  readonly roleModuleLabels = { N: 'None', V: 'View', M: 'Manage' };
+  roleModuleExpanded: Record<string, boolean> = {};
+  roleFeatureCount(features = PERMISSION_FEATURES): number {
+    return features.filter(
+      (feature) => (this.wizard?.values['Feature permissions']?.[feature.id] || 'N') !== 'N',
+    ).length;
+  }
+  roleModuleLevel(group: { features: typeof PERMISSION_FEATURES }) {
+    const levels = group.features.map(
+      (feature) => this.wizard.values['Feature permissions']?.[feature.id] || 'N',
+    );
+    return levels.every((level) => level === levels[0]) ? levels[0] : 'Custom';
+  }
+  roleModuleOptions(group: { features: typeof PERMISSION_FEATURES }) {
+    return this.roleModuleLevels.filter((level) =>
+      group.features.every((feature) => this.roleFeatureOptions(feature).includes(level)),
+    );
+  }
+  setRoleModule(
+    group: { module: string; features: typeof PERMISSION_FEATURES },
+    level: 'N' | 'V' | 'M',
+  ) {
+    if (!this.roleModuleOptions(group).includes(level)) return;
+    for (const feature of group.features) this.setRoleFeature(feature.id, level);
+    this.roleModuleExpanded[group.module] = true;
+  }
+  isPiiModule(module: string): boolean {
+    return this.piiModules.some((item) => item === module);
+  }
   readonly roleFeatureGroups = [
     ...new Set(PERMISSION_FEATURES.map((feature) => feature.module)),
   ].map((module) => ({
@@ -303,6 +333,8 @@ export class WorkspaceService {
   }
   setRoleFeature(feature: string, level: 'N' | 'V' | 'M') {
     const w = this.wizard;
+    const definition = PERMISSION_FEATURES.find((item) => item.id === feature);
+    if (!definition || !this.roleFeatureOptions(definition).includes(level)) return;
     w.values['Feature permissions'] = { ...w.values['Feature permissions'], [feature]: level };
     w.grants = w.grants.filter((code: string) => legacyMapping[code]?.[0] !== feature);
     for (const [code, mapping] of Object.entries(legacyMapping))
@@ -549,6 +581,7 @@ export class WorkspaceService {
   }
   requirementsFocus = false;
   openTask(key: string, row: any = null) {
+    if (key === 'RoleBuilder') this.roleModuleExpanded = {};
     if (row?.locked) {
       this.error = 'The Platform Admin system role is locked.';
       return;
@@ -743,7 +776,11 @@ export class WorkspaceService {
         }
     }
     if (w.key === 'Events' && ['Event Type', 'City'].includes(f.label)) this.configureEventCities();
-    if (w.key === 'Admin' && f.label === 'Event') w.values.City = [];
+    if (['Admin', 'UserRoleGrant'].includes(w.key)) {
+      if (f.label === 'Roles' && ![value].flat().filter(Boolean).length) w.values.Client = '';
+      if (f.label === 'Client' || (f.label === 'Roles' && !w.values.Client)) w.values.Event = [];
+      if (['Roles', 'Client', 'Event'].includes(f.label)) w.values.City = [];
+    }
     if (w.key === 'Admin' && f.label === 'Email' && !w.row) {
       const existing = this.userRow(String(value).trim().toLowerCase());
       if (existing) {
@@ -846,7 +883,10 @@ export class WorkspaceService {
     const { key, values } = this.wizard;
     const active = (entity: string) =>
       this.rows[entity].filter((row: any) => row.values[4] === 'Active');
-    if (this.isLocation(f.label) && !(key === 'Admin' && f.label === 'City'))
+    if (
+      this.isLocation(f.label) &&
+      !(['Admin', 'UserRoleGrant'].includes(key) && f.label === 'City')
+    )
       return this.locationOptions(f.label, values);
     const master: any = {
       Industry: ['Industries', 'Industry name'],
@@ -910,7 +950,7 @@ export class WorkspaceService {
           ];
         break;
     }
-    if (key === 'Admin' && f.label === 'City') {
+    if (['Admin', 'UserRoleGrant'].includes(key) && f.label === 'City') {
       const selected = [values.Event].flat().filter(Boolean);
       choices = [
         ...new Set(
@@ -1197,6 +1237,10 @@ export class WorkspaceService {
       return;
     }
     if (w.key === 'RoleBuilder') {
+      if (!validRoleScopes(w.values['Module scopes'])) {
+        this.error = 'Choose All or Assigned for every module scope.';
+        return;
+      }
       if (
         PERMISSION_FEATURES.some(
           (feature) =>
@@ -2093,9 +2137,6 @@ export class WorkspaceService {
       { title: 'Reports', key: 'Reports', keys: [] },
       { title: 'Manage Access', key: '', keys: ['Admin', 'RoleBuilder'] },
       { title: 'Master Data', key: 'MasterData', keys: [] },
-      ...(canOpenPlatformAdminPage(this.role, 'RolePermissions')
-        ? [{ title: 'Permission Settings', key: '', keys: ['RolePermissions'] }]
-        : []),
     ];
   }
   openMaster() {
@@ -2136,8 +2177,17 @@ export class WorkspaceService {
     const key = this.wizard?.key || this.selected?.flow;
     const piiModule = entityPiiModule(key);
     if (piiModule && !this.canViewPii(piiModule) && isPiiField(field.label)) return false;
-    if (key === 'Admin' && ['Client', 'Event', 'Country', 'State', 'City'].includes(field.label))
-      return this.hasAssignedUserScope(this.reviewValues.Roles || []);
+    if (
+      ['Admin', 'UserRoleGrant'].includes(key) &&
+      ['Client', 'Event', 'Country', 'State', 'City'].includes(field.label)
+    ) {
+      const values = this.wizard?.values || this.reviewValues;
+      const hasRoles = [values.Roles].flat().filter(Boolean).length > 0;
+      if (['Country', 'State'].includes(field.label)) return false;
+      if (field.label === 'Client') return hasRoles;
+      if (field.label === 'Event') return hasRoles && !!values.Client;
+      return hasRoles && !!values.Client && [values.Event].flat().filter(Boolean).length > 0;
+    }
     return (
       field.kind !== 'eventcities' ||
       this.wizard?.values['Event Type'] === 'Multi City' ||
@@ -2372,11 +2422,6 @@ export class WorkspaceService {
             ...[v.City].flat().filter(Boolean),
           ]),
         ];
-    if (!this.hasAssignedUserScope(roles)) {
-      for (const key of ['Client', 'Country', 'State']) v[key] = '';
-      events.length = 0;
-      cities.length = 0;
-    }
     const name = existing && !w.row ? existing.values[0] : String(v.Name).trim();
     row.details = {
       ...row.details,

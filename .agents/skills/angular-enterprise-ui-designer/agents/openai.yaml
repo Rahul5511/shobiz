@@ -1,0 +1,4 @@
+interface:
+  display_name: "Angular Enterprise UI Designer"
+  short_description: "Responsive enterprise UI with the Ngage design library"
+  default_prompt: "Use $angular-enterprise-ui-designer to improve this Angular screen using the local Ngage design library, with responsive layouts and accessible interactions."

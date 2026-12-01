@@ -733,7 +733,7 @@
           ]
         },
         {
-          "label": "Branding",
+          "label": "Branding & Address",
           "fields": [
             {
               "label": "Client logo",
@@ -743,12 +743,7 @@
               "options": [],
               "kind": "image",
               "multi": false
-            }
-          ]
-        },
-        {
-          "label": "Address",
-          "fields": [
+            },
             {
               "label": "Company Address",
               "value": "Business Park, Andheri",

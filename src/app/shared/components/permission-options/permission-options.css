@@ -24,3 +24,34 @@ button {
   border-color: var(--ngage-border-brand);
   color: var(--ngage-button-content);
 }
+
+.permission-options.segmented {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  border: 1px solid var(--ngage-border-tertiary);
+  border-radius: var(--ngage-radius-s);
+  background: var(--ngage-background-primary);
+}
+.segmented button {
+  min-width: 0;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 0;
+  border-right: 1px solid var(--ngage-border-tertiary);
+  border-radius: 0;
+  font-size: 12px;
+  line-height: 18px;
+}
+.segmented button:first-child {
+  border-radius: var(--ngage-radius-s) 0 0 var(--ngage-radius-s);
+}
+.segmented button:last-child {
+  border-right: 0;
+  border-radius: 0 var(--ngage-radius-s) var(--ngage-radius-s) 0;
+}
+@media (pointer: coarse) {
+  .segmented button {
+    min-height: 40px;
+  }
+}

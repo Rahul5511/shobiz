@@ -6,6 +6,7 @@ export interface PermissionFeature {
   name: string;
   module: string;
   description: string;
+  manageDescription?: string;
   allowedLevels?: PermissionLevel[];
 }
 export interface PermissionRole {

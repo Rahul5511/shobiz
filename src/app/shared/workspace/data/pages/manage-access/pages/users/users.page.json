@@ -681,24 +681,6 @@
               "options": ["Northstar Roadshow"]
             },
             {
-              "label": "Country",
-              "kind": "select",
-              "required": false,
-              "value": "",
-              "multi": false,
-              "source": "Review RP-08",
-              "options": ["India"]
-            },
-            {
-              "label": "State",
-              "kind": "select",
-              "required": false,
-              "value": "",
-              "multi": false,
-              "source": "Review RP-08",
-              "options": ["Maharashtra"]
-            },
-            {
               "label": "City",
               "kind": "select",
               "required": false,
@@ -798,24 +780,6 @@
               "source": "FRD M06",
               "required": false,
               "options": ["Northstar Roadshow", "Cloud Leadership Summit"],
-              "kind": "select",
-              "multi": false
-            },
-            {
-              "label": "Country",
-              "value": "India",
-              "source": "FRD M05/M06/M11",
-              "required": true,
-              "options": ["India", "United Arab Emirates"],
-              "kind": "select",
-              "multi": false
-            },
-            {
-              "label": "State",
-              "value": "Maharashtra",
-              "source": "FRD M05/M06/M11",
-              "required": true,
-              "options": ["Maharashtra", "Delhi", "Uttar Pradesh"],
               "kind": "select",
               "multi": false
             },

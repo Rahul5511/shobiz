@@ -29,7 +29,7 @@ describe('Approved Platform Admin review workflows', () => {
   it('restores branding and the legacy postal value as PIN Code without losing either on save', () => {
     const row = s.rows.Clients[0];
     s.openTask('Clients', row);
-    expect(s.wizard.flow.steps.map((step: any) => step.label)).toContain('Branding');
+    expect(s.wizard.flow.steps.map((step: any) => step.label)).toContain('Branding & Address');
     expect(s.wizard.values['PIN Code']).toBe(row.details['Postal code']);
     s.wizard.values['PIN Code'] = '400001';
     s.wizard.values['Client logo preview'] = 'data:image/png;base64,example';
@@ -112,7 +112,6 @@ describe('Approved Platform Admin review workflows', () => {
       'Reports',
       'Manage Access',
       'Master Data',
-      'Permission Settings',
     ]);
     const reports = TestBed.runInInjectionContext(() => new RoleReportsComponent());
     expect(reports.catalog).toHaveLength(7);
@@ -473,16 +472,17 @@ describe('Approved Platform Admin review workflows', () => {
     expect(s.prepareShare('Report', 'contact@example.com', 'One client', {}, ['Name'])).toBe(false);
     expect(s.shares).toEqual([]);
   });
-  it('shows assignment fields only for Assigned scope and offers events without requiring Client', () => {
+  it('reveals assignment fields after selecting roles, client and event', () => {
     s.openTask('Admin');
     s.wizard.values.Roles = ['Super User'];
-    expect(s.fieldVisible({ label: 'Client' })).toBe(false);
+    expect(s.fieldVisible({ label: 'Client' })).toBe(true);
     expect(s.fieldVisible({ label: 'City' })).toBe(false);
     s.wizard.values.Roles = ['DB Head'];
     expect(s.fieldVisible({ label: 'Client' })).toBe(true);
     const field = s.fields(s.wizard.flow).find((field: any) => field.label === 'Event');
     expect(s.options(field).length).toBeGreaterThan(0);
     const event = s.rows.Events.find((row: any) => s.recordCities(row).length > 1);
+    s.setField({ label: 'Client' }, event.details.Client);
     s.setField({ label: 'Event' }, [event.values[0]]);
     expect(s.options({ label: 'City' })).toEqual(s.recordCities(event));
     s.wizard.values.Roles = ['Super User'];
@@ -491,8 +491,10 @@ describe('Approved Platform Admin review workflows', () => {
     s.wizard.values.City = ['Mumbai'];
     s.save();
     expect(s.error).toBe('');
-    expect(s.userRow('all@example.com').details['Access assignment'].Event).toEqual([]);
-    expect(s.userRow('all@example.com').details['Access assignment'].City).toEqual([]);
+    expect(s.userRow('all@example.com').details['Access assignment'].Event).toEqual([
+      event.values[0],
+    ]);
+    expect(s.userRow('all@example.com').details['Access assignment'].City).toEqual(['Mumbai']);
   });
   it('saves distinct city details and filters city DRF links', () => {
     s.openTask('Events');
