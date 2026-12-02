@@ -29,7 +29,7 @@ describe('Approved event-detail capabilities', () => {
     expect(fixture.nativeElement.textContent).toContain('No events match this view.');
     expect(fixture.nativeElement.textContent).toContain('Add New Event');
   });
-  it('allows requirements entries while retaining staff and scheduling restrictions', async () => {
+  it('allows requirements and executive management while retaining scheduling restrictions', async () => {
     const state = TestBed.inject(WorkspaceService);
     state.nav('Events');
     state.viewRecord(state.rows.Events[0]);
@@ -38,7 +38,7 @@ describe('Approved event-detail capabilities', () => {
     fixture.detectChanges();
     const page = fixture.componentInstance;
     expect(page.canWriteLog).toBe(true);
-    expect(page.canManageExecutives).toBe(false);
+    expect(page.canManageExecutives).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('Add log entry');
     expect(fixture.nativeElement.textContent).not.toContain('Save schedule');
     page.remarks = 'Approved requirement';

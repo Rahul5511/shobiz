@@ -337,16 +337,20 @@ export class DataTableComponent {
                       </button>
                     } @else if (event && i === 0) {
                       <button (click)="view.emit(r)" ngageButton variant="border">{{ v }}</button>
-                      @if (r.details?.['Event Type'] === 'Multi City') {
-                        <button
-                          [attr.aria-expanded]="expanded.has(r.id)"
-                          (click)="toggleCities(r.id)"
-                          ngageButton
-                          variant="border"
-                        >
-                          Cities
-                        </button>
-                      }
+                    } @else if (
+                      event &&
+                      i === 2 &&
+                      (r.cities?.length > 1 || r.details?.['Event Type'] === 'Multi City')
+                    ) {
+                      <button
+                        type="button"
+                        ngageButton
+                        variant="border"
+                        [attr.aria-expanded]="expanded.has(r.id)"
+                        (click)="toggleCities(r.id)"
+                      >
+                        {{ expanded.has(r.id) ? '−' : '+' }} {{ r.cities?.length || 0 }} cities
+                      </button>
                     } @else {
                       <span>{{ v }}</span>
                     }
@@ -481,13 +485,13 @@ export class DataTableComponent {
                 <td [attr.colspan]="columns.length + 1">
                   <b>{{ r.values[0] }} - city details</b>
                   <p>
-                    Blank city stage, status and dates use event defaults. Other missing details are
-                    shown as not provided. DRF links show records assigned to that city.
+                    Each city has its own schedule and services. DRF links show records assigned to
+                    that city.
                   </p>
                   <table>
                     <thead>
                       <tr>
-                        <th>City</th>
+                        <th>Country / State / City</th>
                         <th>DRF</th>
                         <th>Stage</th>
                         <th>Status</th>
@@ -495,14 +499,18 @@ export class DataTableComponent {
                         <th>End</th>
                         <th>Pax</th>
                         <th>Venue</th>
+                        <th>DB Required</th>
+                        <th>Response Required</th>
+                        <th>Onsite Check-in Required</th>
                       </tr>
                     </thead>
                     <tbody>
                       @for (city of r.cityDetails || []; track city.city) {
                         <tr>
-                          <td>{{ city.city }}</td>
+                          <td>{{ city.country }} / {{ city.state }} / {{ city.city }}</td>
                           <td>
                             <button
+                              [disabled]="city.dbRequired !== 'Yes'"
                               (click)="link.emit({ row: r, column: 'DRF', city: city.city })"
                               ngageButton
                               variant="border"
@@ -516,6 +524,9 @@ export class DataTableComponent {
                           <td>{{ city.end || 'Not provided' }}</td>
                           <td>{{ city.pax === '' ? 'Not provided' : city.pax }}</td>
                           <td>{{ city.venue || 'Not provided' }}</td>
+                          <td>{{ city.dbRequired || 'Not provided' }}</td>
+                          <td>{{ city.responseRequired || 'Not provided' }}</td>
+                          <td>{{ city.checkInRequired || 'Not provided' }}</td>
                         </tr>
                       }
                     </tbody>

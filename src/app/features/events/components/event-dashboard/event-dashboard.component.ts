@@ -99,15 +99,18 @@ export class EventDashboardComponent {
       )?.values[0] || '';
   }
   get state(): EventData {
-    return (
-      this.storage[this.eventRow?.id] || {
-        log: [],
-        executives: (this.details['Event Executives'] || []).map((name: string) => ({
-          name,
-          email: '',
-        })),
-      }
-    );
+    const state = this.storage[this.eventRow?.id] || {
+      log: [],
+      executives: this.details['Executive details']?.length
+        ? this.details['Executive details']
+        : (this.details['Event Executives'] || []).map((name: string) => ({
+            name,
+            email: '',
+          })),
+    };
+    return Array.isArray(this.details['Executive details'])
+      ? { ...state, executives: this.details['Executive details'] }
+      : state;
   }
   get canReadLog() {
     return (
@@ -120,7 +123,7 @@ export class EventDashboardComponent {
     return this.canReadLog && this.s.effectiveAccess.permissions['client-requirements-log'] === 'M';
   }
   get canManageExecutives() {
-    return !this.s.isPlatformAdmin && this.s.eventEditor && !!this.eventRow;
+    return (this.s.isPlatformAdmin || this.s.eventEditor) && !!this.eventRow;
   }
   get daysToEvent() {
     const start = this.details['Event Start Date'];
@@ -288,13 +291,32 @@ export class EventDashboardComponent {
     this.s.viewRecord(row);
   }
   private save(id: string, data: EventData) {
+    const event = this.s.rows.Events.find((row: any) => row.id === id);
+    const previous = event ? { ...event.details } : null;
+    const stored = localStorage.getItem('ngage-event-dashboard');
     try {
       const next = { ...this.read(), [id]: data };
       localStorage.setItem('ngage-event-dashboard', JSON.stringify(next));
+      if (event) {
+        event.details = {
+          ...event.details,
+          'Executive details': data.executives,
+          'Event Executives': data.executives.map((person) => person.name),
+        };
+        if (!this.s.persist()) throw new Error('storage');
+        if (this.s.selected?.id === id) this.s.selected.details = event.details;
+      }
       this.storage = next;
       this.error = '';
       return true;
     } catch {
+      if (event) event.details = previous;
+      try {
+        if (stored === null) localStorage.removeItem('ngage-event-dashboard');
+        else localStorage.setItem('ngage-event-dashboard', stored);
+      } catch {
+        /* Keep the storage error visible if rollback also fails. */
+      }
       this.error = 'Browser storage is full. Try a smaller attachment.';
       return false;
     }

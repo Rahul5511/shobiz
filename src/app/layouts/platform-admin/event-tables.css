@@ -17,8 +17,8 @@
     table-layout: fixed;
   }
   .event-table--directory {
-    min-width: 76rem;
-    table-layout: auto;
+    min-width: 0;
+    table-layout: fixed;
   }
   .event-table--portfolio {
     min-width: 42rem;
@@ -170,6 +170,41 @@
     .event-table > tbody > tr > .event-name-cell {
       position: static;
       box-shadow: none;
+    }
+  }
+}
+
+@scope (.platform-admin) {
+  .event-table--directory > thead > tr > th {
+    white-space: normal;
+  }
+  .event-table--directory > thead > tr > .event-name-cell,
+  .event-table--directory > tbody > tr > .event-name-cell {
+    position: static;
+    width: auto;
+  }
+  .event-table--directory > thead > tr > .action-col {
+    width: 10rem;
+  }
+  .event-table--directory > thead > tr > .event-count-cell {
+    width: 5rem;
+  }
+  .event-table--directory > thead > tr > .event-status-cell,
+  .event-table--directory > thead > tr > .event-date-cell {
+    width: auto;
+  }
+  .event-table--directory > tbody > tr > .event-date-cell {
+    white-space: normal;
+  }
+  .event-table--directory > tbody > tr > td {
+    padding: 10px 8px;
+  }
+  .event-city-row > td > table {
+    table-layout: auto;
+  }
+  @container ngage-event-table (max-width: 48rem) {
+    .event-table--directory {
+      min-width: 48rem;
     }
   }
 }

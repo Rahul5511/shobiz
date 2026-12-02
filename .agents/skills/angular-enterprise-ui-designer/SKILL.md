@@ -47,6 +47,9 @@ Design for available content width, including a desktop workspace reduced by an 
 
 - Let grids and flex children shrink with `min-width: 0`, `minmax(0, 1fr)`, wrapping, and content-aware sizing. Stack multi-column forms and filter bars when needed without changing reading or keyboard order.
 - Keep labels, errors, long names, selected chips, and translations readable. Wrap meaningful text; truncate only when a usable way to read the full value exists. Never fix overflow by clipping the page body.
+- In stacked field labels, put the label text and required marker in one inline text wrapper, followed by the control. A required marker must not be a separate child of a column flex label: it creates an extra row and misaligns required and optional fields. Keep native label associations intact.
+- Align comparable controls along each form row, including mixed required/optional fields, selects, dates and text inputs. Use a shared control size and content-aware row alignment; let wrapped labels grow rather than introducing per-field offsets or clipping text. Check component styles together with inherited shell styles.
+- Group tall image uploads, previews and document controls separately from compact registration/settings fields. Match empty and populated preview footprints so selecting an image does not shift its file picker relative to the neighbouring upload.
 - Keep tables semantically tabular when column comparison matters. Use a clearly bounded horizontal scroll region for wide datasets, preserve access to actions, and check sticky headers/columns for overlap. Use cards only when the task remains understandable without cross-row comparison.
 - Reflow headers and action groups so search, primary actions, account controls, and navigation remain reachable. Keep touch controls comfortably sized, typically about 44 CSS pixels where practical, without making dense desktop rows unnecessarily tall.
 - Size dialogs and drawers to the viewport, scroll their content where necessary, keep actions reachable, and prevent popovers from being clipped by tables or scroll containers. Prefer the shared top-layer popover and existing modal behavior.
@@ -61,6 +64,8 @@ Check keyboard access, Escape and focus restoration for overlays, selected/disab
 ## Verify and deliver
 
 Inspect the rendered UI with available browser tooling when layout or interaction changes. Exercise the affected flow with long content, empty data, validation errors, and narrow widths as relevant. Unit tests and a successful build do not establish visual quality, responsive behavior, or keyboard accessibility; state clearly when browser verification was unavailable.
+
+For form layout changes, compare rows containing required and optional labels, wrapped labels, date/select/text controls, and uploads both before and after selecting files. Check control top edges, consistent heights, inline required markers, and aligned upload actions at desktop and narrow workspace widths. If rendering tools are unavailable, report this limitation; do not claim visual alignment was verified by a build or DOM-only test.
 
 Run `npm run build` for implementation changes. Run relevant existing tests and add behavior tests when interaction or state logic changes; do not add tests that merely assert CSS declarations. Use `npm test -- --watch=false` when broad regression coverage is warranted. For shared generated tokens or icon changes, inspect and use `tools/design-system/verify.mjs`; regenerate only when the task requires changing generated inputs. A skill-only or documentation-only edit needs skill/document validation, not an application build.
 

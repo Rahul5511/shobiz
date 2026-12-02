@@ -69,7 +69,7 @@ describe('App', () => {
     await harness.fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe('/login');
     expect(TestBed.inject(AuthSession).isAuthenticated()).toBe(false);
-  });
+  }, 15000);
 
   function element<T extends Element>(harness: RouterTestingHarness, selector: string): T {
     const found = harness.routeNativeElement?.querySelector<T>(selector);

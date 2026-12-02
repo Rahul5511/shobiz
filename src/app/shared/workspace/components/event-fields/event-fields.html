@@ -1,0 +1,219 @@
+@if (kind === 'eventcities') {
+  <p>
+    {{
+      multi
+        ? 'Add two or more cities. Each city has its own schedule and services.'
+        : 'Set the location, schedule and services for this event.'
+    }}
+  </p>
+  @for (city of cities; track city; let i = $index) {
+    <fieldset class="event-card">
+      <legend>City {{ i + 1 }}{{ city.city ? ': ' + city.city : '' }}</legend>
+      @if (multi) {
+        <button
+          type="button"
+          ngageButton
+          variant="border"
+          [disabled]="cities.length <= 2"
+          (click)="removeCity(i)"
+          [attr.aria-label]="'Remove city ' + (i + 1)"
+        >
+          Remove city
+        </button>
+      }
+      <div class="event-fields-grid">
+        <label
+          ><span class="field-label">Country <span class="required">*</span></span
+          ><select
+            ngageInput
+            required
+            [ngModel]="city.country"
+            (ngModelChange)="locationChanged(city, 'country', $event)"
+          >
+            <option value="">Select country</option>
+            @for (option of choices('Country', city); track option) {
+              <option>{{ option }}</option>
+            }
+          </select></label
+        >
+        <label
+          ><span class="field-label">State <span class="required">*</span></span
+          ><select
+            ngageInput
+            required
+            [disabled]="!city.country"
+            [ngModel]="city.state"
+            (ngModelChange)="locationChanged(city, 'state', $event)"
+          >
+            <option value="">Select state</option>
+            @for (option of choices('State', city); track option) {
+              <option>{{ option }}</option>
+            }
+          </select></label
+        >
+        <label
+          ><span class="field-label">City <span class="required">*</span></span
+          ><select
+            ngageInput
+            required
+            [disabled]="!city.state"
+            [(ngModel)]="city.city"
+            (ngModelChange)="city.venue = ''"
+          >
+            <option value="">Select city</option>
+            @for (option of choices('City', city); track option) {
+              <option>{{ option }}</option>
+            }
+          </select></label
+        >
+        <label
+          ><span class="field-label">Stage <span class="required">*</span></span
+          ><select ngageInput required [(ngModel)]="city.stage">
+            <option value="">Select stage</option>
+            @for (stage of stages; track stage) {
+              <option>{{ stage }}</option>
+            }
+          </select></label
+        >
+        <label
+          ><span class="field-label">Status <span class="required">*</span></span
+          ><select ngageInput required [(ngModel)]="city.status">
+            <option value="">Select status</option>
+            @for (status of statuses; track status) {
+              <option>{{ status }}</option>
+            }
+          </select></label
+        >
+        <label
+          ><span class="field-label">Start</span
+          ><input ngageInput type="date" [(ngModel)]="city.start"
+        /></label>
+        <label
+          ><span class="field-label">End</span
+          ><input ngageInput type="date" [min]="city.start" [(ngModel)]="city.end"
+        /></label>
+        <label
+          ><span class="field-label">Pax</span
+          ><input ngageInput type="number" min="0" step="1" [(ngModel)]="city.pax"
+        /></label>
+        <label
+          ><span class="field-label">Venue</span
+          ><input
+            ngageInput
+            [(ngModel)]="city.venue"
+            [attr.list]="'venues-' + i"
+            placeholder="Search or enter a venue"
+            autocomplete="off" /><datalist [id]="'venues-' + i">
+            @for (venue of venues(city); track venue) {
+              <option [value]="venue"></option>
+            }</datalist
+        ></label>
+        @for (requirement of requirements; track requirement.key) {
+          <fieldset class="service-choice">
+            <legend>{{ requirement.label }} <span class="required">*</span></legend>
+            @for (option of ['Yes', 'No']; track option) {
+              <label class="radio-choice"
+                ><input
+                  type="radio"
+                  [name]="requirement.key + '-' + i"
+                  [value]="option"
+                  [(ngModel)]="city[requirement.key]"
+                />{{ option }}</label
+              >
+            }
+          </fieldset>
+        }
+      </div>
+      @if (city.dbRequired === 'Yes') {
+        <p>A DRF for {{ city.city || 'this city' }} will be available after saving.</p>
+      }
+    </fieldset>
+  }
+  @if (multi) {
+    <button type="button" ngageButton variant="border" (click)="addCity()">Add Another City</button>
+  }
+} @else {
+  @for (person of people; track person; let i = $index) {
+    <fieldset class="event-card">
+      <legend>{{ executives ? 'Event Executive' : 'Key Client Contact' }} {{ i + 1 }}</legend>
+      @if (!executives) {
+        <label
+          ><span class="field-label">Choose an existing contact or enter a new contact below</span
+          ><select ngageInput (change)="selectContact(i, $any($event.target).value)">
+            <option value="">New contact</option>
+            @for (contact of s.clientContacts(values.Client); track $index) {
+              <option [value]="contact.name">{{ contact.name }}</option>
+            }
+          </select></label
+        >
+      }
+      <div class="event-fields-grid">
+        <label
+          ><span class="field-label">Name <span class="required">*</span></span
+          ><input ngageInput [(ngModel)]="person.name" required
+        /></label>
+        @if (!executives) {
+          <label
+            ><span class="field-label">Designation</span
+            ><input ngageInput [(ngModel)]="person.designation"
+          /></label>
+        }
+        <label
+          ><span class="field-label">Email <span class="required">*</span></span
+          ><input ngageInput type="email" [(ngModel)]="person.email" required
+        /></label>
+        @if (!executives) {
+          <label
+            ><span class="field-label">Phone 1</span
+            ><input ngageInput type="tel" [(ngModel)]="person.phone1"
+          /></label>
+          <label
+            ><span class="field-label">Phone 2</span
+            ><input ngageInput type="tel" [(ngModel)]="person.phone2"
+          /></label>
+          <label
+            ><span class="field-label">Portal access <span class="required">*</span></span
+            ><select ngageInput [(ngModel)]="person.portalAccess" required>
+              <option value="">Select access</option>
+              <option>Yes</option>
+              <option>No</option>
+            </select></label
+          >
+        }
+      </div>
+      @if (!executives) {
+        @for (info of person.extra; track info; let j = $index) {
+          <div class="extra-info">
+            <label
+              ><span class="field-label">Information type</span
+              ><input ngageInput [(ngModel)]="info.label" placeholder="e.g. LinkedIn" /></label
+            ><label
+              ><span class="field-label">Value</span
+              ><input ngageInput [(ngModel)]="info.value" /></label
+            ><button type="button" ngageButton variant="border" (click)="person.extra.splice(j, 1)">
+              Remove information
+            </button>
+          </div>
+        }
+        <button
+          type="button"
+          ngageButton
+          variant="border"
+          (click)="person.extra.push({ label: '', value: '' })"
+        >
+          Add More Contact Info
+        </button>
+      }
+      <button type="button" ngageButton variant="border" (click)="people.splice(i, 1)">
+        Remove {{ executives ? 'executive' : 'contact' }}
+      </button>
+    </fieldset>
+  } @empty {
+    <p>
+      {{ executives ? 'No event executives added.' : 'Add a key client contact for this event.' }}
+    </p>
+  }
+  <button type="button" ngageButton variant="border" (click)="addPerson()">
+    {{ executives ? 'Add Event Executive' : 'Add Key Client Contact' }}
+  </button>
+}

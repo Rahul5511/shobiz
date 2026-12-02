@@ -1,4 +1,11 @@
 import {
+  blankCity,
+  blankPerson,
+  loadEventCities,
+  eventRollup,
+  eventCitiesError,
+} from './event-form';
+import {
   RoleAccess,
   PII_MODULES,
   normalizePii,
@@ -609,9 +616,6 @@ export class WorkspaceService {
     let f = copy(this.m.flows[key]);
     if (key === 'Events' && row) f.title = 'Update Event';
 
-    if (key === 'Events')
-      for (const step of f.steps)
-        step.fields = step.fields.filter((field: any) => field.label !== 'Event Executives');
     if (key === 'Events' && this.eventEditor)
       for (const field of this.fields(f)) if (field.label === 'State') field.required = false;
     if (
@@ -735,7 +739,32 @@ export class WorkspaceService {
         this.wizard.values['Feature permissions'] = copy(preview?.permissions || {});
       }
     }
-    if (key === 'Events') this.configureEventCities();
+    if (key === 'Events') {
+      const v = this.wizard.values;
+      if (!row && !draft) {
+        v['City details'] = [blankCity()];
+        v['Contact details'] = [];
+        v['Executive details'] = [];
+      } else {
+        v['City details'] = loadEventCities(v);
+        v['Contact details'] = v['Contact details']?.length
+          ? v['Contact details']
+          : (v['Key Client Contacts'] || []).map((name: string) => {
+              const contact = this.clientContacts(v.Client).find((person) => person.name === name);
+              return {
+                ...blankPerson(),
+                name,
+                email: contact?.email || '',
+                portalAccess: v['Client contact portal access'] === 'Disabled' ? 'No' : 'Yes',
+              };
+            });
+        v['Executive details'] = v['Executive details']?.length
+          ? v['Executive details']
+          : (v['Event Executives'] || []).map((name: string) => ({ ...blankPerson(), name }));
+      }
+      v['Target Audience'] = [v['Target Audience']].flat().filter(Boolean);
+      this.configureEventCities();
+    }
     this.normaliseSelections();
     this.view = 'form';
     this.key = f.entity;
@@ -801,7 +830,10 @@ export class WorkspaceService {
       ['RegistrationForm', 'UserRoleGrant', 'Admin', 'Events'].includes(w.key)
     ) {
       if (Object.hasOwn(w.values, 'Event')) w.values.Event = '';
-      if (w.key === 'Events') w.values['Key Client Contacts'] = [];
+      if (w.key === 'Events') {
+        w.values['Key Client Contacts'] = [];
+        w.values['Contact details'] = [];
+      }
     }
     if (f.label === 'Manager role') w.values.Managers = [];
     if (w.key === 'Agents' && f.label === 'Existing Telecaller' && value !== 'Create new') {
@@ -1131,6 +1163,68 @@ export class WorkspaceService {
         }
       }
     }
+    if (this.wizard.key === 'Events') {
+      const values = this.wizard.values;
+      const labels = this.step.fields.map((field: any) => field.label);
+      if (labels.includes('City details')) {
+        const error = eventCitiesError(
+          values['City details'] || [],
+          values['Event Type'] === 'Multi City',
+        );
+        if (error) {
+          this.error = error;
+          return false;
+        }
+      }
+      if (
+        labels.includes('Target Audience') &&
+        values['Target Audience']?.includes('Others') &&
+        !String(values['Other Target Audience'] || '').trim()
+      ) {
+        this.error = 'Specify the other target audience.';
+        return false;
+      }
+      if (labels.includes('Contact details')) {
+        if (!values['Contact details']?.length) {
+          this.error = 'Add at least one key client contact.';
+          return false;
+        }
+        for (const label of ['Contact details', 'Executive details']) {
+          const seen = new Set<string>();
+          for (const person of values[label] || []) {
+            const email = String(person.email || '')
+              .trim()
+              .toLowerCase();
+            if (!person.name?.trim() || !/^[^ @]+@[^ @]+\.[^ @]+$/.test(email) || seen.has(email)) {
+              this.error =
+                'Enter a name and unique valid email for every ' +
+                (label === 'Contact details' ? 'contact.' : 'executive.');
+              return false;
+            }
+            seen.add(email);
+            if (label === 'Contact details' && !['Yes', 'No'].includes(person.portalAccess)) {
+              this.error = 'Choose portal access for each contact.';
+              return false;
+            }
+            if (
+              (person.extra || []).some((info: any) => !info.label?.trim() || !info.value?.trim())
+            ) {
+              this.error = 'Complete or remove additional contact information.';
+              return false;
+            }
+          }
+        }
+      }
+      if (
+        labels.includes('Registration opens') &&
+        values['Registration opens'] &&
+        values['Registration closes'] &&
+        values['Registration opens'] > values['Registration closes']
+      ) {
+        this.error = 'Registration closes must be on or after registration opens.';
+        return false;
+      }
+    }
     const v = this.wizard.values;
     if (
       v['Event Start Date'] &&
@@ -1345,6 +1439,16 @@ export class WorkspaceService {
           created: new Date().toISOString(),
           history: [],
         };
+    if (w.key === 'Events') {
+      Object.assign(w.values, eventRollup(w.values['City details']));
+      w.values['Key Client Contacts'] = w.values['Contact details'].map(
+        (person: any) => person.name,
+      );
+      w.values['Event Executives'] = w.values['Executive details'].map(
+        (person: any) => person.name,
+      );
+      if (!w.values['Target Audience'].includes('Others')) w.values['Other Target Audience'] = '';
+    }
     const savedValues = copy(w.values);
     const protectedModule = entityPiiModule(w.key);
     if (protectedModule && !this.canViewPii(protectedModule))
@@ -1352,6 +1456,17 @@ export class WorkspaceService {
         if (isPiiField(label)) delete savedValues[label];
     row.details = { ...row.details, ...savedValues };
     if (w.key === 'Clients') row.details['Postal code'] = w.values['PIN Code'];
+    if (w.key === 'Events')
+      for (const key of [
+        'Country',
+        'State',
+        'Venue',
+        'DB Required',
+        'Response Required',
+        'Onsite Check-in Required',
+        'Client contact portal access',
+      ])
+        delete row.details[key];
     row.flow = w.key;
     row.values[0] = String(w.values[w.flow.identity] || row.values[0]);
     if (!w.row)
@@ -1416,6 +1531,37 @@ export class WorkspaceService {
         w.values.Stage,
         w.values['Event Status'] || 'Upcoming',
       ];
+    if (w.key === 'Events') {
+      this.syncEventDrfs(row);
+      for (const person of w.values['Contact details']) {
+        const email = person.email.trim().toLowerCase();
+        let contact = this.rows.Contacts.find(
+          (record: any) =>
+            (record.details?.Client || record.values[3]) === w.values.Client &&
+            String(record.details?.Email || record.values[1]).toLowerCase() === email,
+        );
+        if (!contact) {
+          contact = {
+            id: 'Contacts-' + crypto.randomUUID(),
+            flow: 'Contacts',
+            history: [],
+            created: new Date().toISOString(),
+          };
+          this.rows.Contacts.unshift(contact);
+        }
+        contact.values = [person.name.trim(), email, person.designation, w.values.Client, 'Active'];
+        contact.details = {
+          ...contact.details,
+          Name: person.name.trim(),
+          Email: email,
+          Designation: person.designation,
+          Client: w.values.Client,
+          'Phone 1': person.phone1,
+          'Phone 2': person.phone2,
+          'Additional contact info': copy(person.extra),
+        };
+      }
+    }
     if (w.key === 'Contacts')
       row.values = [
         w.values.Name,
@@ -1564,7 +1710,11 @@ export class WorkspaceService {
         ];
       if (this.key === 'Events')
         values = [
-          ...r.values.slice(0, 5),
+          ...r.values.slice(0, 2),
+          this.recordCities(r).length > 1
+            ? this.recordCities(r).length + ' cities'
+            : this.recordCities(r)[0] || '',
+          ...r.values.slice(3, 5),
           r.details?.['Event Start Date'] || '',
           (r.details?.['Key Client Contacts'] || []).join(', '),
           'View DRF',
@@ -2188,8 +2338,11 @@ export class WorkspaceService {
       if (field.label === 'Event') return hasRoles && !!values.Client;
       return hasRoles && !!values.Client && [values.Event].flat().filter(Boolean).length > 0;
     }
+    if (field.label === 'Other Target Audience')
+      return (this.wizard?.values || this.reviewValues)['Target Audience']?.includes('Others');
     return (
       field.kind !== 'eventcities' ||
+      this.wizard?.key === 'Events' ||
       this.wizard?.values['Event Type'] === 'Multi City' ||
       this.recordCities(this.selected || {}).length > 1
     );
@@ -2201,19 +2354,7 @@ export class WorkspaceService {
       : field.label;
   }
   eventCityDetails(row: any) {
-    return this.recordCities(row).map((city) => {
-      const saved = (row.details?.['City details'] || []).find((item: any) => item.city === city);
-      return {
-        city,
-        stage: saved?.stage || row.details?.Stage || row.values?.[3] || '',
-        status: saved?.status || row.details?.['Event Status'] || row.values?.[4] || '',
-        start: saved?.start || row.details?.['Event Start Date'] || '',
-        end: saved?.end || row.details?.['Event End Date'] || '',
-        pax: saved?.pax ?? '',
-        venue: saved?.venue || '',
-        inherited: !saved,
-      };
-    });
+    return loadEventCities({ ...row.details, City: row.details?.City || row.values?.[2] });
   }
   recordCities(row: any): string[] {
     return [
@@ -2222,38 +2363,58 @@ export class WorkspaceService {
       ),
     ];
   }
+  syncEventDrfs(event: any) {
+    const rows = this.rows.DRF;
+    if (!rows) return;
+    for (const city of this.eventCityDetails(event)) {
+      if (
+        city.dbRequired !== 'Yes' ||
+        rows.some(
+          (row: any) => row.details?.Event === event.values[0] && row.details?.City === city.city,
+        )
+      )
+        continue;
+      rows.unshift({
+        id: 'DRF-' + crypto.randomUUID(),
+        flow: 'DRF',
+        created: new Date().toISOString(),
+        history: [],
+        values: ['DRF-' + event.id + '-' + city.city, event.values[0], city.city, '1', 'Draft'],
+        details: {
+          Sheet: 'DRF-' + event.id + '-' + city.city,
+          Event: event.values[0],
+          Client: event.details.Client,
+          Country: city.country,
+          State: city.state,
+          City: city.city,
+          Venue: city.venue,
+          'Event Start Date': city.start,
+          'Event End Date': city.end,
+          Pax: city.pax,
+        },
+      });
+    }
+  }
   configureEventCities() {
     const w = this.wizard;
     if (!w) return;
-    const field = this.fields(w.flow).find((f: any) => f.label === 'City');
-    if (!field) return;
-    field.multi = w.values['Event Type'] === 'Multi City';
-    const city = w.values.City;
-    w.values.City = field.multi
-      ? [city].flat().filter(Boolean)
-      : Array.isArray(city)
-        ? city[0] || ''
-        : city;
-    const previous = w.values['City details'] || [];
-    w.values['City details'] = field.multi
-      ? [w.values.City]
-          .flat()
-          .filter(Boolean)
-          .map(
-            (name: string) =>
-              previous.find((item: any) => item.city === name) || {
-                city: name,
-                stage: '',
-                status: '',
-                start: '',
-                end: '',
-                pax: '',
-                venue: '',
-              },
-          )
-      : [];
+    const cities = (w.values['City details'] ||= []);
+    if (w.values['Event Type'] === 'Multi City') {
+      while (cities.length < 2) cities.push(blankCity());
+    } else {
+      w.values['City details'] = cities.length ? [cities[0]] : [blankCity()];
+    }
   }
   migrateReviewData() {
+    for (const row of this.rows.Events || []) {
+      const cities = this.eventCityDetails(row);
+      if (cities.length) {
+        row.details['City details'] = cities;
+        Object.assign(row.details, eventRollup(cities));
+        row.values[3] = row.details.Stage;
+        row.values[4] = row.details['Event Status'];
+      }
+    }
     const seen = new Set<string>();
     this.rows.Admin = (this.rows.Admin || []).filter((row: any) => {
       const email = String(row.values[1] || '')

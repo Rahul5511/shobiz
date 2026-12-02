@@ -38,7 +38,7 @@
         {{ s.step.label === 'Review' ? 'Review all details before saving' : s.step.label }}
       </h2>
       @if (s.step.label !== 'Review') {
-        <div class="form-grid">
+        <div class="form-grid" [class.event-form-grid]="w.key === 'Events'">
           @for (f of s.step.fields; track f) {
             @if (s.fieldVisible(f) && !(w.key === 'RoleBuilder' && f.kind === 'piiaccess')) {
               @if (w.key === 'Clients' && f.label === 'Client logo') {
@@ -47,8 +47,18 @@
               @if (w.key === 'Clients' && f.label === 'Company Address') {
                 <h3 class="full-width">Address</h3>
               }
+              @if (w.key === 'Events' && f.label === 'Registration hosting') {
+                <h3 class="full-width">Registration settings</h3>
+              }
+              @if (w.key === 'Events' && f.label === 'Event logo') {
+                <h3 class="full-width">Branding</h3>
+              }
+              @if (w.key === 'Events' && f.label === 'Terms document') {
+                <h3 class="full-width">Documents</h3>
+              }
               <div
                 class="field"
+                [class.event-upload-field]="w.key === 'Events' && f.kind === 'image'"
                 [class.full-width]="
                   [
                     'permissions',
@@ -58,6 +68,8 @@
                     'records',
                     'fieldrules',
                     'eventcities',
+                    'eventpeople',
+                    'eventexecutives',
                   ].includes(f.kind)
                 "
               >
@@ -388,42 +400,13 @@
                     <button (click)="s.addSocial(f)">Add social profile</button>
                   }
                   @case ('eventcities') {
-                    <p>
-                      Set each city's details. Blank stage, status and dates use the event defaults.
-                    </p>
-                    @for (city of w.values['City details']; track city.city) {
-                      <fieldset class="city-detail-fields">
-                        <legend>{{ city.city }}</legend>
-                        <label
-                          >Stage<select [(ngModel)]="city.stage" ngageInput>
-                            <option value="">Event default</option>
-                            <option>Pitch</option>
-                            <option>Planning</option>
-                            <option>Confirmed</option>
-                          </select></label
-                        >
-                        <label
-                          >Status<select [(ngModel)]="city.status" ngageInput>
-                            <option value="">Event default</option>
-                            <option>Upcoming</option>
-                            <option>Ongoing</option>
-                            <option>Completed</option>
-                            <option>On Hold</option>
-                            <option>Cancelled</option>
-                          </select></label
-                        >
-                        <label
-                          >Start<input type="date" [(ngModel)]="city.start" ngageInput
-                        /></label>
-                        <label>End<input type="date" [(ngModel)]="city.end" ngageInput /></label>
-                        <label
-                          >Pax<input type="number" min="0" [(ngModel)]="city.pax" ngageInput
-                        /></label>
-                        <label>Venue<input [(ngModel)]="city.venue" ngageInput /></label>
-                      </fieldset>
-                    } @empty {
-                      <p>Select the event's cities first.</p>
-                    }
+                    <app-event-fields [kind]="f.kind" />
+                  }
+                  @case ('eventpeople') {
+                    <app-event-fields [kind]="f.kind" />
+                  }
+                  @case ('eventexecutives') {
+                    <app-event-fields [kind]="f.kind" />
                   }
                   @case ('image') {
                     @if (w.values[f.label + ' preview']) {

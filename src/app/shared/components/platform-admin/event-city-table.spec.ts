@@ -11,6 +11,7 @@ describe('Expanded event city details', () => {
       cityDetails: [
         {
           city: 'Mumbai',
+          dbRequired: 'Yes',
           stage: 'Confirmed',
           status: 'Upcoming',
           start: '2026-12-01',
@@ -20,6 +21,7 @@ describe('Expanded event city details', () => {
         },
         {
           city: 'Pune',
+          dbRequired: 'Yes',
           stage: 'Planning',
           status: 'Upcoming',
           start: '2026-12-04',
@@ -35,7 +37,7 @@ describe('Expanded event city details', () => {
     fixture.detectChanges();
     const button = Array.from(
       fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
-    ).find((button) => button.textContent?.trim() === 'Cities')!;
+    ).find((button) => button.textContent?.trim() === '+ 2 cities')!;
     button.click();
     await fixture.whenStable();
     const expanded = fixture.nativeElement.querySelector('.event-city-row');

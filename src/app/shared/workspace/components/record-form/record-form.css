@@ -104,6 +104,30 @@
 .form-grid > h3.full-width {
   grid-column: 1 / -1;
 }
+.event-form-grid > h3 {
+  margin: 0;
+}
+.event-upload-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+.event-upload-field > .upload-preview,
+.event-upload-field > .upload-placeholder {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 120px;
+  min-height: 120px;
+  max-height: 120px;
+  margin: 0;
+  object-fit: contain;
+}
+.event-upload-field > .muted {
+  overflow-wrap: anywhere;
+}
 .role-permission-editor {
   container: permission-editor / inline-size;
   border: 1px solid var(--ngage-border-tertiary);

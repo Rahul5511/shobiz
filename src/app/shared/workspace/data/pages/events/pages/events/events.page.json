@@ -1300,7 +1300,7 @@
       "entity": "Events",
       "steps": [
         {
-          "label": "Client & Basics",
+          "label": "Event details",
           "fields": [
             {
               "label": "Client",
@@ -1321,30 +1321,12 @@
               "multi": false
             },
             {
-              "label": "Stage",
-              "value": "Confirmed",
+              "label": "Event Type",
+              "value": "Single City",
               "source": "FRD M06",
               "required": true,
-              "options": ["Pitch", "Planning", "Confirmed"],
+              "options": ["Single City", "Multi City"],
               "kind": "select",
-              "multi": false
-            },
-            {
-              "label": "Event Status",
-              "value": "Upcoming",
-              "source": "FRD M06",
-              "required": false,
-              "options": ["Upcoming", "Ongoing", "On Hold", "Canceled", "Completed"],
-              "kind": "select",
-              "multi": false
-            },
-            {
-              "label": "Event Brief",
-              "value": "Technology leadership event",
-              "source": "FRD M06",
-              "required": false,
-              "options": [],
-              "kind": "text",
               "multi": false
             },
             {
@@ -1353,117 +1335,6 @@
               "source": "FRD M06",
               "required": true,
               "options": ["Physical", "Virtual", "Hybrid"],
-              "kind": "select",
-              "multi": false
-            },
-            {
-              "label": "Event Type",
-              "value": "Single City",
-              "source": "FRD M06",
-              "required": false,
-              "options": ["Single City", "Multi City"],
-              "kind": "select",
-              "multi": false
-            }
-          ]
-        },
-        {
-          "label": "Location & Dates",
-          "fields": [
-            {
-              "label": "Country",
-              "value": "India",
-              "source": "FRD M05/M06/M11",
-              "required": true,
-              "options": ["India", "United Arab Emirates"],
-              "kind": "select",
-              "multi": false
-            },
-            {
-              "label": "State",
-              "value": "Maharashtra",
-              "source": "FRD M05/M06/M11",
-              "required": true,
-              "options": ["Maharashtra", "Delhi", "Uttar Pradesh"],
-              "kind": "select",
-              "multi": false
-            },
-            {
-              "label": "City",
-              "value": "Mumbai",
-              "source": "FRD M05/M06/M10/M11",
-              "required": true,
-              "options": ["Mumbai", "Pune", "Ghaziabad", "New Delhi"],
-              "kind": "select",
-              "multi": false
-            },
-            {
-              "label": "Event Start Date",
-              "value": "2026-11-20",
-              "source": "FRD M06",
-              "required": false,
-              "options": [],
-              "kind": "date",
-              "multi": false
-            },
-            {
-              "label": "Event End Date",
-              "value": "2026-11-20",
-              "source": "FRD M06",
-              "required": false,
-              "options": [],
-              "kind": "date",
-              "multi": false
-            },
-            {
-              "label": "Pax",
-              "value": "100",
-              "source": "FRD M06",
-              "required": false,
-              "options": [],
-              "kind": "number",
-              "multi": false
-            },
-            {
-              "label": "City details",
-              "value": [],
-              "kind": "eventcities",
-              "required": false,
-              "source": "Follow-up review F-11"
-            }
-          ]
-        },
-        {
-          "label": "Venue & Online",
-          "fields": [
-            {
-              "label": "Venue",
-              "value": "Convention Centre",
-              "source": "FRD M06",
-              "required": false,
-              "options": [],
-              "kind": "text",
-              "multi": false
-            }
-          ]
-        },
-        {
-          "label": "Services & Audience",
-          "fields": [
-            {
-              "label": "Target Audience",
-              "value": "Prospects",
-              "source": "FRD M06",
-              "required": false,
-              "options": [
-                "Customers",
-                "Prospects",
-                "Partners",
-                "Employees",
-                "Analysts",
-                "Media",
-                "Others"
-              ],
               "kind": "select",
               "multi": false
             },
@@ -1477,68 +1348,68 @@
               "multi": false
             },
             {
-              "label": "DB Required",
-              "value": "Yes",
+              "label": "Target Audience",
+              "value": [],
               "source": "FRD M06",
               "required": false,
-              "options": ["Yes", "No"],
+              "options": [
+                "Customers",
+                "Prospects",
+                "Partners",
+                "Employees",
+                "Analysts",
+                "Media",
+                "Others"
+              ],
               "kind": "select",
-              "multi": false
+              "multi": true
             },
             {
-              "label": "Response Required",
-              "value": "Yes",
-              "source": "FRD M06",
+              "label": "Other Target Audience",
+              "kind": "text",
+              "value": "",
               "required": false,
-              "options": ["Yes", "No"],
-              "kind": "select",
-              "multi": false
+              "source": "PRE-03 event creation review"
             },
             {
-              "label": "Onsite Check-in Required",
-              "value": "Yes",
+              "label": "Event Brief",
+              "value": "Technology leadership event",
               "source": "FRD M06",
               "required": false,
-              "options": ["Yes", "No"],
-              "kind": "select",
+              "options": [],
+              "kind": "text",
               "multi": false
             }
           ]
         },
         {
-          "label": "Key Client Contacts",
+          "label": "Cities and schedule",
           "fields": [
             {
-              "label": "Key Client Contacts",
-              "value": ["Meera Rao"],
-              "source": "FRD M06",
-              "required": true,
-              "options": ["Meera Rao", "Vikram Sethi"],
-              "kind": "select",
-              "multi": true
-            },
-            {
-              "label": "Client contact portal access",
-              "value": "This event only",
-              "source": "FRD M06",
+              "label": "City details",
+              "kind": "eventcities",
+              "value": [],
               "required": false,
-              "options": ["This event only", "Disabled"],
-              "kind": "select",
-              "multi": false
+              "source": "PRE-03 event creation review"
             }
           ]
         },
         {
-          "label": "Team",
+          "label": "People and remarks",
           "fields": [
             {
-              "label": "Event Executives",
-              "value": ["Arun Nair"],
-              "source": "FRD M06",
+              "label": "Contact details",
+              "kind": "eventpeople",
+              "value": [],
               "required": false,
-              "options": ["Arun Nair", "Riya Kapoor"],
-              "kind": "select",
-              "multi": true
+              "source": "PRE-03 event creation review"
+            },
+            {
+              "label": "Executive details",
+              "kind": "eventexecutives",
+              "value": [],
+              "required": false,
+              "source": "PRE-03 event creation review"
             },
             {
               "label": "Remarks",
@@ -1552,57 +1423,7 @@
           ]
         },
         {
-          "label": "Branding & Documents",
-          "fields": [
-            {
-              "label": "Event logo",
-              "value": "Event logo placeholder",
-              "source": "Not specified in FRD - proposed based on user feedback",
-              "required": false,
-              "options": [],
-              "kind": "image",
-              "multi": false
-            },
-            {
-              "label": "Event banner",
-              "value": "Event banner placeholder",
-              "source": "Not specified in FRD - proposed based on user feedback",
-              "required": false,
-              "options": [],
-              "kind": "image",
-              "multi": false
-            },
-            {
-              "label": "Event website",
-              "value": "https://events.example/northstar",
-              "source": "Not specified in FRD - proposed based on user feedback",
-              "required": false,
-              "options": [],
-              "kind": "text",
-              "multi": false
-            },
-            {
-              "label": "Terms document",
-              "value": "terms.pdf",
-              "source": "Not specified in FRD - proposed based on user feedback",
-              "required": false,
-              "options": [],
-              "kind": "file",
-              "multi": false
-            },
-            {
-              "label": "Privacy document",
-              "value": "privacy.pdf",
-              "source": "Not specified in FRD - proposed based on user feedback",
-              "required": false,
-              "options": [],
-              "kind": "file",
-              "multi": false
-            }
-          ]
-        },
-        {
-          "label": "Registration & QR",
+          "label": "Registration and branding",
           "fields": [
             {
               "label": "Registration hosting",
@@ -1650,28 +1471,51 @@
               "multi": false
             },
             {
-              "label": "Registration QR",
-              "value": "Generated from public registration URL",
+              "label": "Event website",
+              "value": "https://events.example/northstar",
               "source": "Not specified in FRD - proposed based on user feedback",
-              "required": false,
-              "options": [],
-              "kind": "qr",
-              "multi": false
-            },
-            {
-              "label": "Confirmation / check-in",
-              "value": "One registration; distinct check-in reference",
-              "source": "FRD M25/M27",
               "required": false,
               "options": [],
               "kind": "text",
               "multi": false
+            },
+            {
+              "label": "Event logo",
+              "value": "Event logo placeholder",
+              "source": "Not specified in FRD - proposed based on user feedback",
+              "required": false,
+              "options": [],
+              "kind": "image",
+              "multi": false
+            },
+            {
+              "label": "Event banner",
+              "value": "Event banner placeholder",
+              "source": "Not specified in FRD - proposed based on user feedback",
+              "required": false,
+              "options": [],
+              "kind": "image",
+              "multi": false
+            },
+            {
+              "label": "Terms document",
+              "value": "terms.pdf",
+              "source": "Not specified in FRD - proposed based on user feedback",
+              "required": false,
+              "options": [],
+              "kind": "file",
+              "multi": false
+            },
+            {
+              "label": "Privacy document",
+              "value": "privacy.pdf",
+              "source": "Not specified in FRD - proposed based on user feedback",
+              "required": false,
+              "options": [],
+              "kind": "file",
+              "multi": false
             }
           ]
-        },
-        {
-          "label": "Review",
-          "fields": []
         }
       ],
       "source": "FRD M06/M24 + user-requested event additions",

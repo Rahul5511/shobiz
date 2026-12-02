@@ -81,6 +81,31 @@ describe('Approved Platform Admin review workflows', () => {
     expect(s.m.entities.RoleBuilder.label).toBe('Role & Permission');
   });
   function fill() {
+    if (s.wizard.key === 'Events') {
+      const cities = s.wizard.values['City details'];
+      for (const [i, city] of cities.entries())
+        Object.assign(city, {
+          country: 'India',
+          state: 'Maharashtra',
+          city: i === 0 ? 'Mumbai' : 'Pune',
+          stage: 'Confirmed',
+          status: 'Upcoming',
+          dbRequired: 'Yes',
+          responseRequired: 'No',
+          checkInRequired: 'No',
+        });
+      s.wizard.values['Contact details'] = [
+        {
+          name: 'Meera Rao',
+          email: 'meera@example.com',
+          designation: 'Manager',
+          phone1: '',
+          phone2: '',
+          portalAccess: 'Yes',
+          extra: [],
+        },
+      ];
+    }
     for (const field of s.fields(s.wizard.flow)) {
       if (!field.required || s.wizard.values[field.label]?.length) continue;
       const options = s.options(field);
@@ -199,9 +224,41 @@ describe('Approved Platform Admin review workflows', () => {
     expect(event).toBeTruthy();
     expect(s.rows.Events.length).toBe(count + 1);
     expect(Array.isArray(event.details.City)).toBe(true);
+    expect(event.details['City details']).toHaveLength(2);
+    expect(s.rows.DRF.filter((row: any) => row.details?.Event === 'Review event')).toHaveLength(2);
+    s.openTask('Events', event);
+    expect(s.wizard.flow.steps.map((step: any) => step.label)).toEqual([
+      'Event details',
+      'Cities and schedule',
+      'People and remarks',
+      'Registration and branding',
+    ]);
+    expect(s.wizard.values['Contact details'][0].portalAccess).toBe('Yes');
+    expect(s.wizard.values['City details'][1].city).toBe('Pune');
+    s.save();
+    expect(s.error).toBe('');
+    expect(s.rows.DRF.filter((row: any) => row.details?.Event === 'Review event')).toHaveLength(2);
     expect(s.fields(s.m.flows.Events).map((field: { label: string }) => field.label)).not.toContain(
       'Capacity',
     );
+  });
+  it('requires distinct cities, an Others description and per-contact portal decisions', () => {
+    s.openTask('Events');
+    s.wizard.values['Event Name'] = 'Validation example';
+    fill();
+    s.setField({ label: 'Target Audience' }, ['Prospects', 'Others']);
+    s.save();
+    expect(s.error).toContain('other target audience');
+    s.wizard.values['Other Target Audience'] = 'Community';
+    s.setField({ label: 'Event Type' }, 'Multi City');
+    s.wizard.values['City details'].pop();
+    s.save();
+    expect(s.error).toContain('at least two');
+    s.setField({ label: 'Event Type' }, 'Multi City');
+    fill();
+    s.wizard.values['Contact details'][0].portalAccess = '';
+    s.save();
+    expect(s.error).toContain('portal access');
   });
   it('locks the system role and edits custom grants from the role itself', () => {
     const system = s.rows.RoleBuilder.find((r: { locked?: boolean }) => r.locked);
@@ -503,6 +560,11 @@ describe('Approved Platform Admin review workflows', () => {
     s.setField({ label: 'Event Type' }, 'Multi City');
     s.setField({ label: 'City' }, ['Mumbai', 'Pune']);
     s.wizard.values['City details'][0] = {
+      country: 'India',
+      state: 'Maharashtra',
+      dbRequired: 'Yes',
+      responseRequired: 'No',
+      checkInRequired: 'No',
       city: 'Mumbai',
       stage: 'Confirmed',
       status: 'Upcoming',
@@ -512,6 +574,11 @@ describe('Approved Platform Admin review workflows', () => {
       venue: 'Mumbai Hall',
     };
     s.wizard.values['City details'][1] = {
+      country: 'India',
+      state: 'Maharashtra',
+      dbRequired: 'Yes',
+      responseRequired: 'No',
+      checkInRequired: 'No',
       city: 'Pune',
       stage: 'Planning',
       status: 'Upcoming',

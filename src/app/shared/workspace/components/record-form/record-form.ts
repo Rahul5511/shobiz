@@ -1,5 +1,6 @@
+import { EventFieldsComponent } from '../event-fields/event-fields';
 import { PermissionOptions } from '../../../components/permission-options/permission-options';
-import { NgageButton, NgageNav, NgageInput } from '../../../design-system/index';
+import { NgageButton, NgageNav } from '../../../design-system/index';
 import { WORKSPACE_UI_ACTIONS } from '../../models/workspace-ui-actions';
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -17,9 +18,9 @@ import { RoleScopesComponent } from '../role-scopes/role-scopes';
   selector: 'app-workspace-record-form',
   standalone: true,
   imports: [
+    EventFieldsComponent,
     NgageButton,
     NgageNav,
-    NgageInput,
     CommonModule,
     FormsModule,
     IconComponent,
