@@ -49,15 +49,6 @@ select {
   margin: 0;
   align-self: stretch;
 }
-.radio-choice {
-  display: inline-flex;
-  flex-direction: row;
-  align-items: center;
-  margin-right: 20px;
-}
-.radio-choice input {
-  width: auto;
-}
 .required {
   color: var(--ngage-text-negative, #b42318);
 }

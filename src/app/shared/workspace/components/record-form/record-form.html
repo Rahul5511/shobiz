@@ -103,19 +103,23 @@
                       applies to contact screens, downloads and prepared sharing.
                     </p>
                     @for (module of s.piiModules; track module) {
-                      <fieldset class="role-access-choice">
+                      <fieldset class="role-access-choice ngage-radio-card">
                         <legend>{{ module }}</legend>
-                        @for (level of ['No PII', 'With PII']; track level) {
-                          <label class="checkbox-label"
-                            ><input
-                              type="radio"
-                              [name]="'pii-' + module"
-                              [value]="level"
-                              [ngModel]="w.values[f.label][module]"
-                              (ngModelChange)="s.setPii(module, $event)"
-                            />{{ level }}</label
-                          >
-                        }
+                        <div class="ngage-radio-options">
+                          @for (level of ['No PII', 'With PII']; track level) {
+                            <label class="ngage-radio-option"
+                              ><input
+                                type="radio"
+                                ngageChoice="radio"
+                                appearance="premium"
+                                [name]="'pii-' + module"
+                                [value]="level"
+                                [ngModel]="w.values[f.label][module]"
+                                (ngModelChange)="s.setPii(module, $event)"
+                              />{{ level }}</label
+                            >
+                          }
+                        </div>
                       </fieldset>
                     }
                   }
@@ -210,23 +214,30 @@
                                 >
                               </div>
                               @if (s.isPiiModule(group.module)) {
-                                <fieldset class="inline-pii">
+                                <fieldset class="inline-pii ngage-radio-card">
                                   <legend>Contact details</legend>
-                                  @for (level of ['No PII', 'With PII']; track level) {
-                                    <label
-                                      [class.active]="
-                                        w.values['Contact details access'][group.module] === level
-                                      "
-                                    >
-                                      <input
-                                        type="radio"
-                                        [name]="'pii-' + group.module"
-                                        [value]="level"
-                                        [ngModel]="w.values['Contact details access'][group.module]"
-                                        (ngModelChange)="s.setPii(group.module, $event)"
-                                      />{{ level }}
-                                    </label>
-                                  }
+                                  <div class="ngage-radio-options">
+                                    @for (level of ['No PII', 'With PII']; track level) {
+                                      <label
+                                        class="ngage-radio-option"
+                                        [class.active]="
+                                          w.values['Contact details access'][group.module] === level
+                                        "
+                                      >
+                                        <input
+                                          type="radio"
+                                          ngageChoice="radio"
+                                          appearance="premium"
+                                          [name]="'pii-' + group.module"
+                                          [value]="level"
+                                          [ngModel]="
+                                            w.values['Contact details access'][group.module]
+                                          "
+                                          (ngModelChange)="s.setPii(group.module, $event)"
+                                        />{{ level }}
+                                      </label>
+                                    }
+                                  </div>
                                 </fieldset>
                               }
                             </div>

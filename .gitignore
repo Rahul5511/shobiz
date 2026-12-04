@@ -50,3 +50,5 @@ Thumbs.db
 # Folder
 /design-source
 /angular-design-library
+/output
+/.playwright-cli/

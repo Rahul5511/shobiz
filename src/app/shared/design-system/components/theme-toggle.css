@@ -1,0 +1,116 @@
+:host {
+  display: inline-flex;
+  flex: 0 0 68px;
+  align-items: center;
+  vertical-align: middle;
+}
+:host .theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 68px;
+  height: 44px;
+  min-height: 44px;
+  padding: 2px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.toggle-track {
+  --toggle-surface: var(--ngage-background-primary);
+  position: relative;
+  display: block;
+  flex: 0 0 64px;
+  width: 64px;
+  height: 32px;
+  box-sizing: border-box;
+  border: 1px solid var(--ngage-border-tertiary);
+  border-radius: inherit;
+  background: var(--toggle-surface);
+  box-shadow:
+    inset 2px 2px 5px #00000012,
+    inset -2px -2px 4px #ffffff65,
+    0 1px 4px #00000008;
+  transition:
+    background-color 350ms ease,
+    border-color 350ms ease,
+    box-shadow 350ms ease;
+}
+.toggle-orb {
+  position: absolute;
+  inset: 3px auto auto 3px;
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--ngage-background-brand);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--ngage-background-brand) 38%, transparent);
+  transform: translateX(32px);
+  transition:
+    transform 450ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 350ms ease,
+    box-shadow 350ms ease;
+}
+.moon-cutout {
+  position: absolute;
+  inset: -4px auto auto 9px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--toggle-surface);
+  transform: translate(20px, -12px);
+  transition:
+    transform 450ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 350ms ease;
+}
+.is-dark .toggle-track {
+  --toggle-surface: var(--ngage-palette-neutral-950);
+  border-color: var(--ngage-border-secondary);
+  box-shadow:
+    inset 2px 2px 5px #00000045,
+    inset -1px -1px 3px #ffffff0c,
+    0 2px 5px #00000018;
+}
+.is-dark .toggle-orb {
+  background: var(--ngage-palette-primary-white);
+  transform: translateX(0);
+  box-shadow: 0 0 6px #ffffff16;
+}
+.is-dark .moon-cutout {
+  transform: translate(0, 0);
+}
+:host .theme-toggle:focus-visible {
+  outline: 2px solid var(--ngage-focus-ring);
+  outline-offset: 2px;
+}
+:host .theme-toggle:hover:not(:disabled) .toggle-track {
+  border-color: var(--ngage-border-brand);
+}
+:host .theme-toggle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toggle-track,
+  .toggle-orb,
+  .moon-cutout {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .toggle-track,
+  .is-dark .toggle-track {
+    --toggle-surface: Canvas;
+    border-color: ButtonText;
+    box-shadow: none;
+  }
+  .toggle-orb,
+  .is-dark .toggle-orb {
+    background: ButtonText;
+    box-shadow: none;
+  }
+}

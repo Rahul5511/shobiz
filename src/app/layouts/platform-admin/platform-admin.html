@@ -2,9 +2,7 @@
   class="layout"
   [class.ngage-custom-theme]="theme.mode === 'custom'"
   [class.compact-nav]="compact"
-  [class.night-theme]="
-    theme.mode === 'night' || (theme.mode === 'custom' && theme.base === 'night')
-  "
+  [class.night-theme]="isNightTheme"
   [style.--custom-accent]="theme.mode === 'custom' ? theme.accent : null"
 >
   <aside [attr.inert]="guideOpen ? '' : null" class="sidebar" [class.mobile-open]="s.mobileMenu">
@@ -84,6 +82,9 @@
         >
       </div>
       <div class="header-actions" (click)="$event.stopPropagation()">
+        <!-- Temporarily hidden for review.
+        <ngage-theme-toggle [dark]="isNightTheme" (darkChange)="setNightTheme($event)" />
+        -->
         <button
           class="icon-btn"
           title="Role guide"

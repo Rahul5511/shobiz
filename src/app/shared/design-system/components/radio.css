@@ -1,0 +1,153 @@
+/* From Uiverse.io by prikshit_1236 - https://uiverse.io/prikshit_1236/strange-falcon-44
+   MIT License, Copyright (c) prikshit_1236 (X man)
+   Opt-in adaptation for the native Ngage radio primitive. */
+fieldset.ngage-radio-card {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--ngage-border-tertiary);
+  border-radius: 16px;
+  background: var(--ngage-background-primary);
+  box-shadow:
+    inset 0 1px 0 #ffffff40,
+    0 3px 10px #00000006;
+}
+.ngage-radio-card .ngage-radio-options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+}
+.ngage-radio-card .ngage-radio-options .ngage-radio-option {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  margin: 0;
+  padding: 4px;
+  color: var(--ngage-content-primary);
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+input.ngage-choice[type='radio'][data-choice-appearance='premium'] {
+  appearance: none;
+  display: inline-block;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ngage-border-secondary);
+  border-radius: 50%;
+  background: linear-gradient(
+    160deg,
+    var(--ngage-background-primary),
+    var(--ngage-background-hover)
+  );
+  box-shadow:
+    inset 0 1px 2px #ffffff80,
+    inset 0 -2px 4px #00000008,
+    0 2px 4px #0000000d;
+  cursor: pointer;
+  transition:
+    transform 300ms ease,
+    box-shadow 300ms ease,
+    border-color 300ms ease;
+}
+input.ngage-choice[type='radio'][data-choice-appearance='premium']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 30% 0%, #ffffff70, transparent 65%),
+    radial-gradient(ellipse at 50% 110%, #ffffff45, transparent 55%),
+    radial-gradient(#ffffff30 0.5px, transparent 0.7px),
+    linear-gradient(
+      170deg,
+      color-mix(in srgb, var(--ngage-background-brand) 75%, white),
+      var(--ngage-background-brand) 55%,
+      var(--ngage-background-brand-hover)
+    );
+  background-size:
+    auto,
+    auto,
+    3px 3px,
+    auto;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+input.ngage-choice[type='radio'][data-choice-appearance='premium']::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--ngage-button-content);
+  box-shadow: 0 1px 2px #00000015;
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    transform 250ms ease,
+    opacity 250ms ease;
+  pointer-events: none;
+}
+input.ngage-choice[type='radio'][data-choice-appearance='premium']:checked {
+  border-color: var(--ngage-border-brand);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--ngage-background-brand) 14%, transparent),
+    0 2px 6px color-mix(in srgb, var(--ngage-background-brand) 24%, transparent),
+    inset 0 1px 2px #ffffff80;
+}
+input.ngage-choice[type='radio'][data-choice-appearance='premium']:checked::before,
+input.ngage-choice[type='radio'][data-choice-appearance='premium']:checked::after {
+  opacity: 1;
+}
+input.ngage-choice[type='radio'][data-choice-appearance='premium']:checked::after {
+  transform: scale(1);
+}
+input.ngage-choice[type='radio'][data-choice-appearance='premium']:focus-visible {
+  outline: 2px solid var(--ngage-focus-ring);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  label:hover input.ngage-choice[type='radio'][data-choice-appearance='premium']:not(:disabled) {
+    transform: translateY(-2px) scale(1.04);
+  }
+}
+label:active input.ngage-choice[type='radio'][data-choice-appearance='premium']:not(:disabled) {
+  transform: scale(0.96);
+}
+@media (prefers-reduced-motion: reduce) {
+  input.ngage-choice[type='radio'][data-choice-appearance='premium'],
+  input.ngage-choice[type='radio'][data-choice-appearance='premium']::before,
+  input.ngage-choice[type='radio'][data-choice-appearance='premium']::after {
+    transition: none;
+    transform: none;
+  }
+  label:is(:hover, :active) input.ngage-choice[type='radio'][data-choice-appearance='premium'] {
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  input.ngage-choice[type='radio'][data-choice-appearance='premium'] {
+    appearance: auto;
+    background: Canvas;
+    box-shadow: none;
+    forced-color-adjust: auto;
+  }
+  input.ngage-choice[type='radio'][data-choice-appearance='premium']::before,
+  input.ngage-choice[type='radio'][data-choice-appearance='premium']::after {
+    display: none;
+  }
+}

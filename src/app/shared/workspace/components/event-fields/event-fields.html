@@ -109,18 +109,23 @@
             }</datalist
         ></label>
         @for (requirement of requirements; track requirement.key) {
-          <fieldset class="service-choice">
+          <fieldset class="service-choice ngage-radio-card">
             <legend>{{ requirement.label }} <span class="required">*</span></legend>
-            @for (option of ['Yes', 'No']; track option) {
-              <label class="radio-choice"
-                ><input
-                  type="radio"
-                  [name]="requirement.key + '-' + i"
-                  [value]="option"
-                  [(ngModel)]="city[requirement.key]"
-                />{{ option }}</label
-              >
-            }
+            <div class="ngage-radio-options">
+              @for (option of ['Yes', 'No']; track option) {
+                <label class="ngage-radio-option">
+                  <input
+                    type="radio"
+                    ngageChoice="radio"
+                    appearance="premium"
+                    [name]="requirement.key + '-' + i"
+                    [value]="option"
+                    [(ngModel)]="city[requirement.key]"
+                  />
+                  <span>{{ option }}</span>
+                </label>
+              }
+            </div>
           </fieldset>
         }
       </div>

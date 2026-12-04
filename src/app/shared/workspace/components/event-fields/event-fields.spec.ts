@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { NgModel } from '@angular/forms';
 import { EventFieldsComponent } from './event-fields';
 import { WorkspaceService } from '../../data-access/workspace.service';
 import { blankCity } from '../../data-access/event-form';
@@ -48,6 +50,27 @@ describe('Event city and people editor', () => {
     expect(editor.cities[0].city).toBe('');
     expect(editor.cities[0].state).toBe('');
     expect(editor.cities[1].city).toBe('New Delhi');
+  });
+  it('keeps the preview selection bound to its city and accepts programmatic updates', async () => {
+    const { fixture, editor } = setup();
+    const inputs = fixture.nativeElement.querySelectorAll(
+      '.ngage-radio-card input',
+    ) as NodeListOf<HTMLInputElement>;
+    inputs[0].click();
+    await fixture.whenStable();
+    expect(editor.cities[0].dbRequired).toBe('Yes');
+    inputs[1].click();
+    await fixture.whenStable();
+    expect(editor.cities[0].dbRequired).toBe('No');
+    expect(inputs[0].checked).toBe(false);
+    expect(editor.cities[1].dbRequired).toBe('');
+    const control = fixture.debugElement
+      .query(By.css('.ngage-radio-card input'))
+      .injector.get(NgModel);
+    control.control.setValue('Yes');
+    await fixture.whenStable();
+    expect(inputs[0].checked).toBe(true);
+    expect(inputs[1].checked).toBe(false);
   });
   it('adds contacts with separate portal decisions and can select an existing contact', () => {
     const { editor } = setup('eventpeople');

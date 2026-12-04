@@ -1,0 +1,15 @@
+<button
+  class="theme-toggle"
+  type="button"
+  role="switch"
+  aria-label="Dark mode"
+  [attr.aria-checked]="dark()"
+  [attr.title]="dark() ? 'Switch to light mode' : 'Switch to dark mode'"
+  [class.is-dark]="dark()"
+  [disabled]="disabled()"
+  (click)="darkChange.emit(!dark())"
+>
+  <span class="toggle-track" aria-hidden="true">
+    <span class="toggle-orb"><span class="moon-cutout"></span></span>
+  </span>
+</button>

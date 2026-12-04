@@ -191,6 +191,13 @@ export class DataTableComponent {
     :host th.event-action-cell {
       z-index: 3;
     }
+    /* Keep the scrolling data visible when actions would occupy half the table. */
+    @container ngage-event-table (max-width: 640px) {
+      :host .event-action-cell {
+        position: static;
+        box-shadow: none;
+      }
+    }
     :host .event-city-row > td {
       background: var(--orange-light, #fff5e7);
     }
@@ -298,6 +305,7 @@ export class DataTableComponent {
           <tr>
             @for (h of columns; track h; let i = $index) {
               <th
+                [class.related-events-cell]="h === 'Events'"
                 [class.event-name-cell]="event && i === 0"
                 [class.event-status-cell]="event && i === 4"
                 [class.event-date-cell]="event && h === 'Start Date'"
@@ -316,6 +324,7 @@ export class DataTableComponent {
             <tr>
               @for (v of r.values; track $index; let i = $index) {
                 <td
+                  [class.related-events-cell]="columns[i] === 'Events'"
                   [class.event-name-cell]="event && i === 0"
                   [class.event-status-cell]="event && i === 4"
                   [class.event-date-cell]="event && columns[i] === 'Start Date'"

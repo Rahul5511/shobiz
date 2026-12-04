@@ -74,7 +74,7 @@
     min-width: 0;
   }
   .event-table--directory > thead > tr > .event-count-cell {
-    width: 7.5rem;
+    width: 8rem;
   }
   .event-table .sort {
     display: flex;
@@ -98,7 +98,17 @@
     text-align: left;
   }
   .event-table .event-count-cell button[ngageButton] {
-    white-space: nowrap;
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+  }
+  .event-table .event-count-cell button[ngageButton] > .label {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
   }
   .event-table .icon-actions {
     flex-wrap: wrap;
@@ -156,6 +166,11 @@
     .event-table--directory > tbody > tr > .event-name-cell {
       position: static;
       box-shadow: none;
+      min-width: 10rem;
+    }
+    .event-table--directory > thead > tr > th,
+    .event-table--directory > tbody > tr > td {
+      min-width: 7.5rem;
     }
   }
   @media print {
@@ -187,7 +202,7 @@
     width: 10rem;
   }
   .event-table--directory > thead > tr > .event-count-cell {
-    width: 5rem;
+    width: 8rem;
   }
   .event-table--directory > thead > tr > .event-status-cell,
   .event-table--directory > thead > tr > .event-date-cell {
@@ -205,6 +220,7 @@
   @container ngage-event-table (max-width: 48rem) {
     .event-table--directory {
       min-width: 48rem;
+      table-layout: auto;
     }
   }
 }

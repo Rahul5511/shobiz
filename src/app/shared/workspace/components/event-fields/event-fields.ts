@@ -1,6 +1,6 @@
 import { Component, Input, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { NgageButton, NgageInput } from '../../../design-system';
+import { NgageButton, NgageInput, NgageChoice } from '../../../design-system';
 import { WorkspaceService } from '../../data-access/workspace.service';
 import { blankCity, blankPerson } from '../../data-access/event-form';
 import { EventCity, EventPerson } from '../../models/event-form.models';
@@ -8,7 +8,7 @@ import { EventCity, EventPerson } from '../../models/event-form.models';
 @Component({
   selector: 'app-event-fields',
   standalone: true,
-  imports: [FormsModule, NgageButton, NgageInput],
+  imports: [FormsModule, NgageButton, NgageInput, NgageChoice],
   templateUrl: './event-fields.html',
   styleUrl: './event-fields.css',
 })

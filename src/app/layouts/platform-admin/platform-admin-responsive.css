@@ -77,6 +77,22 @@
   .profile-dropdown {
     max-width: calc(100vw - 24px);
   }
+  .profile-dropdown,
+  .header-popup {
+    max-height: calc(100dvh - 100px);
+    overflow-y: auto;
+  }
+  .profile-summary {
+    flex-wrap: wrap;
+  }
+  .profile-summary > .avatar {
+    flex: 0 0 62px;
+  }
+  .profile-summary > div {
+    flex: 1 1 12rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   .page-title {
     flex-wrap: wrap;
     align-items: center;
@@ -152,6 +168,10 @@
     }
     .header-popup {
       top: calc(var(--ngage-mobile-header-height) + 8px);
+    }
+    .header-popup,
+    .profile-dropdown {
+      max-height: calc(100dvh - var(--ngage-mobile-header-height) - 24px);
     }
     .form-grid,
     .review-grid,

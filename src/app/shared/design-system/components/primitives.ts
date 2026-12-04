@@ -61,10 +61,12 @@ export class NgageChip {
     class: 'ngage-choice',
     '[attr.role]': "ngageChoice() === 'switch' ? 'switch' : null",
     '[attr.data-choice]': 'ngageChoice()',
+    '[attr.data-choice-appearance]': 'appearance()',
   },
 })
 export class NgageChoice {
   readonly ngageChoice = input<'checkbox' | 'radio' | 'switch' | ''>('');
+  readonly appearance = input<'default' | 'premium'>('default');
 }
 
 /** A navigation button, not an ARIA tablist without its keyboard contract. */

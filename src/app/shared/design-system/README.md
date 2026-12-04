@@ -36,6 +36,23 @@ The exported orange backgrounds are retained. Solid button and positive/warning 
 
 ## Examples
 
+`NgageThemeToggle` provides a compact animated sun/moon switch. Bind `[dark]`
+and handle `(darkChange)` in the consumer; the component does not persist
+settings. The workspace integrates it with the existing theme settings and
+preserves custom accent colors when switching the custom theme's base.
+It supports native keyboard activation, disabled state, visible focus,
+reduced motion, and a 44px interaction height.
+
+The radio primitive supports the opt-in `appearance="premium"` variant on
+`input type="radio" ngageChoice="radio"`. It uses the active theme's brand and
+surface tokens, with a 20px glossy indicator, focus ring, disabled state,
+reduced-motion support and a native forced-colors fallback. Keep the input in
+a visible label and use the same native `name` for options in one group;
+`ngModel` or reactive forms continue to own the value. The initial review
+style is used by all event service and role PII radio groups. Use
+`ngage-radio-card`, `ngage-radio-options`, and `ngage-radio-option` classes
+for matching white cards, full available width, and compact option spacing.
+
 ```html
 <button ngageButton type="submit" [disabled]="saving">Save</button>
 <button ngageButton type="button" variant="border" (click)="cancel()">Cancel</button>
