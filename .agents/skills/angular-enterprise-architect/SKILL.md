@@ -15,7 +15,7 @@ At creation, the manifest declares Angular `^22.2.0`, TypeScript `~6.0.2`, RxJS 
 
 The project currently has standalone bootstrap, empty application routes, and Tailwind imported in `src/styles.css`. PrimeNG, NgRx, Playwright, Storybook, ESLint, and Git hooks are not configured. Prettier and Vitest are installed. TypeScript `strict` and Angular `strictTemplates` are not explicitly enabled. Never describe a target convention as already implemented.
 
-Before selecting APIs or adding packages, verify their supported status and peer compatibility against installed declarations and official version-specific documentation. Use the latest stable version compatible with the project when a dependency change is requested; do not upgrade a working project as a side effect. Prefer typed Reactive Forms until Signal Forms stability and chosen PrimeNG controls are verified. Apply the same check to `resource()` and `httpResource()`; experimental availability is not a reason to migrate.
+Before selecting APIs or adding packages, verify their supported status and peer compatibility against installed declarations and official version-specific documentation. Use the latest stable version compatible with the project when a dependency change is requested; do not upgrade a working project as a side effect. Prefer Signal Forms for new forms and substantial form rework when the installed Angular APIs and selected controls support the requirements. Keep existing working Reactive Forms or ngModel flows unless migration is in scope; see references/forms-patterns.md for selection and integration rules. Apply the same check to `resource()` and `httpResource()`; experimental availability is not a reason to migrate.
 
 ## Mandatory architecture rules
 
