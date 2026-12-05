@@ -8,8 +8,8 @@
 
 # Node
 /node_modules
-/.env
-/.env.*
+# /.env
+# /.env.*
 !/.env.example
 /src/app/core/config/api-config.generated.ts
 npm-debug.log
