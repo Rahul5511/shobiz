@@ -2,7 +2,8 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: var(--ngage-space-2);
+  gap: var(--ngage-space-3);
+  flex-wrap: wrap;
   width: 100%;
   max-width: 100%;
   margin-block-end: var(--ngage-space-4);
@@ -20,7 +21,22 @@
   color: var(--ngage-palette-neutral-950);
 }
 :host([data-tone='negative']) {
-  background: var(--ngage-background-negative);
+  background: var(--ngage-background-primary);
+  color: var(--ngage-content-primary);
+  border: 1px solid var(--ngage-border-negative);
+  border-inline-start-width: 4px;
+}
+:host([data-tone='negative']) > ngage-icon {
+  color: var(--ngage-content-negative);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ngage-space-2);
+  margin-inline-start: auto;
+}
+.actions:empty {
+  display: none;
 }
 :host([data-tone='alert']) {
   background: var(--ngage-background-alert);
@@ -32,6 +48,7 @@
 }
 .message {
   flex: 1;
+  flex-basis: 12rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }

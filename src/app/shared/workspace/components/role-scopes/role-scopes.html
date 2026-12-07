@@ -13,12 +13,17 @@
           [ngModel]="value()[module] || ''"
           (ngModelChange)="select(module, $event)"
           required
+          [attr.aria-invalid]="showErrors() && isInvalid(module) ? 'true' : null"
+          [attr.aria-describedby]="showErrors() && isInvalid(module) ? 'role-scope-error-' + module : null"
         >
           <option value="" disabled>Please select</option>
           <option value="All">All</option>
           <option value="Assigned">Assigned</option>
           <option value="Own">Own</option>
         </select>
+        @if (showErrors() && isInvalid(module)) {
+          <small class="scope-error" [id]="'role-scope-error-' + module">Choose a scope for {{ module }}.</small>
+        }
       </label>
     }
   </div>

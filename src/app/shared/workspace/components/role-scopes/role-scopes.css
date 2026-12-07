@@ -9,14 +9,38 @@ small {
 .scope-help {
   margin: 0 0 var(--ngage-space-l);
 }
+.scope-error {
+  display: block;
+  margin: 0;
+  color: var(--ngage-content-negative);
+  font-weight: var(--ngage-font-regular);
+  line-height: 1.4;
+}
 .scope-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: var(--ngage-space-l);
+  align-items: start;
 }
 .scope-grid label {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
   gap: var(--ngage-space-s);
+}
+.scope-grid select.ngage-control {
+  flex: none;
+  height: 3rem;
+  min-height: 3rem;
+}
+.scope-grid select.ngage-control[aria-invalid='true'] {
+  color: var(--ngage-content-primary);
+  border-color: var(--ngage-border-negative);
+}
+.scope-grid select.ngage-control[aria-invalid='true']:focus {
+  outline: 2px solid var(--ngage-border-negative);
+  outline-offset: 2px;
 }
 .fixed-scopes {
   margin-top: var(--ngage-space-l);

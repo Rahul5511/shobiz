@@ -17,9 +17,14 @@ import {
 })
 export class RoleScopesComponent {
   readonly value = input.required<Record<string, ModuleScope | ''>>();
+  readonly showErrors = input(false);
   readonly changed = output<Record<string, ModuleScope | ''>>();
   readonly modules = ROLE_SCOPE_MODULES;
   readonly fixedScopes = FIXED_FEATURE_SCOPES;
+
+  isInvalid(module: string) {
+    return !['All', 'Assigned', 'Own'].includes(this.value()[module]);
+  }
 
   select(module: string, scope: ModuleScope) {
     if (scope === 'All' || scope === 'Assigned' || scope === 'Own')

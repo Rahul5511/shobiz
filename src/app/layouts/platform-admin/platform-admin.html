@@ -233,7 +233,7 @@
           tone="negative"
           >{{ s.error }}
           @if (s.view === 'form' && s.invalidField) {
-            <button type="button" ngageButton variant="border" (click)="focusInvalidField()">
+            <button ngageAlertAction type="button" ngageButton variant="border" (click)="focusInvalidField()">
               Go to field
             </button>
           }

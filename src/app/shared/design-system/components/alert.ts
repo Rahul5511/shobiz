@@ -16,6 +16,7 @@ import { NgageIcon } from './icon';
       <ngage-icon [name]="tone() === 'positive' ? 'check' : 'information'" />
     }
     <span class="message"><ng-content /></span>
+    <div class="actions"><ng-content select="[ngageAlertAction]" /></div>
     @if (dismissible()) {
       <button type="button" [attr.aria-label]="dismissLabel()" (click)="dismissed.emit()">
         <ngage-icon name="close" />

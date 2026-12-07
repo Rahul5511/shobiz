@@ -84,6 +84,8 @@ export class WorkspaceComponent {
   focusInvalidField() {
     const field = this.host.nativeElement.querySelector('[data-invalid-field]');
     const control = field?.querySelector<HTMLElement>(
+      '[aria-invalid="true"]:not([disabled]), input:invalid:not([disabled]), select:invalid:not([disabled]), textarea:invalid:not([disabled])',
+    ) ?? field?.querySelector<HTMLElement>(
       'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])',
     );
     control?.focus({ preventScroll: true });

@@ -153,6 +153,7 @@
                   }
                   @case ('modulescopes') {
                     <app-role-scopes
+                      [showErrors]="!!s.error && s.invalidField === f.label"
                       [value]="w.values[f.label]"
                       (changed)="s.setField(f, $event)"
                     />

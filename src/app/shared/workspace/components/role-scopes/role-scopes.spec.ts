@@ -3,6 +3,18 @@ import { RoleScopesComponent } from './role-scopes';
 import { normalizeRoleScopes, ROLE_SCOPE_MODULES } from '../../../../core/permissions/role-scopes';
 
 describe('Role module scope controls', () => {
+  it('marks only missing module scopes after validation', async () => {
+    const fixture = TestBed.createComponent(RoleScopesComponent);
+    fixture.componentRef.setInput('value', { ...normalizeRoleScopes({}), Events: '' });
+    fixture.componentRef.setInput('showErrors', true);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const invalid = root.querySelectorAll('[aria-invalid="true"]');
+    expect(invalid).toHaveLength(1);
+    expect(invalid[0].id).toBe('role-scope-Events');
+    expect(root.querySelector('[id="role-scope-error-Events"]')?.textContent).toContain('Events');
+    fixture.destroy();
+  });
   it('renders all modules, emits independent changes and keeps feature exceptions read-only', async () => {
     const fixture = TestBed.createComponent(RoleScopesComponent);
     const values = normalizeRoleScopes({});
