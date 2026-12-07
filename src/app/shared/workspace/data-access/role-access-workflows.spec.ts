@@ -22,6 +22,7 @@ describe('Follow-up role access workflows F-03 to F-06', () => {
   });
   function createRole(name: string, extra: Record<string, unknown> = {}) {
     s.openTask('RoleBuilder');
+    s.setField({ label: 'Module scopes' }, normalizeRoleScopes({}));
     s.setField({ label: 'Role Name' }, name);
     Object.assign(s.wizard.values, extra);
     s.save();
@@ -49,6 +50,7 @@ describe('Follow-up role access workflows F-03 to F-06', () => {
   });
   it('copies role access without copying its identity and saves an independent role', () => {
     s.openTask('RoleBuilder');
+    s.setField({ label: 'Module scopes' }, normalizeRoleScopes({}));
     s.setField({ label: 'Role Name' }, 'Copied DB manager');
     s.copyRole('DB Manager');
     expect(s.wizard.values['Role Name']).toBe('Copied DB manager');
@@ -91,6 +93,7 @@ describe('Follow-up role access workflows F-03 to F-06', () => {
   });
   it('requires explicit Save anyway for Can add escalation and clears acknowledgement on edits', () => {
     s.openTask('RoleBuilder');
+    s.setField({ label: 'Module scopes' }, normalizeRoleScopes({}));
     s.setField({ label: 'Role Name' }, 'Delegator');
     s.toggleCanAdd('Super User', true);
     s.save();

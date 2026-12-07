@@ -1,3 +1,4 @@
+import { formatPortalTimestamp } from '../portal-date-time';
 import { ExportContext, ExportHistoryEntry } from '../../workspace/models/review.models';
 function crc32(b: Uint8Array) {
   let c = ~0;
@@ -131,7 +132,7 @@ function performExport(format: string, title: string, headers: any[], data: any[
         '</h1><p>Filtered export · ' +
         data.length +
         ' records · ' +
-        esc(new Date().toLocaleString()) +
+        esc(formatPortalTimestamp(new Date())) +
         '</p><table><thead><tr>' +
         headers.map((v) => '<th>' + esc(v) + '</th>').join('') +
         '</tr></thead><tbody>' +

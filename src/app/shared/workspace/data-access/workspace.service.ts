@@ -714,9 +714,10 @@ export class WorkspaceService {
       if (visitedIndex >= 0) this.wizard.visited = Math.max(this.wizard.step, visitedIndex);
     }
     if (key === 'RoleBuilder') {
-      this.wizard.values['Module scopes'] = normalizeRoleScopes(
-        this.wizard.values['Module scopes'],
-      );
+      this.wizard.values['Module scopes'] =
+        row && !draft
+          ? normalizeRoleScopes(this.wizard.values['Module scopes'])
+          : this.wizard.values['Module scopes'] || {};
       this.wizard.values['Contact details access'] = normalizePii(
         this.wizard.values['Contact details access'],
       );
@@ -806,7 +807,11 @@ export class WorkspaceService {
     }
     if (w.key === 'Events' && ['Event Type', 'City'].includes(f.label)) this.configureEventCities();
     if (['Admin', 'UserRoleGrant'].includes(w.key)) {
-      if (f.label === 'Roles' && ![value].flat().filter(Boolean).length) w.values.Client = '';
+      if (f.label === 'Roles' && !this.hasAssignedUserScope([value].flat().filter(Boolean))) {
+        w.values.Client = '';
+        w.values.Event = [];
+        w.values.City = [];
+      }
       if (f.label === 'Client' || (f.label === 'Roles' && !w.values.Client)) w.values.Event = [];
       if (['Roles', 'Client', 'Event'].includes(f.label)) w.values.City = [];
     }
@@ -1095,7 +1100,7 @@ export class WorkspaceService {
     for (const f of this.step.fields.filter((field: any) => this.fieldVisible(field))) {
       const v = this.wizard.values[f.label];
       if (f.kind === 'modulescopes' && !validRoleScopes(v)) {
-        this.error = 'Choose All or Assigned for every module scope.';
+        this.error = 'Choose All, Assigned or Own for every module scope.';
         return false;
       }
       if (
@@ -1332,7 +1337,7 @@ export class WorkspaceService {
     }
     if (w.key === 'RoleBuilder') {
       if (!validRoleScopes(w.values['Module scopes'])) {
-        this.error = 'Choose All or Assigned for every module scope.';
+        this.error = 'Choose All, Assigned or Own for every module scope.';
         return;
       }
       if (
@@ -2332,11 +2337,13 @@ export class WorkspaceService {
       ['Client', 'Event', 'Country', 'State', 'City'].includes(field.label)
     ) {
       const values = this.wizard?.values || this.reviewValues;
-      const hasRoles = [values.Roles].flat().filter(Boolean).length > 0;
+      const hasAssignedScope = this.hasAssignedUserScope([values.Roles].flat().filter(Boolean));
       if (['Country', 'State'].includes(field.label)) return false;
-      if (field.label === 'Client') return hasRoles;
-      if (field.label === 'Event') return hasRoles && !!values.Client;
-      return hasRoles && !!values.Client && [values.Event].flat().filter(Boolean).length > 0;
+      if (field.label === 'Client') return hasAssignedScope;
+      if (field.label === 'Event') return hasAssignedScope && !!values.Client;
+      return (
+        hasAssignedScope && !!values.Client && [values.Event].flat().filter(Boolean).length > 0
+      );
     }
     if (field.label === 'Other Target Audience')
       return (this.wizard?.values || this.reviewValues)['Target Audience']?.includes('Others');
@@ -2566,7 +2573,13 @@ export class WorkspaceService {
           addedBy: this.auth.session?.email,
           flow: 'Admin',
         };
-    const previous = row.details?.['Access assignment'] || {};
+    const requiresAssignments = this.hasAssignedUserScope(roles);
+    if (!requiresAssignments) {
+      v.Client = '';
+      v.Event = [];
+      v.City = [];
+    }
+    const previous = requiresAssignments ? row.details?.['Access assignment'] || {} : {};
     const events = w.row
       ? [v.Event].flat().filter(Boolean)
       : [
@@ -2704,7 +2717,22 @@ export class WorkspaceService {
     for (const assignment of this.rows.Assignment || [])
       if ([assignment.details?.Managers].flat().some(matches))
         add('Assignment', assignment, 'Managers', 'Event');
-    for (const event of [row.details?.['Access assignment']?.Event].flat().filter(Boolean))
+    const access = row.details?.['Access assignment'] || row.details || {};
+    const client = String(access.Client || row.details?.Client || '');
+    const cities = [...new Set<string>([access.City ?? row.details?.City].flat().filter(Boolean))];
+    if (client)
+      result.push({
+        id: 'access:' + row.id + ':Client:' + client,
+        entity: 'user-access',
+        recordId: row.id,
+        field: 'Client',
+        kind: 'Client',
+        title: client,
+        client,
+      });
+    for (const event of [
+      ...new Set<string>([access.Event ?? row.details?.Event].flat().filter(Boolean)),
+    ])
       result.push({
         id: 'access:' + row.id + ':' + event,
         entity: 'user-access',
@@ -2712,6 +2740,8 @@ export class WorkspaceService {
         field: 'Event',
         kind: 'Event',
         title: event,
+        client,
+        cities,
       });
     for (const record of this.rows.CallingAssign || [])
       for (const field of ['From agent', 'To agent'])
@@ -2767,6 +2797,10 @@ export class WorkspaceService {
         row.id !== this.disableTarget?.id &&
         row.values[4] === 'Active' &&
         required.length &&
+        (assignment.entity !== 'user-access' ||
+          !assignment.client ||
+          !row.details?.['Access assignment']?.Client ||
+          row.details['Access assignment'].Client === assignment.client) &&
         (row.details?.Roles || []).some((role: string) => required.includes(role)),
     );
   }
@@ -2853,17 +2887,38 @@ export class WorkspaceService {
     if (assignment.entity === 'user-access') {
       const source = this.rows.Admin.find((row: any) => row.id === assignment.recordId);
       if (!source) return;
-      const access = source.details['Access assignment'];
-      access.Event = [access.Event].flat().filter((event: string) => event !== assignment.title);
+      const access = (source.details['Access assignment'] ||= {
+        Client: source.details.Client || '',
+        Event: copy(source.details.Event || []),
+        City: copy(source.details.City || []),
+      });
+      const field = assignment.field;
+      if (field === 'Client') {
+        access.Client = '';
+        source.details.Client = '';
+      } else {
+        access.Event = [access.Event]
+          .flat()
+          .filter((event: string) => event && event !== assignment.title);
+        source.details.Event = copy(access.Event);
+        if (!access.Event.length) {
+          access.City = [];
+          source.details.City = [];
+        }
+      }
       if (successor) {
         const target = (successor.details['Access assignment'] ||= {});
-        target.Event = [...new Set([...[target.Event].flat().filter(Boolean), assignment.title])];
-        target.City = [
-          ...new Set([
-            ...[target.City].flat().filter(Boolean),
-            ...[access.City].flat().filter(Boolean),
-          ]),
-        ];
+        if (field === 'Client') target.Client = assignment.title;
+        else {
+          target.Client ||= assignment.client || '';
+          target.Event = [...new Set([...[target.Event].flat().filter(Boolean), assignment.title])];
+          target.City = [
+            ...new Set([...[target.City].flat().filter(Boolean), ...(assignment.cities || [])]),
+          ];
+        }
+        successor.details.Client = target.Client || '';
+        successor.details.Event = copy(target.Event || []);
+        successor.details.City = copy(target.City || []);
       }
       return;
     }

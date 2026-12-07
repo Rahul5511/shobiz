@@ -510,6 +510,12 @@
               "multi": false
             },
             {
+              "label": "Module scopes",
+              "kind": "modulescopes",
+              "value": {},
+              "required": true
+            },
+            {
               "label": "Contact details access",
               "kind": "piiaccess",
               "value": {

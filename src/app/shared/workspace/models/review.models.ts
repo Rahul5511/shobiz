@@ -37,6 +37,9 @@ export interface RelatedAssignment {
   field: string;
   entity: string;
   recordId: string;
+  /** Saved access context retained for immediate or deferred reassignment. */
+  client?: string;
+  cities?: string[];
 }
 export interface ExportContext {
   user: string;

@@ -1,3 +1,4 @@
+import { PortalDateTimePipe } from '../../../../shared/pipes/portal-date-time.pipe';
 import { NgageAlert, NgageInput, NgageButton } from '../../../../shared/design-system/index';
 import {
   ViewEncapsulation,
@@ -27,7 +28,7 @@ type EventData = { log: LogEntry[]; executives: Executive[]; schedule?: Schedule
 @Component({
   selector: 'app-event-dashboard',
   standalone: true,
-  imports: [NgageAlert, NgageInput, NgageButton, CommonModule, FormsModule],
+  imports: [NgageAlert, NgageInput, NgageButton, CommonModule, FormsModule, PortalDateTimePipe],
   templateUrl: './event-dashboard.component.html',
   // Preserve the existing CSS selectors and native admin scope.
   encapsulation: ViewEncapsulation.None,

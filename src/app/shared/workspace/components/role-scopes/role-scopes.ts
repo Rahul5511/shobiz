@@ -4,7 +4,6 @@ import { NgageInput } from '../../../design-system';
 import {
   FIXED_FEATURE_SCOPES,
   ROLE_SCOPE_MODULES,
-  RoleModuleScopes,
   ModuleScope,
 } from '../../../../core/permissions/role-scopes';
 
@@ -17,13 +16,13 @@ import {
   styleUrl: './role-scopes.css',
 })
 export class RoleScopesComponent {
-  readonly value = input.required<RoleModuleScopes>();
-  readonly changed = output<RoleModuleScopes>();
+  readonly value = input.required<Record<string, ModuleScope | ''>>();
+  readonly changed = output<Record<string, ModuleScope | ''>>();
   readonly modules = ROLE_SCOPE_MODULES;
   readonly fixedScopes = FIXED_FEATURE_SCOPES;
 
   select(module: string, scope: ModuleScope) {
-    if (scope === 'All' || scope === 'Assigned')
+    if (scope === 'All' || scope === 'Assigned' || scope === 'Own')
       this.changed.emit({ ...this.value(), [module]: scope });
   }
 }

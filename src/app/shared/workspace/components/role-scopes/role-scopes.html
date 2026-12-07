@@ -10,11 +10,14 @@
         <select
           ngageInput
           [id]="'role-scope-' + module"
-          [ngModel]="value()[module]"
+          [ngModel]="value()[module] || ''"
           (ngModelChange)="select(module, $event)"
+          required
         >
+          <option value="" disabled>Please select</option>
           <option value="All">All</option>
           <option value="Assigned">Assigned</option>
+          <option value="Own">Own</option>
         </select>
       </label>
     }

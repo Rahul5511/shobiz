@@ -14,7 +14,7 @@ describe('Role module scope controls', () => {
     const selects = root.querySelectorAll('select');
     expect(selects.length).toBe(ROLE_SCOPE_MODULES.length);
     const events = root.querySelector<HTMLSelectElement>('#role-scope-Events')!;
-    expect(Array.from(events.options).map((option) => option.value)).toEqual(['All', 'Assigned']);
+    expect(Array.from(events.options).map((option) => option.value)).toEqual(['', 'All', 'Assigned', 'Own']);
     events.value = 'All';
     events.dispatchEvent(new Event('change'));
     await fixture.whenStable();

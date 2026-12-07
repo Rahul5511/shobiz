@@ -1,3 +1,4 @@
+import { formatPortalTimestamp } from '../../utils/portal-date-time';
 import { NgageButton, NgageInput, NgageTag, NgageNav } from '../../design-system/index';
 import { ExportContext } from '../../workspace/models/review.models';
 import { Component, Input, Output, EventEmitter } from '@angular/core';
@@ -175,7 +176,9 @@ export class DataTableComponent {
         ? 'Yes'
         : v === false
           ? 'No'
-          : (v ?? 'Not provided');
+          : typeof v === 'string'
+            ? formatPortalTimestamp(v)
+            : (v ?? 'Not provided');
   }
 }
 @Component({

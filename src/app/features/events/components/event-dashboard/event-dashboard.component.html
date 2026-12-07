@@ -224,7 +224,7 @@
                       <td>{{ row.id }}</td>
                       <td>{{ row.city }}</td>
                       <td>
-                        {{ row.registeredAt ? (row.registeredAt | date: 'medium') : 'Unrecorded' }}
+                        {{ row.registeredAt ? (row.registeredAt | portalDateTime) : 'Unrecorded' }}
                       </td>
                     </tr>
                   }
@@ -327,7 +327,7 @@
           <tbody>
             @for (entry of state.log; track entry) {
               <tr>
-                <td>{{ entry.at | date: 'medium' }}</td>
+                <td>{{ entry.at | portalDateTime }}</td>
                 <td>{{ entry.author }}</td>
                 <td>{{ entry.city || 'All cities' }}</td>
                 <td class="requirements-remarks">{{ entry.remarks }}</td>

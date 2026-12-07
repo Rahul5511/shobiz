@@ -1,44 +1,61 @@
-<dialog #dialog (cancel)="s.disableTarget = null" aria-labelledby="disable-title">
-  <h2 id="disable-title">Disable {{ s.disableTarget?.values[0] }}</h2>
-  <p>Review assigned work before disabling this login.</p>
-  <ul>
-    @for (item of s.disableAssignments; track item.id) {
-      <li>
-        {{ item.kind }}: {{ item.title }}
-        <label
-          >Reassign this item<select [(ngModel)]="s.disableSuccessors[item.id]" ngageInput>
-            <option value="">Use bulk choice, or leave unassigned and flag</option>
-            @for (user of s.successorsFor(item); track user.id) {
-              <option [value]="user.id">
-                {{ user.values[0] }} - {{ s.roleLabels(user.details.Roles) }}
-              </option>
-            }
-          </select></label
-        >
-      </li>
-    } @empty {
-      <li>No linked clients, events or calling records.</li>
+<dialog
+  #dialog
+  (cancel)="s.disableTarget = null"
+  aria-labelledby="disable-title"
+  aria-describedby="disable-description"
+>
+  <header class="dialog-header">
+    <h2 id="disable-title">Disable {{ s.disableTarget?.values[0] }}</h2>
+    <p id="disable-description">Review assigned work before disabling this login.</p>
+  </header>
+  <div class="dialog-body">
+    <ul class="assignment-list">
+      @for (item of s.disableAssignments; track item.id) {
+        <li class="assignment-item">
+          <p class="assignment-title">{{ item.kind }}: {{ item.title }}</p>
+          @if (item.cities?.length) {
+            <p class="assignment-cities">Cities: {{ item.cities?.join(', ') }}</p>
+          }
+          <label class="assignment-field">
+            <span>Reassign this item</span>
+            <select
+              [ngModel]="s.disableSuccessors[item.id] || ''"
+              (ngModelChange)="s.disableSuccessors[item.id] = $event"
+              ngageInput
+            >
+              <option value="">Use bulk choice, or leave unassigned and flag</option>
+              @for (user of s.successorsFor(item); track user.id) {
+                <option [value]="user.id">
+                  {{ user.values[0] }} - {{ s.roleLabels(user.details.Roles) }}
+                </option>
+              }
+            </select>
+          </label>
+        </li>
+      } @empty {
+        <li class="empty-assignments">No linked clients, events or calling records.</li>
+      }
+    </ul>
+    @if (s.disableAssignments.length) {
+      <label class="assignment-field bulk-field">
+        <span>Bulk successor (qualified for all held work)</span>
+        <select [(ngModel)]="s.disableSuccessor" ngageInput>
+          <option value="">Leave unassigned and flag</option>
+          @for (user of s.successors; track user.id) {
+            <option [value]="user.id">{{ user.values[0] }}</option>
+          }
+        </select>
+      </label>
     }
-  </ul>
-  @if (s.disableAssignments.length) {
-    <label
-      >Bulk successor (qualified for all held work)<select
-        [(ngModel)]="s.disableSuccessor"
-        ngageInput
-      >
-        <option value="">Leave unassigned and flag</option>
-        @for (user of s.successors; track user.id) {
-          <option [value]="user.id">{{ user.values[0] }}</option>
-        }
-      </select></label
-    >
-  }
-  <p class="muted">Unassigned work stays flagged until an administrator assigns it.</p>
-  @if (s.error) {
-    <p role="alert">{{ s.error }}</p>
-  }
-  <footer>
-    <button (click)="s.disableTarget = null" ngageButton variant="border">Cancel</button
-    ><button (click)="s.confirmDisable()" ngageButton>Confirm disable</button>
+    <p class="assignment-help">Unassigned work stays flagged until an administrator assigns it.</p>
+    @if (s.error) {
+      <p class="dialog-error" role="alert">{{ s.error }}</p>
+    }
+  </div>
+  <footer class="dialog-footer">
+    <button type="button" (click)="s.disableTarget = null" ngageButton variant="border">
+      Cancel
+    </button>
+    <button type="button" (click)="s.confirmDisable()" ngageButton>Confirm disable</button>
   </footer>
 </dialog>

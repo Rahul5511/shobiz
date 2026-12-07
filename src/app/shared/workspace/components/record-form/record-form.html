@@ -541,31 +541,35 @@
     @if (w.key === 'Admin') {
       <section class="padded">
         <h3>Access preview</h3>
-        <p>
-          Access combines all selected roles: highest feature permission, widest scope and With PII
-          when any role grants it.
-        </p>
-        <app-data-table
-          [headers]="['Module / Feature', 'Effective scope']"
-          [data]="s.moduleScopeRows(s.userEffectiveAccess.scopes)"
-        />
-        <app-data-table
-          [headers]="['Module', 'Contact details access']"
-          [data]="s.piiRows(s.userEffectiveAccess.pii)"
-        />
-        <p>Roles: {{ s.roleLabels(w.values.Roles) || 'Choose a role' }}</p>
-        @if (s.hasAssignedUserScope(w.values.Roles)) {
-          <p>Events: {{ w.values.Event?.join(', ') || 'No event assignments' }}</p>
-          <p>Cities: {{ w.values.City?.join(', ') || 'No city assignments' }}</p>
+        @if (w.values.Roles?.length) {
+          <p>
+            Access combines all selected roles: highest feature permission, widest scope and With
+            PII when any role grants it.
+          </p>
+          <app-data-table
+            [headers]="['Module / Feature', 'Effective scope']"
+            [data]="s.moduleScopeRows(s.userEffectiveAccess.scopes)"
+          />
+          <app-data-table
+            [headers]="['Module', 'Contact details access']"
+            [data]="s.piiRows(s.userEffectiveAccess.pii)"
+          />
+          <p>Roles: {{ s.roleLabels(w.values.Roles) || 'Choose a role' }}</p>
+          @if (s.hasAssignedUserScope(w.values.Roles)) {
+            <p>Events: {{ w.values.Event?.join(', ') || 'No event assignments' }}</p>
+            <p>Cities: {{ w.values.City?.join(', ') || 'No city assignments' }}</p>
+          } @else {
+            <p>No client, event or city assignment is required for the selected scope.</p>
+          }
+          <p class="muted">
+            Assigned access without assignments has no event/city records. Invitation prepared
+            locally - not sent.
+          </p>
+          @for (permission of s.userAccessPreview; track $index) {
+            <span class="chip">{{ permission }}</span>
+          }
         } @else {
-          <p>No client, event or city assignment is required for the selected scope.</p>
-        }
-        <p class="muted">
-          Assigned access without assignments has no event/city records. Invitation prepared locally
-          - not sent.
-        </p>
-        @for (permission of s.userAccessPreview; track $index) {
-          <span class="chip">{{ permission }}</span>
+          <p>Select a role to preview access.</p>
         }
       </section>
     }

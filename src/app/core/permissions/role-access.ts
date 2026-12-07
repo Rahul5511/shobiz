@@ -1,5 +1,5 @@
 import { PERMISSION_FEATURES, PermissionLevel } from './feature-permissions';
-import { normalizeRoleScopes, RoleModuleScopes } from './role-scopes';
+import { moduleScopeRank, normalizeRoleScopes, RoleModuleScopes } from './role-scopes';
 
 export const PII_MODULES = ['Database', 'Registrations', 'Response'] as const;
 export type PiiModule = (typeof PII_MODULES)[number];
@@ -37,7 +37,7 @@ export function combineRoleAccess(roles: RoleAccess[]): RoleAccess {
   const permissions = Object.fromEntries(
     PERMISSION_FEATURES.map((feature) => [feature.id, 'N']),
   ) as Record<string, PermissionLevel>;
-  const scopes = normalizeRoleScopes({});
+  const scopes = normalizeRoleScopes({}, 'Own');
   const pii = normalizePii({});
   for (const role of roles) {
     for (const feature of PERMISSION_FEATURES) {
@@ -45,7 +45,8 @@ export function combineRoleAccess(roles: RoleAccess[]): RoleAccess {
       if (accessRank[level] > accessRank[permissions[feature.id]]) permissions[feature.id] = level;
     }
     for (const module of Object.keys(scopes))
-      if (role.scopes[module] === 'All') scopes[module] = 'All';
+      if (moduleScopeRank[role.scopes[module]] > moduleScopeRank[scopes[module]])
+        scopes[module] = role.scopes[module];
     for (const module of PII_MODULES) if (role.pii[module] === 'With PII') pii[module] = 'With PII';
   }
   return { permissions, scopes, pii, canAdd: [...new Set(roles.flatMap((role) => role.canAdd))] };
@@ -78,7 +79,7 @@ export function exceedsAccess(candidate: RoleAccess, owner: RoleAccess): boolean
         accessRank[owner.permissions[feature.id] || 'N'],
     ) ||
     Object.keys(candidate.scopes).some(
-      (module) => candidate.scopes[module] === 'All' && owner.scopes[module] !== 'All',
+      (module) => moduleScopeRank[candidate.scopes[module]] > moduleScopeRank[owner.scopes[module]],
     ) ||
     PII_MODULES.some(
       (module) => candidate.pii[module] === 'With PII' && owner.pii[module] !== 'With PII',

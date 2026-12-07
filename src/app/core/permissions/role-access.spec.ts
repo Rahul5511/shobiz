@@ -14,6 +14,16 @@ const role = (permissions = {}, all = false, pii = false): RoleAccess => ({
   canAdd: [],
 });
 describe('Combined role access', () => {
+  it('preserves Own and combines scopes in Own, Assigned, All order', () => {
+    const own = { ...role(), scopes: normalizeRoleScopes({}, 'Own') };
+    const assigned = role();
+    expect(combineRoleAccess([own]).scopes['Events']).toBe('Own');
+    expect(combineRoleAccess([own, assigned]).scopes['Events']).toBe('Assigned');
+    expect(combineRoleAccess([assigned, own]).scopes['Events']).toBe('Assigned');
+    expect(combineRoleAccess([own, role({}, true)]).scopes['Events']).toBe('All');
+    expect(exceedsAccess(assigned, own)).toBe(true);
+    expect(exceedsAccess(own, assigned)).toBe(false);
+  });
   it('uses the highest feature permission, widest scope and any With PII regardless of role order', () => {
     const view = role({ clients: 'V', 'registration-data': 'M' });
     const manage = role({ clients: 'M' }, true, true);

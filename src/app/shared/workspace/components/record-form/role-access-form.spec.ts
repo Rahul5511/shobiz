@@ -3,6 +3,7 @@ import { RecordFormComponent } from './record-form';
 import { WorkspaceService } from '../../data-access/workspace.service';
 import { AuthService } from '../../../../core/services/login/platform-admin-session';
 import { WORKSPACE_UI_ACTIONS } from '../../models/workspace-ui-actions';
+import { normalizeRoleScopes } from '../../../../core/permissions/role-scopes';
 
 describe('Role access form', () => {
   let s: WorkspaceService;
@@ -23,6 +24,41 @@ describe('Role access form', () => {
       ],
     });
     s = TestBed.inject(WorkspaceService);
+  });
+  it('keeps access preview empty until roles are selected and resets after removing them', async () => {
+    s.openTask('Admin');
+    const fixture = TestBed.createComponent(RecordFormComponent);
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    const preview = () =>
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('h3')).find(
+        (heading) => heading.textContent === 'Access preview',
+      )!.closest('section')!;
+    expect(preview().textContent).toContain('Select a role to preview access.');
+    expect(preview().querySelectorAll('app-data-table')).toHaveLength(0);
+    expect(preview().textContent).not.toContain('No client, event or city assignment');
+    s.setField({ label: 'Roles' }, ['DB Head', 'Super User']);
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    expect(preview().querySelectorAll('app-data-table')).toHaveLength(2);
+    expect(preview().textContent).toContain('All');
+    expect(preview().textContent).toContain('With PII');
+    expect(preview().textContent).toContain('Platform Admin');
+    expect(preview().textContent).not.toContain('Select a role to preview access.');
+    s.wizard.step = s.wizard.flow.steps.findIndex(
+      (step: any) => step.label === 'Roles & Assignment',
+    );
+    s.setField({ label: 'Roles' }, ['DB Head']);
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    expect(preview().textContent).not.toContain('Platform Admin');
+    s.setField({ label: 'Roles' }, []);
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    expect(preview().textContent).toContain('Select a role to preview access.');
+    expect(preview().querySelectorAll('app-data-table')).toHaveLength(0);
+    expect(preview().querySelectorAll('.chip')).toHaveLength(0);
+    fixture.destroy();
   });
   it('renders grouped PII radios and changes the selected module only', async () => {
     s.openTask('RoleBuilder');
@@ -79,7 +115,7 @@ describe('Role access form', () => {
       s.wizard.flow.steps
         .find((step: any) => step.label === 'Permissions')
         .fields.some((field: any) => field.kind === 'modulescopes'),
-    ).toBe(false);
+    ).toBe(true);
   });
   it('opens modules only through permission choices and resets expansion for the next role', () => {
     s.openTask('RoleBuilder');
@@ -120,6 +156,7 @@ describe('Role access form', () => {
   it('shows PII, delegation and access summary in Review and offers both warning actions', () => {
     s.openTask('RoleBuilder');
     s.setField({ label: 'Role Name' }, 'Reviewable role');
+    s.setField({ label: 'Module scopes' }, normalizeRoleScopes({}));
     s.toggleCanAdd('Super User', true);
     s.save();
     const fixture = TestBed.createComponent(RecordFormComponent);

@@ -222,7 +222,7 @@
             </td>
             <td>{{ entry.columns.join(', ') }}</td>
             <td>{{ entry.records }}</td>
-            <td>{{ entry.at | date: 'medium' }}</td>
+            <td>{{ entry.at | portalDateTime }}</td>
             <td>{{ entry.outcome }}</td>
           </tr>
         } @empty {

@@ -1,3 +1,4 @@
+import { PortalDateTimePipe } from '../../../../shared/pipes/portal-date-time.pipe';
 import {
   NgageInput,
   NgageButton,
@@ -21,6 +22,7 @@ import { audienceAccess, audienceReports, entityReports } from '../role-reports/
     NgageAlert,
     NgageChoice,
     CommonModule,
+    PortalDateTimePipe,
     FormsModule,
     RoleReportsComponent,
   ],

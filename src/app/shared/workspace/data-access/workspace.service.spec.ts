@@ -265,6 +265,7 @@ describe('Approved Platform Admin review workflows', () => {
     s.editRecord(system);
     expect(s.wizard).toBeNull();
     s.openTask('RoleBuilder');
+    s.setField({ label: 'Module scopes' }, normalizeRoleScopes({}));
     s.setField({ label: 'Role Name' }, 'Review role');
     s.grant(s.m.permissions[0].code, true);
     s.save();
@@ -276,15 +277,29 @@ describe('Approved Platform Admin review workflows', () => {
     s.save();
     expect(s.rows.RoleBuilder.find((r: { id: string }) => r.id === row.id).grants).toEqual([]);
     s.openTask('RoleBuilder');
+    s.setField({ label: 'Module scopes' }, normalizeRoleScopes({}));
     s.setField({ label: 'Role Name' }, ' review ROLE ');
     s.save();
     expect(s.error).toContain('already exists');
   });
+  it('requires explicit scopes on new roles and preserves incomplete drafts', () => {
+    s.openTask('RoleBuilder');
+    s.setField({ label: 'Role Name' }, 'Explicit scopes');
+    expect(s.wizard.values['Module scopes']).toEqual({});
+    s.save();
+    expect(s.error).toContain('Choose All, Assigned or Own');
+    expect(s.rows.RoleBuilder.some((row: any) => row.values[0] === 'Explicit scopes')).toBe(false);
+    s.saveDraft();
+    s.cancel();
+    s.openTask('RoleBuilder');
+    expect(s.wizard.values['Module scopes']).toEqual({});
+  });
   it('preserves module scopes through draft restore, review, save, reload and edit', () => {
     s.openTask('RoleBuilder');
+    s.setField({ label: 'Module scopes' }, normalizeRoleScopes({}));
     s.setField({ label: 'Role Name' }, 'Scoped review role');
     s.grant('drf.read', true);
-    const scopes = { ...normalizeRoleScopes({}), Clients: 'All', Events: 'All' };
+    const scopes = { ...normalizeRoleScopes({}), Clients: 'All', Events: 'Own' };
     s.setField({ label: 'Module scopes' }, scopes);
     s.saveDraft();
     s.cancel();
@@ -298,7 +313,7 @@ describe('Approved Platform Admin review workflows', () => {
     const row = restored.rows.RoleBuilder.find(
       (row: any) => row.values[0] === 'Scoped review role',
     );
-    expect(row.values[3]).toBe('All / Assigned');
+    expect(row.values[3]).toBe('All / Assigned / Own');
     expect(row.grants).toEqual(['drf.read']);
     restored.openTask('RoleBuilder', row);
     expect(restored.wizard.values['Module scopes']).toEqual(scopes);
@@ -307,9 +322,9 @@ describe('Approved Platform Admin review workflows', () => {
     const row = s.rows.RoleBuilder.find((role: any) => !role.locked);
     const before = JSON.stringify(row);
     s.openTask('RoleBuilder', row);
-    s.wizard.values['Module scopes'].Events = 'Own';
+    s.wizard.values['Module scopes'].Events = 'Invalid';
     s.save();
-    expect(s.error).toContain('All or Assigned');
+    expect(s.error).toContain('All, Assigned or Own');
     expect(JSON.stringify(row)).toBe(before);
     s.wizard.values['Module scopes'].Events = 'All';
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
@@ -322,6 +337,7 @@ describe('Approved Platform Admin review workflows', () => {
   });
   it('uses configured custom-role scopes for user scope summaries and assignment visibility', () => {
     s.openTask('RoleBuilder');
+    s.setField({ label: 'Module scopes' }, normalizeRoleScopes({}));
     s.setField({ label: 'Role Name' }, 'All scope reviewer');
     s.setField({ label: 'Module scopes' }, normalizeRoleScopes({}, 'All'));
     s.save();
@@ -348,6 +364,7 @@ describe('Approved Platform Admin review workflows', () => {
   });
   it('preserves assigned users when renaming a custom role and rejects built-in role names', () => {
     s.openTask('RoleBuilder');
+    s.setField({ label: 'Module scopes' }, normalizeRoleScopes({}));
     s.setField({ label: 'Role Name' }, 'Review role');
     s.save();
     create('custom@example.com', ['Review role']);
@@ -362,6 +379,7 @@ describe('Approved Platform Admin review workflows', () => {
     expect(s.userRow('custom@example.com').values[4]).toBe('Disabled');
     expect(auth.renameRole).toHaveBeenCalledWith('Review role', 'Updated review role');
     s.openTask('RoleBuilder');
+    s.setField({ label: 'Module scopes' }, normalizeRoleScopes({}));
     s.setField({ label: 'Role Name' }, 'Account Manager');
     s.save();
     expect(s.error).toContain('already exists');
@@ -529,10 +547,52 @@ describe('Approved Platform Admin review workflows', () => {
     expect(s.prepareShare('Report', 'contact@example.com', 'One client', {}, ['Name'])).toBe(false);
     expect(s.shares).toEqual([]);
   });
+  it('shows assignment fields only for effective Assigned scope and clears them when roles change', () => {
+    for (const scope of ['All', 'Own', 'Assigned'] as const) {
+      s.openTask('RoleBuilder');
+      s.setField({ label: 'Role Name' }, scope + ' G02');
+      s.setField({ label: 'Module scopes' }, normalizeRoleScopes({}, scope));
+      s.save();
+      expect(s.error).toBe('');
+    }
+    s.openTask('Admin');
+    for (const roles of [
+      [],
+      ['Super User'],
+      ['Platform Admin'],
+      ['All G02'],
+      ['Own G02'],
+      ['Telecaller'],
+      ['All G02', 'Assigned G02'],
+    ]) {
+      s.setField({ label: 'Roles' }, roles);
+      for (const label of ['Client', 'Event', 'City']) {
+        expect(s.fieldVisible({ label })).toBe(false);
+      }
+    }
+    s.setField({ label: 'Roles' }, ['Assigned G02']);
+    expect(s.fieldVisible({ label: 'Client' })).toBe(true);
+    expect(s.fieldVisible({ label: 'Event' })).toBe(false);
+    s.setField({ label: 'Client' }, 'Example client');
+    expect(s.fieldVisible({ label: 'Event' })).toBe(true);
+    expect(s.fieldVisible({ label: 'City' })).toBe(false);
+    s.setField({ label: 'Event' }, ['Example event']);
+    s.setField({ label: 'City' }, ['Mumbai']);
+    expect(s.fieldVisible({ label: 'City' })).toBe(true);
+    s.setField({ label: 'Roles' }, ['All G02']);
+    expect(s.wizard.values.Client).toBe('');
+    expect(s.wizard.values.Event).toEqual([]);
+    expect(s.wizard.values.City).toEqual([]);
+    expect(
+      s.reviewSections
+        .flatMap((section: any) => section.fields)
+        .some((field: any) => ['Client', 'Event', 'City'].includes(field.label)),
+    ).toBe(false);
+  });
   it('reveals assignment fields after selecting roles, client and event', () => {
     s.openTask('Admin');
     s.wizard.values.Roles = ['Super User'];
-    expect(s.fieldVisible({ label: 'Client' })).toBe(true);
+    expect(s.fieldVisible({ label: 'Client' })).toBe(false);
     expect(s.fieldVisible({ label: 'City' })).toBe(false);
     s.wizard.values.Roles = ['DB Head'];
     expect(s.fieldVisible({ label: 'Client' })).toBe(true);
@@ -548,10 +608,9 @@ describe('Approved Platform Admin review workflows', () => {
     s.wizard.values.City = ['Mumbai'];
     s.save();
     expect(s.error).toBe('');
-    expect(s.userRow('all@example.com').details['Access assignment'].Event).toEqual([
-      event.values[0],
-    ]);
-    expect(s.userRow('all@example.com').details['Access assignment'].City).toEqual(['Mumbai']);
+    expect(s.userRow('all@example.com').details['Access assignment'].Client).toBe('');
+    expect(s.userRow('all@example.com').details['Access assignment'].Event).toEqual([]);
+    expect(s.userRow('all@example.com').details['Access assignment'].City).toEqual([]);
   });
   it('saves distinct city details and filters city DRF links', () => {
     s.openTask('Events');
@@ -640,6 +699,81 @@ describe('Approved Platform Admin review workflows', () => {
       { target: { files: [{ name: 'large.png', type: 'image/png', size: 3 * 1024 * 1024 }] } },
     );
     expect(s.error).toContain('2 MB');
+  });
+  it('includes client-only access in Disable User and transfers it to a qualified successor', () => {
+    create('pollock@example.com', ['DB Manager']);
+    create('successor@example.com', ['DB Manager']);
+    const source = s.userRow('pollock@example.com');
+    source.details.Client = 'Test Dec 5';
+    source.details['Access assignment'] = { Client: 'Test Dec 5', Event: [], City: [] };
+    s.beginDisable(source);
+    expect(s.disableAssignments).toHaveLength(1);
+    expect(s.disableAssignments[0]).toMatchObject({
+      kind: 'Client',
+      title: 'Test Dec 5',
+      field: 'Client',
+    });
+    const successor = s.userRow('successor@example.com');
+    s.disableSuccessors[s.disableAssignments[0].id] = successor.id;
+    s.confirmDisable();
+    expect(s.error).toBe('');
+    expect(s.userRow('pollock@example.com').values[4]).toBe('Disabled');
+    expect(s.userRow('pollock@example.com').details['Access assignment'].Client).toBe('');
+    expect(s.userRow('successor@example.com').details['Access assignment'].Client).toBe(
+      'Test Dec 5',
+    );
+    expect(s.userRow('successor@example.com').details.Client).toBe('Test Dec 5');
+  });
+  it('retains client and city context for deferred reassignment without losing history', () => {
+    create('held@example.com', ['DB Manager']);
+    create('replacement@example.com', ['DB Manager']);
+    const source = s.userRow('held@example.com');
+    source.details['Access assignment'] = {
+      Client: 'Test Dec 5',
+      Event: ['Review event'],
+      City: ['Mumbai'],
+    };
+    const historyCount = source.history.length;
+    s.beginDisable(source);
+    expect(s.disableAssignments).toHaveLength(2);
+    expect(s.disableAssignments.find((item) => item.kind === 'Event')?.cities).toEqual(['Mumbai']);
+    s.confirmDisable();
+    expect(s.error).toBe('');
+    expect(s.userRow('held@example.com').history).toHaveLength(historyCount + 1);
+    expect(s.userRow('held@example.com').details['Access assignment']).toMatchObject({
+      Client: '',
+      Event: [],
+      City: [],
+    });
+    const successor = s.userRow('replacement@example.com');
+    for (const item of [...s.pendingAssignments]) s.assignPending(item, successor.id);
+    expect(s.error).toBe('');
+    expect(s.pendingAssignments).toHaveLength(0);
+    expect(s.userRow('replacement@example.com').details['Access assignment']).toMatchObject({
+      Client: 'Test Dec 5',
+      Event: ['Review event'],
+      City: ['Mumbai'],
+    });
+  });
+  it('detects legacy top-level access and excludes successors assigned to another client', () => {
+    create('legacy@example.com', ['DB Manager']);
+    create('other@example.com', ['DB Manager']);
+    const source = s.userRow('legacy@example.com');
+    delete source.details['Access assignment'];
+    source.details.Client = 'Legacy client';
+    source.details.Event = ['Legacy event'];
+    source.details.City = ['Pune'];
+    const other = s.userRow('other@example.com');
+    other.details['Access assignment'] = { Client: 'Other client' };
+    s.beginDisable(source);
+    expect(s.disableAssignments).toHaveLength(2);
+    expect(s.successorsFor(s.disableAssignments[0]).some((row: any) => row.id === other.id)).toBe(
+      false,
+    );
+    s.disableTarget = null;
+    create('unlinked@example.com', ['DB Manager']);
+    s.beginDisable(s.userRow('unlinked@example.com'));
+    expect(s.disableAssignments).toEqual([]);
   });
   it('refuses an unrelated successor before changing held work or account status', () => {
     create();
