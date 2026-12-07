@@ -14,6 +14,16 @@ export const blankCity = (): EventCity => ({
   responseRequired: '',
   checkInRequired: '',
 });
+
+export const nextEventCity = (previous?: EventCity): EventCity => ({
+  ...blankCity(),
+  country: 'India',
+  stage: previous?.stage ?? '',
+  status: previous?.status ?? 'Upcoming',
+  dbRequired: previous?.dbRequired ?? '',
+  responseRequired: previous?.responseRequired ?? '',
+  checkInRequired: previous?.checkInRequired ?? '',
+});
 export const blankPerson = (): EventPerson => ({
   name: '',
   designation: '',
@@ -68,7 +78,7 @@ export function loadEventCities(details: Record<string, any>): EventCity[] {
 export function eventRollup(cities: EventCity[]) {
   const common = (key: 'stage' | 'status') => {
     const values = [...new Set(cities.map((city) => city[key]).filter(Boolean))];
-    return values.length > 1 ? 'Mixed' : values[0] || '';
+    return values.length > 1 ? (key === 'stage' ? 'Multiple' : 'Mixed') : values[0] || '';
   };
   return {
     City: cities.map((city) => city.city),

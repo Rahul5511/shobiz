@@ -1,4 +1,10 @@
-import { blankCity, eventCitiesError, eventRollup, loadEventCities } from './event-form';
+import {
+  blankCity,
+  nextEventCity,
+  eventCitiesError,
+  eventRollup,
+  loadEventCities,
+} from './event-form';
 
 describe('Event city rules', () => {
   const city = (name = 'Mumbai', state = 'Maharashtra') => ({
@@ -18,6 +24,33 @@ describe('Event city rules', () => {
       blankCity().responseRequired,
       blankCity().checkInRequired,
     ]).toEqual(['', '', '']);
+  });
+  it('copies only the previous city settings and keeps new city entries independent', () => {
+    const previous = {
+      ...city(),
+      country: 'United Arab Emirates',
+      state: 'Dubai',
+      city: 'Dubai',
+      start: '2026-12-10',
+      end: '2026-12-11',
+      pax: 100,
+      venue: 'Venue A',
+    };
+    const added = nextEventCity(previous);
+    expect(added).toEqual({
+      ...blankCity(),
+      country: 'India',
+      stage: 'Confirmed',
+      status: 'Upcoming',
+      dbRequired: 'Yes',
+      responseRequired: 'No',
+      checkInRequired: 'No',
+    });
+    added.stage = 'Pitch';
+    added.dbRequired = 'No';
+    expect(previous.stage).toBe('Confirmed');
+    expect(previous.dbRequired).toBe('Yes');
+    expect(nextEventCity(blankCity())).toEqual({ ...blankCity(), country: 'India' });
   });
   it('requires two distinct cities and independent required fields', () => {
     expect(eventCitiesError([city()], true)).toContain('at least two');
@@ -43,7 +76,7 @@ describe('Event city rules', () => {
       ]),
     ).toEqual({
       City: ['Mumbai', 'Chennai'],
-      Stage: 'Mixed',
+      Stage: 'Multiple',
       'Event Status': 'Mixed',
       'Event Start Date': '2026-12-02',
       'Event End Date': '2026-12-11',

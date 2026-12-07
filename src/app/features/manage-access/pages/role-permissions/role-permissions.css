@@ -11,6 +11,7 @@
 }
 .permissions-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--ngage-space-l);
@@ -29,7 +30,7 @@
 }
 .permission-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: var(--ngage-space-m);
 }
 .permission-stats section {
@@ -65,10 +66,11 @@
   display: grid;
   gap: var(--ngage-space-xs);
   font-size: var(--ngage-text-s-size);
+  min-width: 0;
+  max-width: 100%;
 }
 .search-field {
-  flex: 1;
-  min-width: 190px;
+  flex: 1 1 190px;
 }
 .permission-toolbar :is(input, select).ngage-control,
 .role-select select.ngage-control {

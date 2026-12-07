@@ -13,11 +13,11 @@ import { WorkspaceService } from './shared/workspace/data-access/workspace.servi
 
 describe('App', () => {
   let response: Subject<AuthUser>;
-  let api: { login: ReturnType<typeof vi.fn> };
+  let api: { login: ReturnType<typeof vi.fn>; users: LoginService['users'] };
 
   beforeEach(async () => {
     response = new Subject<AuthUser>();
-    api = { login: vi.fn(() => response.asObservable()) };
+    api = { login: vi.fn(() => response.asObservable()), users: [] };
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [provideRouter(routes), { provide: LoginService, useValue: api }],

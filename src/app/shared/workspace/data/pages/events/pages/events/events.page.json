@@ -1304,7 +1304,7 @@
           "fields": [
             {
               "label": "Client",
-              "value": "Northstar Technologies",
+              "value": "",
               "source": "FRD M06",
               "required": true,
               "options": ["Northstar Technologies", "CloudWorks"],
@@ -1313,7 +1313,7 @@
             },
             {
               "label": "Event Name",
-              "value": "Northstar Roadshow",
+              "value": "",
               "source": "FRD M06",
               "required": true,
               "options": [],
@@ -1331,7 +1331,7 @@
             },
             {
               "label": "Event Format",
-              "value": "Physical",
+              "value": "",
               "source": "FRD M06",
               "required": true,
               "options": ["Physical", "Virtual", "Hybrid"],
@@ -1340,7 +1340,7 @@
             },
             {
               "label": "Event Fee",
-              "value": "Free",
+              "value": "",
               "source": "FRD M06",
               "required": false,
               "options": ["Free", "Paid"],
@@ -1373,7 +1373,7 @@
             },
             {
               "label": "Event Brief",
-              "value": "Technology leadership event",
+              "value": "",
               "source": "FRD M06",
               "required": false,
               "options": [],
@@ -1413,7 +1413,7 @@
             },
             {
               "label": "Remarks",
-              "value": "Client onboarded before event creation",
+              "value": "",
               "source": "FRD M06",
               "required": false,
               "options": [],
@@ -1427,7 +1427,7 @@
           "fields": [
             {
               "label": "Registration hosting",
-              "value": "Shobiz",
+              "value": "",
               "source": "FRD M24",
               "required": false,
               "options": ["Shobiz", "Client"],
@@ -1436,7 +1436,7 @@
             },
             {
               "label": "Public registration path",
-              "value": "/northstar/northstar-roadshow/registration",
+              "value": "",
               "source": "Not specified in FRD - proposed based on user feedback",
               "required": true,
               "options": [],
@@ -1445,7 +1445,7 @@
             },
             {
               "label": "Registration opens",
-              "value": "2026-11-07",
+              "value": "",
               "source": "FRD M24",
               "required": false,
               "options": [],
@@ -1454,7 +1454,7 @@
             },
             {
               "label": "Registration closes",
-              "value": "2026-11-19",
+              "value": "",
               "source": "FRD M24",
               "required": false,
               "options": [],
@@ -1463,7 +1463,7 @@
             },
             {
               "label": "Registration approval required",
-              "value": "Yes",
+              "value": "",
               "source": "FRD M25",
               "required": false,
               "options": ["Yes", "No"],
@@ -1472,7 +1472,7 @@
             },
             {
               "label": "Event website",
-              "value": "https://events.example/northstar",
+              "value": "",
               "source": "Not specified in FRD - proposed based on user feedback",
               "required": false,
               "options": [],
@@ -1481,7 +1481,7 @@
             },
             {
               "label": "Event logo",
-              "value": "Event logo placeholder",
+              "value": "",
               "source": "Not specified in FRD - proposed based on user feedback",
               "required": false,
               "options": [],
@@ -1490,7 +1490,7 @@
             },
             {
               "label": "Event banner",
-              "value": "Event banner placeholder",
+              "value": "",
               "source": "Not specified in FRD - proposed based on user feedback",
               "required": false,
               "options": [],
@@ -1499,7 +1499,7 @@
             },
             {
               "label": "Terms document",
-              "value": "terms.pdf",
+              "value": "",
               "source": "Not specified in FRD - proposed based on user feedback",
               "required": false,
               "options": [],
@@ -1508,7 +1508,7 @@
             },
             {
               "label": "Privacy document",
-              "value": "privacy.pdf",
+              "value": "",
               "source": "Not specified in FRD - proposed based on user feedback",
               "required": false,
               "options": [],

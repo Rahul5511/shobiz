@@ -1,26 +1,19 @@
 import { PortalDateTimePipe } from '../../../../shared/pipes/portal-date-time.pipe';
-import { NgageAlert, NgageInput, NgageButton } from '../../../../shared/design-system/index';
 import {
-  ViewEncapsulation,
-  Component,
-  inject,
-  Input,
-  ElementRef,
-  ViewChild,
-  ChangeDetectorRef,
-} from '@angular/core';
+  NgageAlert,
+  NgageRevealFeedback,
+  NgageInput,
+  NgageButton,
+  NgageModal,
+} from '../../../../shared/design-system/index';
+import { ViewEncapsulation, Component, inject, Input, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WorkspaceService } from '../../../../shared/workspace/data-access/workspace.service';
 import { exportTable } from '../../../../shared/utils/platform-admin/export';
+import { EventRequirementEntry } from '../../../../shared/workspace/models/event-form.models';
 
-type LogEntry = {
-  author: string;
-  at: string;
-  city: string;
-  remarks: string;
-  files: { name: string; data: string }[];
-};
+type LogEntry = EventRequirementEntry;
 type Executive = { name: string; email: string };
 type Schedule = { frequency: string; time: string; format: string };
 type EventData = { log: LogEntry[]; executives: Executive[]; schedule?: Schedule };
@@ -28,7 +21,16 @@ type EventData = { log: LogEntry[]; executives: Executive[]; schedule?: Schedule
 @Component({
   selector: 'app-event-dashboard',
   standalone: true,
-  imports: [NgageAlert, NgageInput, NgageButton, CommonModule, FormsModule, PortalDateTimePipe],
+  imports: [
+    NgageAlert,
+    NgageRevealFeedback,
+    NgageInput,
+    NgageButton,
+    NgageModal,
+    CommonModule,
+    FormsModule,
+    PortalDateTimePipe,
+  ],
   templateUrl: './event-dashboard.component.html',
   // Preserve the existing CSS selectors and native admin scope.
   encapsulation: ViewEncapsulation.None,
@@ -38,13 +40,7 @@ export class EventDashboardComponent {
   @Input() detail = false;
   s = inject(WorkspaceService);
   private readonly cdr = inject(ChangeDetectorRef);
-  @ViewChild('requirementsRemarks') requirementsRemarks?: ElementRef<HTMLTextAreaElement>;
-  ngAfterViewInit() {
-    if (this.detail && this.s.requirementsFocus) {
-      this.s.requirementsFocus = false;
-      this.requirementsRemarks?.nativeElement.focus();
-    }
-  }
+  logOpen = false;
   city = '';
   from = '';
   to = '';
@@ -55,6 +51,7 @@ export class EventDashboardComponent {
   files: File[] = [];
   busy = false;
   error = '';
+  feedbackAttempt = 0;
   frequency = 'Daily';
   time = '09:00';
   format = 'xlsx';
@@ -82,7 +79,11 @@ export class EventDashboardComponent {
     return this.s.scopedEvents;
   }
   ngOnInit() {
-    if (this.detail) return;
+    if (this.detail) {
+      this.logOpen = this.s.requirementsFocus && this.canReadLog;
+      this.s.requirementsFocus = false;
+      return;
+    }
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
     const active = this.events.find(
       (row) =>
@@ -109,15 +110,19 @@ export class EventDashboardComponent {
             email: '',
           })),
     };
-    return Array.isArray(this.details['Executive details'])
-      ? { ...state, executives: this.details['Executive details'] }
-      : state;
+    return {
+      ...state,
+      log: this.details['Client Requirements Log'] ?? state.log,
+      executives: Array.isArray(this.details['Executive details'])
+        ? this.details['Executive details']
+        : state.executives,
+    };
   }
   get canReadLog() {
     return (
       this.s.effectiveAccess.permissions['client-requirements-log'] !== 'N' &&
       !!this.eventRow &&
-      this.events.includes(this.eventRow)
+      this.events.some((row) => row.id === this.eventRow.id)
     );
   }
   get canWriteLog() {
@@ -303,6 +308,7 @@ export class EventDashboardComponent {
           ...event.details,
           'Executive details': data.executives,
           'Event Executives': data.executives.map((person) => person.name),
+          'Client Requirements Log': data.log,
         };
         if (!this.s.persist()) throw new Error('storage');
         if (this.s.selected?.id === id) this.s.selected.details = event.details;
@@ -322,7 +328,16 @@ export class EventDashboardComponent {
       return false;
     }
   }
+  executiveChanged(value: string) {
+    this.name = value;
+    const existing = this.s.findExecutive(value);
+    if (existing) {
+      this.name = existing.name;
+      this.email = existing.email;
+    }
+  }
   addExecutive() {
+    this.feedbackAttempt++;
     if (!this.canManageExecutives) return;
     const email = this.email.trim().toLowerCase(),
       name = this.name.trim();
@@ -330,8 +345,8 @@ export class EventDashboardComponent {
       this.error = 'Enter a name and valid email.';
       return;
     }
-    if (this.state.executives.some((row) => row.email === email)) {
-      this.error = 'This email already has access to this event.';
+    if (this.state.executives.some((row) => row.email?.trim().toLowerCase() === email)) {
+      this.error = 'This executive has already been added to the event.';
       return;
     }
     const existing = this.s.auth.users.find((user) => user.email === email);
@@ -361,6 +376,7 @@ export class EventDashboardComponent {
     this.files = Array.from((event.target as HTMLInputElement).files || []);
   }
   async append(fileInput: HTMLInputElement) {
+    this.feedbackAttempt++;
     if (!this.canWriteLog || this.busy) return;
     const id = this.eventRow.id,
       remarks = this.remarks.trim(),
@@ -386,7 +402,12 @@ export class EventDashboardComponent {
             }),
         ),
       );
-      const state = this.read()[id] || this.state;
+      const savedEvent = this.s.rows.Events.find((row: any) => row.id === id);
+      const storedState = this.read()[id] || this.state;
+      const state = {
+        ...storedState,
+        log: savedEvent?.details?.['Client Requirements Log'] ?? storedState.log,
+      };
       if (
         this.save(id, {
           ...state,

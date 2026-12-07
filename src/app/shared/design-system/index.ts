@@ -1,4 +1,6 @@
 export { NgageButton } from './components/button';
+export { NgageRevealFeedback } from './components/reveal-feedback';
+export { NgageFieldError } from './components/field-feedback';
 export type { NgageButtonVariant } from './components/button';
 export { NgageAlert } from './components/alert';
 export { NgageModal } from './components/modal';

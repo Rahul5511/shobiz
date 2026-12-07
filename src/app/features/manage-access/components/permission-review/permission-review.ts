@@ -1,5 +1,11 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { NgageModal, NgageButton, NgageTag, NgageAlert } from '../../../../shared/design-system';
+import {
+  NgageModal,
+  NgageButton,
+  NgageTag,
+  NgageAlert,
+  NgageRevealFeedback,
+} from '../../../../shared/design-system';
 import {
   PermissionChange,
   PERMISSION_LABELS,
@@ -13,7 +19,7 @@ export interface PermissionReviewRow extends PermissionChange {
   selector: 'app-permission-review',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgageModal, NgageButton, NgageTag, NgageAlert],
+  imports: [NgageModal, NgageButton, NgageTag, NgageAlert, NgageRevealFeedback],
   templateUrl: './permission-review.html',
   styleUrl: './permission-review.css',
 })

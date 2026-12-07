@@ -25,15 +25,103 @@ describe('Role access form', () => {
     });
     s = TestBed.inject(WorkspaceService);
   });
+  it('identifies the blocking field and associates inline feedback after Next', async () => {
+    s.openTask('Clients');
+    const fixture = TestBed.createComponent(RecordFormComponent);
+    await fixture.whenStable();
+    s.next();
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    expect(s.wizard.step).toBe(0);
+    const field = fixture.nativeElement.querySelector('[data-invalid-field]') as HTMLElement;
+    expect(field).not.toBeNull();
+    const input = field.querySelector('input')!;
+    const error = field.querySelector('.field-error')!;
+    expect(error.textContent).toContain(s.error);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.getAttribute('aria-describedby')).toContain(error.id);
+    const attempt = s.feedbackAttempt;
+    s.next();
+    expect(s.feedbackAttempt).toBe(attempt + 1);
+    s.wizard.step = s.wizard.flow.steps.length - 1;
+    s.save();
+    expect(s.wizard.step).toBe(0);
+    expect(s.invalidField).toBe(field.getAttribute('data-invalid-field'));
+  });
+  it('selects multiple target audiences with shared checkboxes and retains the Others field behavior', async () => {
+    s.openTask('Events');
+    const fixture = TestBed.createComponent(RecordFormComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const group = root.querySelector('[aria-label="Target Audience"]')!;
+    const checkbox = (name: string) =>
+      Array.from(group.querySelectorAll('label'))
+        .find((label) => label.textContent?.trim() === name)!
+        .querySelector('input')!;
+    expect(group.querySelector('select')).toBeNull();
+    expect(group.querySelectorAll('input:checked')).toHaveLength(0);
+    checkbox('Customers').click();
+    checkbox('Partners').click();
+    await fixture.whenStable();
+    expect(s.wizard.values['Target Audience']).toEqual(['Customers', 'Partners']);
+    expect(checkbox('Customers').classList.contains('ngage-choice')).toBe(true);
+    checkbox('Others').click();
+    await fixture.whenStable();
+    expect(root.querySelector('[id="Other Target Audience"]')).not.toBeNull();
+    checkbox('Customers').click();
+    checkbox('Others').click();
+    await fixture.whenStable();
+    expect(s.wizard.values['Target Audience']).toEqual(['Partners']);
+    expect(root.querySelector('[id="Other Target Audience"]')).toBeNull();
+    s.setField({ label: 'Target Audience', multi: true }, ['Prospects', 'Media']);
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    expect(checkbox('Prospects').checked).toBe(true);
+    expect(checkbox('Media').checked).toBe(true);
+    expect(checkbox('Partners').checked).toBe(false);
+  });
+  it('adds and removes client contacts with the required fields bound to the form', async () => {
+    s.openTask('Clients', s.rows.Clients[0]);
+    s.wizard.step = s.wizard.flow.steps.findIndex(
+      (step: any) => step.label === 'Client Representatives',
+    );
+    const fixture = TestBed.createComponent(RecordFormComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const add = Array.from(root.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Add More Contact Info',
+    )!;
+    add.click();
+    await fixture.whenStable();
+    const contact = root.querySelector('.review-contact-fields')!;
+    const input = (label: string) =>
+      Array.from(contact.querySelectorAll('label'))
+        .find((node) => node.textContent?.trim().replace(/\s+/g, ' ').startsWith(label))!
+        .querySelector('input, select') as HTMLInputElement | HTMLSelectElement;
+    expect(input('Name *').required).toBe(true);
+    expect(input('Phone 1 *').required).toBe(true);
+    expect(input('Give Portal Access *').required).toBe(true);
+    expect(input('Email').required).toBe(false);
+    expect(input('Designation').required).toBe(false);
+    expect(input('Phone 2').required).toBe(false);
+    input('Phone 2').value = '9000000001';
+    input('Phone 2').dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+    expect(s.wizard.values['Secondary contacts'][0]['Phone 2']).toBe('9000000001');
+    (contact.querySelector('button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(s.wizard.values['Secondary contacts']).toEqual([]);
+    expect(root.querySelector('.review-contact-fields')).toBeNull();
+  });
   it('keeps access preview empty until roles are selected and resets after removing them', async () => {
     s.openTask('Admin');
     const fixture = TestBed.createComponent(RecordFormComponent);
     fixture.changeDetectorRef.markForCheck();
     await fixture.whenStable();
     const preview = () =>
-      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('h3')).find(
-        (heading) => heading.textContent === 'Access preview',
-      )!.closest('section')!;
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('h3'))
+        .find((heading) => heading.textContent === 'Access preview')!
+        .closest('section')!;
     expect(preview().textContent).toContain('Select a role to preview access.');
     expect(preview().querySelectorAll('app-data-table')).toHaveLength(0);
     expect(preview().textContent).not.toContain('No client, event or city assignment');

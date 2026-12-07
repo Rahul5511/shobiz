@@ -7,8 +7,11 @@
   align-items: end;
   gap: 16px;
   flex-wrap: wrap;
+  margin-bottom: 16px;
 }
 .event-list-filters label {
+  display: grid;
+  gap: var(--ngage-space-2);
   flex: 1 1 180px;
   min-width: min(100%, 180px);
 }

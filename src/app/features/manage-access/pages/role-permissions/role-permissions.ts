@@ -15,6 +15,7 @@ import {
   NgageIcon,
   NgageTag,
   NgageAlert,
+  NgageRevealFeedback,
   NgageModal,
   NgagePopover,
 } from '../../../../shared/design-system';
@@ -46,6 +47,7 @@ import {
     NgageIcon,
     NgageTag,
     NgageAlert,
+    NgageRevealFeedback,
     NgageModal,
     NgagePopover,
     PermissionMatrix,

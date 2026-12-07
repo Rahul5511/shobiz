@@ -13,14 +13,18 @@
         <div
           [class.full-width]="
             s.isRecordArray(s.value(f)) ||
-            ['permissions', 'modulescopes', 'piiaccess', 'canadd'].includes(f.kind)
+            ['permissions', 'modulescopes', 'piiaccess', 'canadd', 'eventexecutives'].includes(
+              f.kind
+            )
           "
         >
           <dt>
             {{ s.fieldLabel(f) }}<small>{{ f.source }}</small>
           </dt>
           <dd>
-            @if (f.kind === 'piiaccess') {
+            @if (f.kind === 'eventexecutives') {
+              <app-data-table [headers]="['Name', 'Email']" [data]="executiveRows" />
+            } @else if (f.kind === 'piiaccess') {
               <app-data-table
                 [headers]="['Module', 'Contact details access']"
                 [data]="s.piiRows(s.reviewValues[f.label])"

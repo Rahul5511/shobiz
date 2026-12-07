@@ -1,5 +1,28 @@
-@if (error) {
-  <ngage-alert role="alert" [dismissible]="false" tone="negative">{{ error }}</ngage-alert>
+@if (error && !logOpen) {
+  <ngage-alert
+    [ngageRevealFeedback]="error + feedbackAttempt"
+    role="alert"
+    [dismissible]="false"
+    tone="negative"
+    >{{ error }}</ngage-alert
+  >
+}
+@if (detail && eventRow) {
+  <section class="card padded event-management-actions">
+    <h2>Manage Event Details</h2>
+    <div class="row">
+      @if (s.can('Events')) {
+        <button ngageButton variant="border" (click)="s.editRecord(eventRow)">
+          Edit event details
+        </button>
+      }
+      @if (canReadLog) {
+        <button ngageButton variant="border" (click)="logOpen = true">
+          Client Requirements Log
+        </button>
+      }
+    </div>
+  </section>
 }
 @if (!detail) {
   <section class="card padded">
@@ -244,8 +267,25 @@
   @if (detail && canManageExecutives) {
     <section class="card padded">
       <h2>Event Executives</h2>
+      <p>
+        Search by name or email to select an existing executive, or enter a new name and valid
+        email.
+      </p>
+      <datalist id="event-detail-executive-options">
+        @for (executive of s.executiveOptions; track executive.email) {
+          <option [value]="executive.email">{{ executive.name }} — {{ executive.email }}</option>
+        }
+      </datalist>
       <form class="event-detail-fields" (ngSubmit)="addExecutive()">
-        <label>Name<input name="executiveName" [(ngModel)]="name" required ngageInput /></label
+        <label
+          >Name<input
+            name="executiveName"
+            [ngModel]="name"
+            (ngModelChange)="executiveChanged($event)"
+            list="event-detail-executive-options"
+            placeholder="Search or enter a name"
+            required
+            ngageInput /></label
         ><label
           >Email<input type="email" name="executiveEmail" [(ngModel)]="email" required ngageInput
         /></label>
@@ -283,17 +323,29 @@
     </section>
   }
   @if (detail && canReadLog) {
-    <section class="card padded">
-      <h2>Client Requirements Log</h2>
+    <dialog
+      ngageModal
+      class="requirements-drawer"
+      heading="Client Requirements Log"
+      [description]="eventName"
+      [isOpen]="logOpen"
+      closeLabel="Close Client Requirements Log"
+      (closeRequested)="logOpen = false"
+    >
+      @if (error) {
+        <ngage-alert
+          [ngageRevealFeedback]="error + feedbackAttempt"
+          role="alert"
+          [dismissible]="false"
+          tone="negative"
+          >{{ error }}</ngage-alert
+        >
+      }
       @if (canWriteLog) {
+        <h3>Add log entry</h3>
         <form (ngSubmit)="append(attachment)">
           <label
-            >Remarks<textarea
-              #requirementsRemarks
-              name="remarks"
-              [(ngModel)]="remarks"
-              ngageInput
-            ></textarea>
+            >Remarks<textarea name="remarks" [(ngModel)]="remarks" ngageInput></textarea>
           </label>
           <div class="event-detail-fields">
             <label
@@ -313,6 +365,7 @@
           </div>
         </form>
       }
+      <h3>Log entries</h3>
       <div class="table-scroll">
         <table>
           <thead>
@@ -348,7 +401,7 @@
           </tbody>
         </table>
       </div>
-    </section>
+    </dialog>
   }
   @if (s.eventEditor && s.role !== 'Super User') {
     <section class="card padded">

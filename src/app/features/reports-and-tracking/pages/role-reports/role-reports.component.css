@@ -4,7 +4,7 @@
   }
   .report-fields {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(142px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 142px), 1fr));
     gap: 12px;
   }
   .report-fields select,
@@ -58,7 +58,7 @@
   .reports-header p {
     margin: 0;
   }
-  @media (max-width: 720px) {
+  @container ngage-workspace (max-width: 720px) {
     .report-charts {
       grid-template-columns: 1fr;
     }
@@ -66,7 +66,7 @@
       padding: 14px;
     }
     .report-fields {
-      grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
     }
   }
 }

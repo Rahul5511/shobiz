@@ -24,10 +24,12 @@
       </section>
     </div>
     @if (store.error() && dialog() !== 'review') {
-      <ngage-alert tone="negative" [dismissible]="false">{{ store.error() }}</ngage-alert>
+      <ngage-alert [ngageRevealFeedback]="store.error()" tone="negative" [dismissible]="false">{{
+        store.error()
+      }}</ngage-alert>
     }
     @if (store.status() === 'saved') {
-      <ngage-alert tone="positive" [dismissible]="false"
+      <ngage-alert ngageRevealFeedback tone="positive" [dismissible]="false"
         >Permissions saved successfully.</ngage-alert
       >
     }

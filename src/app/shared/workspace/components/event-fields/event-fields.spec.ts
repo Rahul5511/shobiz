@@ -20,6 +20,11 @@ describe('Event city and people editor', () => {
       locationOptions: () => [],
       clientContacts: () => [{ name: 'Sam', email: 'sam@example.com' }],
       rows: { Contacts: [] },
+      executiveOptions: [{ name: 'Alex Executive', email: 'alex@example.com' }],
+      findExecutive: (value: string) =>
+        value === 'alex@example.com'
+          ? { name: 'Alex Executive', email: 'alex@example.com' }
+          : undefined,
     };
     TestBed.configureTestingModule({
       providers: [{ provide: WorkspaceService, useValue: service }],
@@ -36,10 +41,45 @@ describe('Event city and people editor', () => {
     expect(editor.cities).toHaveLength(2);
     editor.addCity();
     editor.cities[0].country = 'India';
-    expect(editor.cities[2].country).toBe('');
+    expect(editor.cities[2].country).toBe('India');
     editor.removeCity(2);
     expect(editor.cities).toHaveLength(2);
     await fixture.whenStable();
+  });
+  it('adds another city using the last city settings without copying its location or schedule', async () => {
+    const { fixture, editor } = setup();
+    Object.assign(editor.cities[0], { stage: 'Pitch', status: 'Upcoming' });
+    Object.assign(editor.cities[1], {
+      country: 'United Arab Emirates',
+      state: 'Dubai',
+      city: 'Dubai',
+      stage: 'Planning',
+      status: 'On Hold',
+      dbRequired: 'No',
+      responseRequired: 'Yes',
+      checkInRequired: 'No',
+      start: '2026-12-10',
+      end: '2026-12-11',
+      pax: 50,
+      venue: 'Venue A',
+    });
+    const add = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.trim() === 'Add Another City')!;
+    add.click();
+    await fixture.whenStable();
+    expect(editor.cities[2]).toEqual({
+      ...blankCity(),
+      country: 'India',
+      stage: 'Planning',
+      status: 'On Hold',
+      dbRequired: 'No',
+      responseRequired: 'Yes',
+      checkInRequired: 'No',
+    });
+    expect(fixture.nativeElement.querySelectorAll('.event-card')).toHaveLength(3);
+    editor.cities[2].status = 'Completed';
+    expect(editor.cities[1].status).toBe('On Hold');
   });
   it('cascades locations for one card and offers city venue suggestions', () => {
     const { editor } = setup();
@@ -80,5 +120,25 @@ describe('Event city and people editor', () => {
     editor.people[0].portalAccess = 'Yes';
     expect(editor.people[0].email).toBe('sam@example.com');
     expect(editor.people[1].portalAccess).toBe('');
+  });
+  it('fills an executive suggestion and allows a new executive to be entered', async () => {
+    const { fixture, editor } = setup('eventexecutives');
+    (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    const name = fixture.nativeElement.querySelector(
+      'input[list="event-executive-options"]',
+    ) as HTMLInputElement;
+    name.value = 'alex@example.com';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+    expect(editor.people[0].name).toBe('Alex Executive');
+    expect(editor.people[0].email).toBe('alex@example.com');
+    expect(fixture.nativeElement.querySelector('input[type="email"]').value).toBe(
+      'alex@example.com',
+    );
+    editor.addPerson();
+    editor.executiveChanged(1, 'New Executive');
+    expect(editor.people[1].name).toBe('New Executive');
+    expect(editor.people[1].email).toBe('');
   });
 });

@@ -1,4 +1,33 @@
 @scope (.platform-admin) {
+  app-event-dashboard dialog.requirements-drawer {
+    width: min(760px, 100vw);
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    inset: 0;
+    margin: 0 0 0 auto;
+    border-left: 1px solid var(--ngage-border-tertiary);
+    overflow: auto;
+  }
+
+  app-event-dashboard .requirements-drawer form > label {
+    display: grid;
+    gap: var(--ngage-space-2);
+    margin-bottom: var(--ngage-space-4);
+  }
+
+  app-event-dashboard .requirements-drawer .table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  app-event-dashboard .event-detail-fields > * {
+    min-width: 0;
+  }
+  app-event-dashboard .event-detail-fields > label {
+    display: grid;
+    gap: var(--ngage-space-2);
+  }
+
   app-event-dashboard .event-detail-fields {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
@@ -113,5 +142,10 @@
   .requirements-remarks {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+  @container ngage-workspace (max-width: 720px) {
+    app-event-dashboard .approval-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 }

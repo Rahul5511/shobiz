@@ -218,10 +218,26 @@
     </header>
     <main>
       @if (s.notice) {
-        <ngage-alert tone="positive" (dismissed)="s.notice = ''">{{ s.notice }}</ngage-alert>
+        <ngage-alert
+          [ngageRevealFeedback]="s.notice + s.noticeAttempt"
+          tone="positive"
+          (dismissed)="s.notice = ''"
+          >{{ s.notice }}</ngage-alert
+        >
       }
       @if (s.error) {
-        <ngage-alert role="alert" [dismissible]="false" tone="negative">{{ s.error }}</ngage-alert>
+        <ngage-alert
+          [ngageRevealFeedback]="s.error + s.feedbackAttempt"
+          role="alert"
+          [dismissible]="false"
+          tone="negative"
+          >{{ s.error }}
+          @if (s.view === 'form' && s.invalidField) {
+            <button type="button" ngageButton variant="border" (click)="focusInvalidField()">
+              Go to field
+            </button>
+          }
+        </ngage-alert>
       }
       @if (s.view === 'dashboard') {
         <app-dashboard-page />

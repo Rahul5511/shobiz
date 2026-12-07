@@ -26,6 +26,29 @@ describe('Approved Platform Admin review workflows', () => {
     s = TestBed.inject(WorkspaceService);
   });
   afterEach(() => vi.restoreAllMocks());
+  it('starts a new client with only India selected and requires an explicit portal access choice', () => {
+    s.openTask('Clients');
+    for (const field of s.fields(s.wizard.flow)) {
+      const value = s.wizard.values[field.label];
+      expect(value).toEqual(field.label === 'Country' ? 'India' : Array.isArray(value) ? [] : '');
+    }
+    s.wizard.step = s.wizard.flow.steps.findIndex((step: any) =>
+      step.fields.some((field: any) => field.label === 'Give Portal Access'),
+    );
+    s.wizard.values['Primary Contact'] = 'New contact';
+    s.wizard.values.Designation = 'Manager';
+    s.wizard.values['Phone 1'] = '+91 9000000000';
+    s.wizard.values.Email = 'contact@example.com';
+    for (const value of ['', 'Maybe']) {
+      s.wizard.values['Give Portal Access'] = value;
+      expect(s.valid()).toBe(false);
+      expect(s.error).toBe('Choose Yes or No for Give Portal Access.');
+    }
+    for (const value of ['Yes', 'No']) {
+      s.wizard.values['Give Portal Access'] = value;
+      expect(s.valid()).toBe(true);
+    }
+  });
   it('restores branding and the legacy postal value as PIN Code without losing either on save', () => {
     const row = s.rows.Clients[0];
     s.openTask('Clients', row);
@@ -80,7 +103,178 @@ describe('Approved Platform Admin review workflows', () => {
     expect(s.view).toBe('reports');
     expect(s.m.entities.RoleBuilder.label).toBe('Role & Permission');
   });
+  it('starts Create Event with only Single City, Upcoming and India selected', () => {
+    s.openTask('Events');
+    for (const field of s.fields(s.wizard.flow)) {
+      const value = s.wizard.values[field.label];
+      if (field.label === 'City details') continue;
+      expect(value).toEqual(
+        field.label === 'Event Type' ? 'Single City' : Array.isArray(value) ? [] : '',
+      );
+    }
+    expect(s.wizard.values['City details']).toEqual([
+      {
+        country: 'India',
+        state: '',
+        city: '',
+        stage: '',
+        status: 'Upcoming',
+        start: '',
+        end: '',
+        pax: '',
+        venue: '',
+        dbRequired: '',
+        responseRequired: '',
+        checkInRequired: '',
+      },
+    ]);
+    s.next();
+    expect(s.wizard.step).toBe(0);
+    expect(s.error).toContain('Client is required');
+  });
+  it('saves creation remarks as the first requirement entry and does not add entries when editing remarks', () => {
+    s.openTask('Events');
+    s.wizard.values['Event Name'] = 'Initial requirements event';
+    s.wizard.values.Remarks = '  Initial client brief  ';
+    fill();
+    s.save();
+    expect(s.error).toBe('');
+    const event = s.rows.Events.find((row: any) => row.values[0] === 'Initial requirements event');
+    expect(event.details['Client Requirements Log']).toEqual([
+      {
+        remarks: 'Initial client brief',
+        author: 'Platform Admin',
+        at: event.created,
+        city: '',
+        files: [],
+      },
+    ]);
+    s.openTask('Events', event);
+    s.wizard.values.Remarks = 'Edited event remarks';
+    s.save();
+    expect(s.error).toBe('');
+    expect(event.details['Client Requirements Log']).toHaveLength(1);
+    expect(event.details['Client Requirements Log'][0].remarks).toBe('Initial client brief');
+    const restored = TestBed.runInInjectionContext(() => new WorkspaceService());
+    expect(
+      restored.rows.Events.find((row: any) => row.id === event.id).details[
+        'Client Requirements Log'
+      ],
+    ).toEqual(event.details['Client Requirements Log']);
+  });
+  it('does not create an empty requirement entry or leave initial remarks behind after a failed event save', () => {
+    s.openTask('Events');
+    s.wizard.values['Event Name'] = 'No remarks event';
+    fill();
+    s.save();
+    expect(s.error).toBe('');
+    expect(
+      s.rows.Events.find((row: any) => row.values[0] === 'No remarks event').details[
+        'Client Requirements Log'
+      ],
+    ).toEqual([]);
+    s.openTask('Events');
+    s.wizard.values['Event Name'] = 'Failed event';
+    s.wizard.values.Remarks = 'Must not persist';
+    fill();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    s.save();
+    expect(s.rows.Events.some((row: any) => row.values[0] === 'Failed event')).toBe(false);
+    expect(s.error).toContain('storage');
+  });
+  it('copies settings when switching to Multi City without changing the existing city', () => {
+    s.openTask('Events');
+    const first = s.wizard.values['City details'][0];
+    Object.assign(first, {
+      state: 'Maharashtra',
+      city: 'Mumbai',
+      stage: 'Confirmed',
+      status: 'On Hold',
+      dbRequired: 'Yes',
+      responseRequired: 'No',
+      checkInRequired: 'Yes',
+      start: '2026-12-10',
+      pax: 50,
+      venue: 'Venue A',
+    });
+    s.setField({ label: 'Event Type' }, 'Multi City');
+    expect(s.wizard.values['City details'][1]).toMatchObject({
+      country: 'India',
+      state: '',
+      city: '',
+      stage: 'Confirmed',
+      status: 'On Hold',
+      dbRequired: 'Yes',
+      responseRequired: 'No',
+      checkInRequired: 'Yes',
+      start: '',
+      end: '',
+      pax: '',
+      venue: '',
+    });
+    expect(first.city).toBe('Mumbai');
+    expect(first.start).toBe('2026-12-10');
+  });
+  it('suggests saved executives and rejects duplicate executive emails during event creation', () => {
+    s.rows.Events[0].details['Executive details'] = [
+      { name: 'Saved executive', email: 'executive@example.com' },
+    ];
+    expect(s.findExecutive('executive@example.com')).toEqual({
+      name: 'Saved executive',
+      email: 'executive@example.com',
+    });
+    expect(s.findExecutive('Saved executive')?.email).toBe('executive@example.com');
+    s.openTask('Events');
+    fill();
+    s.wizard.values['Executive details'] = [
+      { name: 'Saved executive', email: 'executive@example.com' },
+      { name: 'Same executive', email: ' EXECUTIVE@example.com ' },
+    ];
+    s.save();
+    expect(s.error).toBe('This executive has already been added to the event.');
+    s.wizard.values['Executive details'][1] = {
+      name: 'New executive',
+      email: 'new-executive@example.com',
+    };
+    s.save();
+    expect(s.error).toBe('');
+    expect(s.findExecutive('new-executive@example.com')?.name).toBe('New executive');
+  });
+  it('preserves entered event draft values and saved event values instead of reapplying create defaults', () => {
+    s.openTask('Events');
+    s.wizard.values['Event Name'] = 'Draft event';
+    s.wizard.values['Event Format'] = 'Virtual';
+    Object.assign(s.wizard.values['City details'][0], {
+      country: 'United Arab Emirates',
+      status: 'On Hold',
+      dbRequired: 'No',
+    });
+    const expected = structuredClone(s.wizard.values);
+    s.saveDraft();
+    s.cancel();
+    s.openTask('Events');
+    expect(s.wizard.values).toMatchObject(expected);
+    s.cancel();
+    const row = s.rows.Events[0];
+    s.openTask('Events', row);
+    expect(s.wizard.values.Client).toBe(row.details.Client);
+    expect(s.wizard.values['Event Format']).toBe(row.details['Event Format']);
+    expect(s.wizard.values['City details']).toEqual(row.details['City details']);
+  });
   function fill() {
+    for (const field of s.fields(s.wizard.flow)) {
+      if (!field.required || s.wizard.values[field.label]?.length) continue;
+      const options = s.options(field);
+      const value = options[0] || (field.kind === 'email' ? 'new@example.com' : 'Example');
+      s.setField(field, field.multi ? [value] : value);
+    }
+    if (s.wizard.key === 'Clients') {
+      for (const [index, person] of (s.wizard.values['CS Manager details'] || []).entries()) {
+        person.Email ||= 'legacy-manager-' + index + '@example.com';
+      }
+    }
     if (s.wizard.key === 'Events') {
       const cities = s.wizard.values['City details'];
       for (const [i, city] of cities.entries())
@@ -105,12 +299,6 @@ describe('Approved Platform Admin review workflows', () => {
           extra: [],
         },
       ];
-    }
-    for (const field of s.fields(s.wizard.flow)) {
-      if (!field.required || s.wizard.values[field.label]?.length) continue;
-      const options = s.options(field);
-      const value = options[0] || (field.kind === 'email' ? 'new@example.com' : 'Example');
-      s.setField(field, field.multi ? [value] : value);
     }
   }
   function create(email = 'new@example.com', roles = ['DB Head']) {
@@ -522,15 +710,15 @@ describe('Approved Platform Admin review workflows', () => {
   });
   it('validates added client contacts and keeps prepared manager notifications local', () => {
     s.openTask('Clients', s.rows.Clients[0]);
-    s.wizard.values['Secondary contacts'] = [{ Name: 'Contact', Email: 'bad' }];
+    s.wizard.values['Secondary contacts'] = [
+      { Name: 'Contact', Email: 'bad', 'Phone 1': '9000000000', 'Give Portal Access': 'No' },
+    ];
     s.wizard.step = s.wizard.flow.steps.findIndex(
       (step: { label: string }) => step.label === 'Client Representatives',
     );
     expect(s.valid()).toBe(false);
     s.wizard.values['Secondary contacts'][0].Email = 'contact@example.com';
-    s.wizard.values['Additional CS Managers'] = [
-      { Name: 'New manager', Email: 'manager@example.com' },
-    ];
+    s.wizard.values['CS Manager details'] = [{ Name: 'New manager', Email: 'manager@example.com' }];
     fill();
     s.save();
     expect(s.error).toBe('');
@@ -539,6 +727,133 @@ describe('Approved Platform Admin review workflows', () => {
       status: 'Prepared locally - not sent',
     });
     expect(auth.upsertDemoUser).not.toHaveBeenCalled();
+  });
+  it('requires primary contact name, designation, email and Phone 1', () => {
+    s.openTask('Clients', s.rows.Clients[0]);
+    s.wizard.step = s.wizard.flow.steps.findIndex(
+      (step: any) => step.label === 'Client Representatives',
+    );
+    for (const label of ['Primary Contact', 'Designation', 'Email', 'Phone 1']) {
+      const previous = s.wizard.values[label];
+      s.wizard.values[label] = '   ';
+      expect(s.valid()).toBe(false);
+      expect(s.error).toBe(label + ' is required.');
+      s.wizard.values[label] = previous;
+    }
+    s.wizard.values['Phone 2'] = '';
+    expect(s.valid()).toBe(true);
+  });
+  it('combines existing and new CS Managers, validates entries and restores them after saving', () => {
+    s.openTask('Clients', s.rows.Clients[0]);
+    s.wizard.values['CS Manager details'] = [];
+    s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Team Assignment');
+    const field = s.step.fields.find((field: any) => field.kind === 'managers');
+    expect(s.step.fields.map((field: any) => field.label)).toEqual([
+      'Account Manager',
+      'CS Manager details',
+    ]);
+    s.addContact(field);
+    s.selectCsManager(0, 'csmanager@demo.local');
+    expect(s.wizard.values[field.label][0]).toEqual({
+      Name: 'CS Manager',
+      Email: 'csmanager@demo.local',
+    });
+    s.addContact(field);
+    const added = s.wizard.values[field.label][1];
+    added.Name = 'New manager';
+    fill();
+    added.Email = 'invalid';
+    expect(s.valid()).toBe(false);
+    added.Email = 'CSMANAGER@demo.local';
+    expect(s.valid()).toBe(false);
+    expect(s.error).toContain('already been added');
+    added.Email = 'new-manager@example.com';
+    expect(s.valid()).toBe(true);
+    const id = s.wizard.row.id;
+    s.save();
+    expect(s.error).toBe('');
+    const saved = s.rows.Clients.find((row: any) => row.id === id);
+    expect(saved.details['CS Managers']).toEqual(['CS Manager']);
+    expect(saved.details['Additional CS Managers']).toEqual([
+      { Name: 'New manager', Email: 'new-manager@example.com' },
+    ]);
+    s.openTask('Clients', saved);
+    expect(s.wizard.values[field.label]).toHaveLength(2);
+    expect(s.csManagerOptions).toContainEqual({
+      Name: 'New manager',
+      Email: 'new-manager@example.com',
+    });
+    s.wizard.values[field.label] = [];
+    s.save();
+    expect(s.error).toBe('');
+    expect(saved.details['CS Managers']).toEqual([]);
+    expect(saved.details['Additional CS Managers']).toEqual([]);
+  });
+  it('loads both legacy manager sections into one list without mutating the saved client', () => {
+    const row = s.rows.Clients[0];
+    row.details['CS Managers'] = ['CS Manager'];
+    row.details['Additional CS Managers'] = [{ Name: 'Other manager', Email: 'other@example.com' }];
+    s.openTask('Clients', row);
+    expect(s.wizard.values['CS Manager details']).toEqual([
+      { Name: 'CS Manager', Email: 'csmanager@demo.local' },
+      { Name: 'Other manager', Email: 'other@example.com' },
+    ]);
+    expect(row.details['CS Manager details']).toBeUndefined();
+  });
+  it('validates additional contacts and saves many contacts with optional email and designation', () => {
+    const client = s.rows.Clients[0];
+    s.openTask('Clients', client);
+    s.wizard.step = s.wizard.flow.steps.findIndex(
+      (step: any) => step.label === 'Client Representatives',
+    );
+    const field = s.step.fields.find((field: any) => field.kind === 'contacts');
+    s.addContact(field);
+    const contact = s.wizard.values[field.label][0];
+    expect(s.valid()).toBe(false);
+    expect(s.error).toContain('Name is required');
+    contact.Name = 'Additional person';
+    expect(s.valid()).toBe(false);
+    expect(s.error).toContain('Phone 1 is required');
+    contact['Phone 1'] = '9000000000';
+    expect(s.valid()).toBe(false);
+    expect(s.error).toContain('choose Yes or No');
+    contact['Give Portal Access'] = 'No';
+    expect(s.valid()).toBe(true);
+    contact.Email = 'invalid';
+    expect(s.valid()).toBe(false);
+    expect(s.error).toContain('valid email');
+    contact.Email = '';
+    contact['Phone 2'] = '9000000001';
+    for (let i = 1; i < 25; i++) {
+      s.addContact(field);
+      Object.assign(s.wizard.values[field.label][i], {
+        Name: 'Person ' + i,
+        'Phone 1': '9000000000',
+        'Give Portal Access': i % 2 ? 'Yes' : 'No',
+      });
+    }
+    const expected = structuredClone(s.wizard.values[field.label]);
+    fill();
+    s.save();
+    expect(s.error).toBe('');
+    s.openTask(
+      'Clients',
+      s.rows.Clients.find((row: any) => row.id === client.id),
+    );
+    expect(s.wizard.values[field.label]).toEqual(expected);
+  });
+  it('restores legacy secondary phone numbers without choosing portal access for the user', () => {
+    const row = s.rows.Clients[0];
+    row.details['Secondary contacts'] = [
+      { Name: 'Legacy contact', Phone: '9000000000', Email: '' },
+    ];
+    s.openTask('Clients', row);
+    expect(s.wizard.values['Secondary contacts'][0]).toMatchObject({
+      'Phone 1': '9000000000',
+      'Phone 2': '',
+      'Give Portal Access': '',
+    });
+    expect(row.details['Secondary contacts'][0].Phone).toBe('9000000000');
   });
   it('does not retain a sharing preview when persistence fails', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
@@ -669,6 +984,55 @@ describe('Approved Platform Admin review workflows', () => {
     s.wizard.values['City details'][0].end = '2026-11-01';
     s.save();
     expect(s.error).toContain('Mumbai');
+  });
+  it('projects event contacts and only the matching city DRF Sheet IDs into expanded rows', () => {
+    const event = s.rows.Events[0];
+    event.details['Contact details'] = [{ name: 'Alex' }, { name: 'Sam' }];
+    event.details['City details'] = [
+      { country: 'India', state: 'Maharashtra', city: 'Mumbai' },
+      { country: 'India', state: 'Maharashtra', city: 'Pune' },
+      { country: 'India', state: 'Delhi', city: 'Delhi' },
+    ];
+    s.rows.DRF = [
+      {
+        values: ['row-1'],
+        details: {
+          Event: event.values[0],
+          Client: event.details.Client,
+          City: 'Mumbai',
+          Sheet: 'MUM-01',
+        },
+      },
+      { values: ['row-2'], details: { Event: event.values[0], City: 'Mumbai', Sheet: 'MUM-02' } },
+      { values: ['row-3'], details: { Event: event.values[0], City: 'Pune', Sheet: 'PUN-01' } },
+      {
+        values: ['wrong-event'],
+        details: { Event: 'Another event', City: 'Mumbai', Sheet: 'WRONG' },
+      },
+      {
+        values: ['wrong-client'],
+        details: {
+          Event: event.values[0],
+          Client: 'Another client',
+          City: 'Mumbai',
+          Sheet: 'WRONG',
+        },
+      },
+    ];
+    s.nav('Events');
+    const cities = s.listRows.find((row: any) => row.id === event.id).cityDetails;
+    expect(cities.map((city: any) => city.clientContact)).toEqual([
+      'Alex, Sam',
+      'Alex, Sam',
+      'Alex, Sam',
+    ]);
+    expect(cities.map((city: any) => city.sheetId)).toEqual(['MUM-01, MUM-02', 'PUN-01', '']);
+    expect(event.details['City details'][0].sheetId).toBeUndefined();
+    delete event.details['Contact details'];
+    event.details['Key Client Contacts'] = ['Legacy contact'];
+    expect(s.eventCityListDetails(event)[0].clientContact).toBe('Legacy contact');
+    event.details['Key Client Contacts'] = [];
+    expect(s.eventCityListDetails(event)[0].clientContact).toBe('');
   });
   it('keeps logo optional, removes client banner from the form and changes postal label by country', () => {
     s.openTask('Clients', s.rows.Clients[0]);

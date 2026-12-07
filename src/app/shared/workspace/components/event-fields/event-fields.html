@@ -30,7 +30,7 @@
             [ngModel]="city.country"
             (ngModelChange)="locationChanged(city, 'country', $event)"
           >
-            <option value="">Select country</option>
+            <option value="">Please select</option>
             @for (option of choices('Country', city); track option) {
               <option>{{ option }}</option>
             }
@@ -45,7 +45,7 @@
             [ngModel]="city.state"
             (ngModelChange)="locationChanged(city, 'state', $event)"
           >
-            <option value="">Select state</option>
+            <option value="">Please select</option>
             @for (option of choices('State', city); track option) {
               <option>{{ option }}</option>
             }
@@ -60,7 +60,7 @@
             [(ngModel)]="city.city"
             (ngModelChange)="city.venue = ''"
           >
-            <option value="">Select city</option>
+            <option value="">Please select</option>
             @for (option of choices('City', city); track option) {
               <option>{{ option }}</option>
             }
@@ -69,7 +69,7 @@
         <label
           ><span class="field-label">Stage <span class="required">*</span></span
           ><select ngageInput required [(ngModel)]="city.stage">
-            <option value="">Select stage</option>
+            <option value="">Please select</option>
             @for (stage of stages; track stage) {
               <option>{{ stage }}</option>
             }
@@ -78,7 +78,7 @@
         <label
           ><span class="field-label">Status <span class="required">*</span></span
           ><select ngageInput required [(ngModel)]="city.status">
-            <option value="">Select status</option>
+            <option value="">Please select</option>
             @for (status of statuses; track status) {
               <option>{{ status }}</option>
             }
@@ -138,6 +138,16 @@
     <button type="button" ngageButton variant="border" (click)="addCity()">Add Another City</button>
   }
 } @else {
+  @if (executives) {
+    <p>
+      Search by name or email to select an existing executive, or enter a new name and valid email.
+    </p>
+    <datalist id="event-executive-options">
+      @for (executive of s.executiveOptions; track executive.email) {
+        <option [value]="executive.email">{{ executive.name }} — {{ executive.email }}</option>
+      }
+    </datalist>
+  }
   @for (person of people; track person; let i = $index) {
     <fieldset class="event-card">
       <legend>{{ executives ? 'Event Executive' : 'Key Client Contact' }} {{ i + 1 }}</legend>
@@ -155,7 +165,13 @@
       <div class="event-fields-grid">
         <label
           ><span class="field-label">Name <span class="required">*</span></span
-          ><input ngageInput [(ngModel)]="person.name" required
+          ><input
+            ngageInput
+            [ngModel]="person.name"
+            [attr.list]="executives ? 'event-executive-options' : null"
+            [placeholder]="executives ? 'Search or enter a name' : ''"
+            (ngModelChange)="executives ? executiveChanged(i, $event) : (person.name = $event)"
+            required
         /></label>
         @if (!executives) {
           <label
@@ -179,7 +195,7 @@
           <label
             ><span class="field-label">Portal access <span class="required">*</span></span
             ><select ngageInput [(ngModel)]="person.portalAccess" required>
-              <option value="">Select access</option>
+              <option value="">Please select</option>
               <option>Yes</option>
               <option>No</option>
             </select></label

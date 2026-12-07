@@ -58,7 +58,8 @@
   justify-content: center;
   gap: var(--ngage-space-2);
   min-width: 0;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 :host([data-variant='icon-solid']) .label,
 :host([data-variant='icon-border']) .label {

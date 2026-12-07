@@ -207,6 +207,14 @@ export class DataTableComponent {
     :host .event-city-row table {
       width: 100%;
     }
+    :host .event-search-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @container ngage-workspace (max-width: 560px) {
+      :host .event-search-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
   `,
   standalone: true,
   imports: [NgageButton, NgageInput, NgageTag, NgageNav, FormsModule, IconComponent],
@@ -250,7 +258,8 @@ export class DataTableComponent {
           }
         </div>
       </div>
-      <div class="search-grid">
+      <ng-content select="[recordFilters]" />
+      <div class="search-grid" [class.event-search-grid]="event">
         <label
           >Search all fields<input
             [(ngModel)]="query"
@@ -262,17 +271,22 @@ export class DataTableComponent {
             [(ngModel)]="secondary"
             (ngModelChange)="resetPage()"
             placeholder="Combine another keyword"
-            ngageInput /></label
-        ><label
-          >Status<select [(ngModel)]="status" (ngModelChange)="resetPage()" ngageInput>
-            <option>All</option>
-            @for (s of statuses; track s) {
-              <option>{{ s }}</option>
-            }
-          </select></label
-        ><button class="clear" (click)="clear()" ngageButton variant="border">Clear filters</button>
+            ngageInput
+        /></label>
+        @if (!event) {
+          <label
+            >Status<select [(ngModel)]="status" (ngModelChange)="resetPage()" ngageInput>
+              <option>All</option>
+              @for (s of statuses; track s) {
+                <option>{{ s }}</option>
+              }
+            </select></label
+          ><button class="clear" (click)="clear()" ngageButton variant="border">
+            Clear filters
+          </button>
+        }
       </div>
-      @if (tasks.length > 1) {
+      @if (event ? tasks.length > 0 : tasks.length > 1) {
         <div class="task-row">
           <label
             >Other actions<select
@@ -349,19 +363,21 @@ export class DataTableComponent {
                       </button>
                     } @else if (event && i === 0) {
                       <button (click)="view.emit(r)" ngageButton variant="border">{{ v }}</button>
-                    } @else if (
-                      event &&
-                      i === 2 &&
-                      (r.cities?.length > 1 || r.details?.['Event Type'] === 'Multi City')
-                    ) {
+                    } @else if (event && i === 2 && r.cities?.length > 1) {
+                      <span>{{ r.cities[0] }}</span>
                       <button
                         type="button"
                         ngageButton
                         variant="border"
                         [attr.aria-expanded]="expanded.has(r.id)"
+                        [attr.aria-label]="
+                          expanded.has(r.id)
+                            ? 'Hide city details'
+                            : 'Show all ' + r.cities.length + ' cities'
+                        "
                         (click)="toggleCities(r.id)"
                       >
-                        {{ expanded.has(r.id) ? '−' : '+' }} {{ r.cities?.length || 0 }} cities
+                        +{{ r.cities.length - 1 }} {{ r.cities.length === 2 ? 'city' : 'cities' }}
                       </button>
                     } @else {
                       <span>{{ v }}</span>
@@ -408,8 +424,8 @@ export class DataTableComponent {
                   @if (requirements) {
                     <button
                       class="icon-btn"
-                      title="Add client requirement entry"
-                      aria-label="Add client requirement entry"
+                      title="Client Requirements Log"
+                      aria-label="Open Client Requirements Log"
                       (click)="requirement.emit(r)"
                       ngageButton
                       variant="border"
@@ -500,49 +516,62 @@ export class DataTableComponent {
                     Each city has its own schedule and services. DRF links show records assigned to
                     that city.
                   </p>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Country / State / City</th>
-                        <th>DRF</th>
-                        <th>Stage</th>
-                        <th>Status</th>
-                        <th>Start</th>
-                        <th>End</th>
-                        <th>Pax</th>
-                        <th>Venue</th>
-                        <th>DB Required</th>
-                        <th>Response Required</th>
-                        <th>Onsite Check-in Required</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (city of r.cityDetails || []; track city.city) {
+                  <div
+                    class="city-details-scroll"
+                    role="region"
+                    [attr.aria-label]="
+                      r.values[0] + ' city details, scroll horizontally for more columns'
+                    "
+                    tabindex="0"
+                  >
+                    <table class="event-city-details-table">
+                      <thead>
                         <tr>
-                          <td>{{ city.country }} / {{ city.state }} / {{ city.city }}</td>
-                          <td>
-                            <button
-                              [disabled]="city.dbRequired !== 'Yes'"
-                              (click)="link.emit({ row: r, column: 'DRF', city: city.city })"
-                              ngageButton
-                              variant="border"
-                            >
-                              View DRF - {{ city.city }}
-                            </button>
-                          </td>
-                          <td>{{ city.stage || 'Not provided' }}</td>
-                          <td>{{ city.status || 'Not provided' }}</td>
-                          <td>{{ city.start || 'Not provided' }}</td>
-                          <td>{{ city.end || 'Not provided' }}</td>
-                          <td>{{ city.pax === '' ? 'Not provided' : city.pax }}</td>
-                          <td>{{ city.venue || 'Not provided' }}</td>
-                          <td>{{ city.dbRequired || 'Not provided' }}</td>
-                          <td>{{ city.responseRequired || 'Not provided' }}</td>
-                          <td>{{ city.checkInRequired || 'Not provided' }}</td>
+                          <th>Country / State / City</th>
+                          <th>Client Contact</th>
+                          <th>Sheet ID</th>
+                          <th>DRF</th>
+                          <th>Stage</th>
+                          <th>Status</th>
+                          <th>Start</th>
+                          <th>End</th>
+                          <th>Pax</th>
+                          <th>Venue</th>
+                          <th>DB Required</th>
+                          <th>Response Required</th>
+                          <th>Onsite Check-in Required</th>
                         </tr>
-                      }
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        @for (city of r.cityDetails || []; track city.city) {
+                          <tr>
+                            <td>{{ city.country }} / {{ city.state }} / {{ city.city }}</td>
+                            <td>{{ city.clientContact || 'Not provided' }}</td>
+                            <td>{{ city.sheetId || 'Not provided' }}</td>
+                            <td>
+                              <button
+                                [disabled]="city.dbRequired !== 'Yes'"
+                                (click)="link.emit({ row: r, column: 'DRF', city: city.city })"
+                                ngageButton
+                                variant="border"
+                              >
+                                View DRF - {{ city.city }}
+                              </button>
+                            </td>
+                            <td>{{ city.stage || 'Not provided' }}</td>
+                            <td>{{ city.status || 'Not provided' }}</td>
+                            <td>{{ city.start || 'Not provided' }}</td>
+                            <td>{{ city.end || 'Not provided' }}</td>
+                            <td>{{ city.pax === '' ? 'Not provided' : city.pax }}</td>
+                            <td>{{ city.venue || 'Not provided' }}</td>
+                            <td>{{ city.dbRequired || 'Not provided' }}</td>
+                            <td>{{ city.responseRequired || 'Not provided' }}</td>
+                            <td>{{ city.checkInRequired || 'Not provided' }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
                 </td>
               </tr>
             }
@@ -552,7 +581,9 @@ export class DataTableComponent {
               <td [attr.colspan]="columns.length + 1" class="empty">
                 <h3>No matching records</h3>
                 <p>Adjust the search fields or clear the filters.</p>
-                <button (click)="clear()" ngageButton variant="border">Clear filters</button>
+                @if (!event) {
+                  <button (click)="clear()" ngageButton variant="border">Clear filters</button>
+                }
               </td>
             </tr>
           }

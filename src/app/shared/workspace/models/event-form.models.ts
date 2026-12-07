@@ -13,6 +13,19 @@ export interface EventCity {
   checkInRequired: string;
 }
 
+export interface EventRequirementEntry {
+  author: string;
+  at: string;
+  city: string;
+  remarks: string;
+  files: { name: string; data: string }[];
+}
+
+export interface EventCityListRow extends EventCity {
+  clientContact: string;
+  sheetId: string;
+}
+
 export interface EventPerson {
   name: string;
   designation: string;

@@ -2,6 +2,33 @@
   display: contents;
 }
 
+.field > label {
+  margin-bottom: var(--ngage-space-2);
+}
+
+.review-contact-fields:not(.cs-manager-row) > label > input,
+.review-contact-fields:not(.cs-manager-row) > label > select {
+  margin-top: var(--ngage-space-2);
+}
+
+.audience-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 8px 16px;
+}
+
+.audience-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.audience-option input {
+  flex-shrink: 0;
+}
+
 .review-contact-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
@@ -9,6 +36,55 @@
   padding: 16px 0;
   border-bottom: 1px solid var(--line);
   margin-bottom: 12px;
+}
+
+.review-contact-fields h4 {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.cs-managers-field {
+  container: cs-managers / inline-size;
+  min-width: 0;
+}
+
+.cs-manager-row {
+  --cs-manager-control-height: max(
+    44px,
+    calc(var(--ngage-text-m-line-height) + 2 * var(--ngage-space-3) + 2px)
+  );
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) max-content;
+  align-items: end;
+  gap: 16px;
+}
+
+.cs-manager-row > label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ngage-space-2);
+  min-width: 0;
+}
+
+.cs-manager-row input.ngage-control,
+.cs-manager-row button.remove-manager {
+  height: var(--cs-manager-control-height);
+  min-height: var(--cs-manager-control-height);
+  margin: 0;
+}
+
+.cs-manager-row button.remove-manager {
+  align-self: end;
+  white-space: nowrap;
+}
+
+@container cs-managers (max-width: 760px) {
+  .cs-manager-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cs-manager-row button.remove-manager {
+    justify-self: start;
+  }
 }
 
 .city-detail-fields {
@@ -311,4 +387,8 @@
   .inline-pii label {
     min-height: 40px;
   }
+}
+.field-error {
+  color: var(--ngage-content-negative);
+  margin: var(--ngage-space-2) 0 0;
 }

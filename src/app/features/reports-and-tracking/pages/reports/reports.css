@@ -4,15 +4,40 @@
 .report-view-switch,
 .report-export {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   align-items: end;
   margin-top: 14px;
 }
 .record-report-filters {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
   gap: 14px;
   align-items: end;
+}
+.record-report-filters > *,
+.report-export > label {
+  min-width: 0;
+}
+.report-export > label {
+  flex: 0 1 12rem;
+}
+.report-export > button,
+.report-view-switch > button {
+  flex-shrink: 0;
+}
+@container ngage-workspace (max-width: 480px) {
+  .report-export {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .report-export > label {
+    flex: none;
+  }
+  .report-export > button {
+    --ngage-button-padding: 10px 12px;
+    font-size: 12px;
+  }
 }
 .column-options {
   display: flex;

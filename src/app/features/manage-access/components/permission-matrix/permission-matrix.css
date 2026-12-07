@@ -1,11 +1,13 @@
 :host {
+  container: permission-matrix / inline-size;
   display: block;
   min-width: 0;
   max-width: 100%;
 }
 .matrix-scroll {
   overflow: auto;
-  height: clamp(420px, 62dvh, 760px);
+  height: min(62dvh, 760px);
+  min-height: min(420px, 50dvh);
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
   border: 1px solid var(--ngage-border-tertiary);
@@ -165,6 +167,13 @@ thead .feature-column {
   }
   .matrix-scroll {
     height: 60dvh;
-    min-height: 320px;
+    min-height: min(320px, 50dvh);
+  }
+}
+@container permission-matrix (max-width: 480px) {
+  .feature-column {
+    min-width: 160px;
+    width: 160px;
+    max-width: 160px;
   }
 }

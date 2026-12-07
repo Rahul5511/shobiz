@@ -1,6 +1,13 @@
 import { EventFieldsComponent } from '../event-fields/event-fields';
 import { PermissionOptions } from '../../../components/permission-options/permission-options';
-import { NgageButton, NgageNav, NgageChoice } from '../../../design-system/index';
+import {
+  NgageButton,
+  NgageNav,
+  NgageChoice,
+  NgageInput,
+  NgageRevealFeedback,
+  NgageFieldError,
+} from '../../../design-system/index';
 import { WORKSPACE_UI_ACTIONS } from '../../models/workspace-ui-actions';
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -20,8 +27,11 @@ import { RoleScopesComponent } from '../role-scopes/role-scopes';
   imports: [
     EventFieldsComponent,
     NgageButton,
+    NgageRevealFeedback,
+    NgageFieldError,
     NgageNav,
     NgageChoice,
+    NgageInput,
     CommonModule,
     FormsModule,
     IconComponent,
@@ -39,6 +49,13 @@ export class RecordFormComponent {
   Object = Object;
   isArray = Array.isArray;
   readonly actions = inject(WORKSPACE_UI_ACTIONS);
+  toggleTargetAudience(option: string, checked: boolean) {
+    const selected: string[] = this.s.wizard.values['Target Audience'] || [];
+    this.s.setField(
+      { label: 'Target Audience', multi: true },
+      checked ? [...new Set([...selected, option])] : selected.filter((value) => value !== option),
+    );
+  }
   async upload(field: unknown, event: Event) {
     await this.actions.upload(field, event);
   }

@@ -2,6 +2,7 @@ import {
   NgageButton,
   NgageInput,
   NgageAlert,
+  NgageRevealFeedback,
   NgageAvatar,
   // NgageThemeToggle,
 } from '../../shared/design-system/index';
@@ -32,6 +33,7 @@ import {
   HostListener,
   forwardRef,
   effect,
+  ElementRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -49,6 +51,7 @@ import { IconComponent } from '../../shared/components/platform-admin/ui.compone
     NgageButton,
     NgageInput,
     NgageAlert,
+    NgageRevealFeedback,
     CommonModule,
     FormsModule,
     IconComponent,
@@ -77,6 +80,15 @@ import { IconComponent } from '../../shared/components/platform-admin/ui.compone
   ],
 })
 export class WorkspaceComponent {
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  focusInvalidField() {
+    const field = this.host.nativeElement.querySelector('[data-invalid-field]');
+    const control = field?.querySelector<HTMLElement>(
+      'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])',
+    );
+    control?.focus({ preventScroll: true });
+    control?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+  }
   headerPanel = '';
   guideOpen = false;
   compact = localStorage.getItem('ngage-sidebar') === 'compact';

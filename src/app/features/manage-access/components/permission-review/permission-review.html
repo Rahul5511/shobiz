@@ -6,7 +6,9 @@
   (closeRequested)="continued.emit()"
 >
   @if (error()) {
-    <ngage-alert tone="negative" [dismissible]="false">{{ error() }}</ngage-alert>
+    <ngage-alert [ngageRevealFeedback]="error()" tone="negative" [dismissible]="false">{{
+      error()
+    }}</ngage-alert>
   }
   <div class="review-scroll">
     <table>

@@ -1,5 +1,6 @@
 import {
   NgageAlert,
+  NgageRevealFeedback,
   NgageInput,
   NgageChoice,
   NgageButton,
@@ -12,7 +13,7 @@ import { WorkspaceService } from '../../../../shared/workspace/data-access/works
   standalone: true,
   host: { class: 'platform-admin' },
   providers: [WorkspaceService],
-  imports: [NgageAlert, NgageInput, NgageChoice, NgageButton, FormsModule],
+  imports: [NgageAlert, NgageRevealFeedback, NgageInput, NgageChoice, NgageButton, FormsModule],
   templateUrl: './public-registration.html',
   styleUrl: './public-registration.css',
 })

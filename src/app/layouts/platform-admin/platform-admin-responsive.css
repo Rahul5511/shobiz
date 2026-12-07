@@ -117,9 +117,40 @@
     max-width: 100%;
     flex-wrap: wrap;
   }
+  .record-title,
+  .record-footer,
+  .pagination,
+  .profile-tabs {
+    flex-wrap: wrap;
+  }
+  .record-title > *,
+  .record-footer > *,
+  .pagination > * {
+    min-width: 0;
+  }
+  .record-top-actions > button,
+  .form-actions > button,
+  .profile-form-actions > button,
+  .pagination > button {
+    flex-shrink: 0;
+  }
+  .task-row label {
+    flex-wrap: wrap;
+  }
+  .task-row select {
+    flex: 1 1 16rem;
+    min-width: min(100%, 16rem);
+    max-width: 100%;
+  }
   .table-scroll {
+    min-width: 0;
     max-width: 100%;
     overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  .table-scroll :is(th, td) {
+    word-break: normal;
+    overflow-wrap: normal;
   }
   .form-grid,
   .review-grid,
@@ -132,6 +163,51 @@
   @container ngage-workspace (max-width: 640px) {
     .header-actions .profile-trigger .user-name {
       display: none;
+    }
+  }
+  @container ngage-workspace (max-width: 900px) {
+    .search-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container ngage-workspace (max-width: 760px) {
+    .form-grid,
+    .review-grid,
+    .profile-fields {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .record-title {
+      align-items: flex-start;
+    }
+    .form-actions > span:empty {
+      display: none;
+    }
+  }
+  @container ngage-workspace (max-width: 560px) {
+    .search-grid,
+    .filters,
+    .metrics {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .task-row label {
+      align-items: stretch;
+      flex-direction: column;
+    }
+    .task-row select {
+      flex: none;
+      width: 100%;
+      min-width: 0;
+    }
+    .record-header,
+    .form-content,
+    .form-context {
+      padding-inline: 16px;
+    }
+  }
+  @container ngage-workspace (max-width: 420px) {
+    .form-actions > button {
+      --ngage-button-padding: 10px 12px;
+      font-size: 12px;
     }
   }
   @media (max-width: 1100px) {

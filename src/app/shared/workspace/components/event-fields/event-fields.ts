@@ -2,7 +2,7 @@ import { Component, Input, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgageButton, NgageInput, NgageChoice } from '../../../design-system';
 import { WorkspaceService } from '../../data-access/workspace.service';
-import { blankCity, blankPerson } from '../../data-access/event-form';
+import { nextEventCity, blankPerson } from '../../data-access/event-form';
 import { EventCity, EventPerson } from '../../models/event-form.models';
 
 @Component({
@@ -103,13 +103,18 @@ export class EventFieldsComponent {
     return this.locations.find((row) => row.city === city.city)?.venues || [];
   }
   addCity() {
-    this.cities.push(blankCity());
+    this.cities.push(nextEventCity(this.cities.at(-1)));
   }
   removeCity(index: number) {
     if (this.multi && this.cities.length > 2) this.cities.splice(index, 1);
   }
   addPerson() {
     this.people.push(blankPerson());
+  }
+  executiveChanged(index: number, value: string) {
+    this.people[index].name = value;
+    const existing = this.s.findExecutive(value);
+    if (existing) Object.assign(this.people[index], existing);
   }
   selectContact(index: number, name: string) {
     const row = this.s.rows.Contacts.find(

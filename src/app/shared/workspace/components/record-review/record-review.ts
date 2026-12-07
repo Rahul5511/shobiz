@@ -20,4 +20,19 @@ export class RecordReviewComponent {
   keys = Object.keys;
   Object = Object;
   isArray = Array.isArray;
+  get executiveRows(): string[][] {
+    const values = this.s.reviewValues;
+    const entries: unknown = values['Executive details'] ?? values['Event Executives'] ?? [];
+    if (!Array.isArray(entries)) return [];
+    return entries
+      .filter((person) => person != null)
+      .map((person: unknown) => {
+        if (typeof person === 'string') return [person || 'Not provided', 'Not provided'];
+        const record = person as Record<string, unknown>;
+        return [
+          String(record['name'] ?? record['Name'] ?? '') || 'Not provided',
+          String(record['email'] ?? record['Email'] ?? '') || 'Not provided',
+        ];
+      });
+  }
 }

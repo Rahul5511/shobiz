@@ -58,8 +58,13 @@
               }
               <div
                 class="field"
+                [attr.data-invalid-field]="s.error && s.invalidField === f.label ? f.label : null"
+                [ngageFieldError]="s.error && s.invalidField === f.label ? s.error : ''"
+                #feedback="ngageFieldError"
+                [class.cs-managers-field]="f.kind === 'managers'"
                 [class.event-upload-field]="w.key === 'Events' && f.kind === 'image'"
                 [class.full-width]="
+                  (w.key === 'Events' && f.label === 'Target Audience') ||
                   [
                     'permissions',
                     'modulescopes',
@@ -70,10 +75,11 @@
                     'eventcities',
                     'eventpeople',
                     'eventexecutives',
+                    'managers',
                   ].includes(f.kind)
                 "
               >
-                <label [for]="f.label"
+                <label [attr.for]="f.label === 'Target Audience' ? null : f.label"
                   >{{ s.fieldLabel(f) }}
                   @if (f.required) {
                     <span class="required">*</span>
@@ -291,32 +297,80 @@
                   @case ('contacts') {
                     @for (contact of w.values[f.label]; track contact; let i = $index) {
                       <div class="review-contact-fields">
-                        <label>Name<input [(ngModel)]="contact.Name" required /></label>
+                        <h4>Additional contact {{ i + 1 }}</h4>
                         <label
-                          >Email<input type="email" [(ngModel)]="contact.Email" required
+                          ><span>Name <span class="required">*</span></span
+                          ><input [(ngModel)]="contact.Name" required
                         /></label>
+                        <label>Email<input type="email" [(ngModel)]="contact.Email" /></label>
                         <label>Designation<input [(ngModel)]="contact.Designation" /></label>
-                        <label>Phone<input [(ngModel)]="contact.Phone" /></label>
-                        <button type="button" (click)="w.values[f.label].splice(i, 1)">
+                        <label
+                          ><span>Phone 1 <span class="required">*</span></span
+                          ><input type="tel" [(ngModel)]="contact['Phone 1']" required
+                        /></label>
+                        <label>Phone 2<input type="tel" [(ngModel)]="contact['Phone 2']" /></label>
+                        <label
+                          ><span>Give Portal Access <span class="required">*</span></span>
+                          <select ngageInput [(ngModel)]="contact['Give Portal Access']" required>
+                            <option value="">Please select</option>
+                            <option>Yes</option>
+                            <option>No</option>
+                          </select>
+                        </label>
+                        <button
+                          type="button"
+                          [attr.aria-label]="'Remove additional contact ' + (i + 1)"
+                          (click)="w.values[f.label].splice(i, 1)"
+                        >
                           Remove contact
                         </button>
                       </div>
                     }
-                    <button type="button" (click)="s.addContact(f)">Add secondary contact</button>
+                    <button type="button" (click)="s.addContact(f)">Add More Contact Info</button>
                   }
                   @case ('managers') {
+                    <p class="muted">
+                      Search by name or email to select an existing CS Manager, or enter a new
+                      manager's name and valid email.
+                    </p>
+                    <datalist id="cs-manager-options">
+                      @for (person of s.csManagerOptions; track person.Email) {
+                        <option [value]="person.Email">
+                          {{ person.Name }} — {{ person.Email }}
+                        </option>
+                      }
+                    </datalist>
                     @for (manager of w.values[f.label]; track manager; let i = $index) {
-                      <div class="review-contact-fields">
-                        <label>Name<input [(ngModel)]="manager.Name" required /></label
-                        ><label
-                          >Email<input type="email" [(ngModel)]="manager.Email" required /></label
-                        ><button type="button" (click)="w.values[f.label].splice(i, 1)">
+                      <div class="review-contact-fields cs-manager-row">
+                        <label
+                          ><span>Name <span class="required">*</span></span>
+                          <input
+                            ngageInput
+                            list="cs-manager-options"
+                            placeholder="Search or enter a name"
+                            [ngModel]="manager.Name"
+                            (ngModelChange)="manager.Name = $event; s.selectCsManager(i, $event)"
+                            required
+                          />
+                        </label>
+                        <label
+                          ><span>Email <span class="required">*</span></span>
+                          <input ngageInput type="email" [(ngModel)]="manager.Email" required />
+                        </label>
+                        <button
+                          type="button"
+                          ngageButton
+                          variant="border"
+                          class="remove-manager"
+                          [attr.aria-label]="'Remove CS Manager ' + (i + 1)"
+                          (click)="w.values[f.label].splice(i, 1)"
+                        >
                           Remove manager
                         </button>
                       </div>
                     }
-                    <button type="button" (click)="s.addContact(f)">
-                      Add CS Manager by name and email
+                    <button type="button" ngageButton variant="border" (click)="s.addContact(f)">
+                      Add CS Manager
                     </button>
                     <p class="muted">Notifications are prepared locally and are not sent.</p>
                   }
@@ -451,13 +505,34 @@
                     </div>
                   }
                   @default {
-                    @if (f.label === 'Account Manager') {
+                    @if (w.key === 'Events' && f.label === 'Target Audience') {
+                      <div
+                        class="card padded audience-options"
+                        role="group"
+                        aria-label="Target Audience"
+                      >
+                        @for (option of s.options(f); track option) {
+                          <label class="audience-option">
+                            <input
+                              type="checkbox"
+                              ngageChoice="checkbox"
+                              [checked]="w.values[f.label]?.includes(option)"
+                              [disabled]="s.locked(f)"
+                              (change)="toggleTargetAudience(option, $any($event.target).checked)"
+                            />
+                            <span>{{ option }}</span>
+                          </label>
+                        }
+                      </div>
+                    } @else if (f.label === 'Account Manager') {
                       <input
                         [id]="f.label"
                         list="account-manager-options"
                         [ngModel]="w.values[f.label]"
                         (ngModelChange)="s.setField(f, $event)"
-                        placeholder="Search account managers"
+                        [placeholder]="
+                          w.key === 'Clients' ? 'Please select' : 'Search account managers'
+                        "
                       />
                       <datalist id="account-manager-options">
                         @for (option of s.options(f); track option) {
@@ -467,12 +542,16 @@
                     } @else if (f.options?.length) {
                       @if (f.multi) {
                         <select
+                          ngageInput
                           multiple
                           [id]="f.label"
                           [disabled]="s.locked(f)"
                           [ngModel]="w.values[f.label]"
                           (ngModelChange)="s.setField(f, $event)"
                         >
+                          @if (w.key === 'Clients' || w.key === 'Events') {
+                            <option disabled value="">Please select</option>
+                          }
                           @for (opt of s.options(f); track opt) {
                             <option [ngValue]="opt">
                               {{ s.optionLabel(f, opt) }}
@@ -481,12 +560,19 @@
                         </select>
                       } @else {
                         <select
+                          ngageInput
                           [id]="f.label"
                           [disabled]="s.locked(f)"
                           [ngModel]="w.values[f.label]"
                           (ngModelChange)="s.setField(f, $event)"
                         >
-                          <option value="">Select…</option>
+                          <option value="">
+                            {{
+                              w.key === 'Clients' || w.key === 'Events'
+                                ? 'Please select'
+                                : 'Select…'
+                            }}
+                          </option>
                           @for (opt of s.options(f); track opt) {
                             <option [ngValue]="opt">
                               {{ s.optionLabel(f, opt) }}
@@ -529,6 +615,9 @@
                   <small>Role type is locked because users hold this role.</small>
                 }
                 <small class="field-source">{{ f.source }}</small>
+                @if (s.error && s.invalidField === f.label) {
+                  <p [id]="feedback.errorId" class="field-error">{{ s.error }}</p>
+                }
               </div>
             }
           }
@@ -580,7 +669,7 @@
       </section>
     }
     @if (w.canAddWarningPending && s.canAddWarning.length) {
-      <section class="padded" role="alert">
+      <section class="padded" role="alert" [ngageRevealFeedback]="s.feedbackAttempt">
         <h3>Review roles with wider access</h3>
         <p>{{ s.roleLabels(s.canAddWarning) }} can grant more access than this role holds.</p>
         <button
