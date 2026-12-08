@@ -113,6 +113,26 @@ describe('Role access form', () => {
     expect(s.wizard.values['Secondary contacts']).toEqual([]);
     expect(root.querySelector('.review-contact-fields')).toBeNull();
   });
+  it('explains roles without access and replaces the message when permissions become available', async () => {
+    s.openTask('Admin');
+    s.wizard.step = s.wizard.flow.steps.findIndex(
+      (step: any) => step.label === 'Roles & Assignment',
+    );
+    s.setField({ label: 'Roles' }, ['DB Head']);
+    const access = vi.spyOn(s, 'userAccessPreview', 'get').mockReturnValue([]);
+    const fixture = TestBed.createComponent(RecordFormComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('The selected roles have no access yet.');
+    expect(root.textContent).toContain('This preview will update automatically');
+    expect(root.querySelectorAll('app-data-table')).toHaveLength(0);
+    access.mockRestore();
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    expect(root.textContent).not.toContain('The selected roles have no access yet.');
+    expect(root.querySelectorAll('app-data-table')).toHaveLength(2);
+    fixture.destroy();
+  });
   it('keeps access preview empty until roles are selected and resets after removing them', async () => {
     s.openTask('Admin');
     const fixture = TestBed.createComponent(RecordFormComponent);

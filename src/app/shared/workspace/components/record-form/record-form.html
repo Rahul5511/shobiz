@@ -631,7 +631,12 @@
     @if (w.key === 'Admin') {
       <section class="padded">
         <h3>Access preview</h3>
-        @if (w.values.Roles?.length) {
+        @if (w.values.Roles?.length && !s.userAccessPreview.length) {
+          <p class="muted" role="status">
+            The selected roles have no access yet. This preview will update automatically when
+            permissions are granted to those roles.
+          </p>
+        } @else if (w.values.Roles?.length) {
           <p>
             Access combines all selected roles: highest feature permission, widest scope and With
             PII when any role grants it.
