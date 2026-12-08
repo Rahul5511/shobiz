@@ -103,7 +103,7 @@ describe('Approved Platform Admin review workflows', () => {
     expect(s.view).toBe('reports');
     expect(s.m.entities.RoleBuilder.label).toBe('Role & Permission');
   });
-  it('starts Create Event with only Single City, Upcoming and India selected', () => {
+  it('starts Create Event with only Single City and India selected', () => {
     s.openTask('Events');
     for (const field of s.fields(s.wizard.flow)) {
       const value = s.wizard.values[field.label];
@@ -118,7 +118,7 @@ describe('Approved Platform Admin review workflows', () => {
         state: '',
         city: '',
         stage: '',
-        status: 'Upcoming',
+        status: '',
         start: '',
         end: '',
         pax: '',

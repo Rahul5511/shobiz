@@ -19,7 +19,7 @@ export const nextEventCity = (previous?: EventCity): EventCity => ({
   ...blankCity(),
   country: 'India',
   stage: previous?.stage ?? '',
-  status: previous?.status ?? 'Upcoming',
+  status: previous?.status ?? '',
   dbRequired: previous?.dbRequired ?? '',
   responseRequired: previous?.responseRequired ?? '',
   checkInRequired: previous?.checkInRequired ?? '',

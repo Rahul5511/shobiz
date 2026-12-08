@@ -7,6 +7,9 @@ import {
 } from './event-form';
 
 describe('Event city rules', () => {
+  it('starts a new city with no status selected', () => {
+    expect(nextEventCity().status).toBe('');
+  });
   const city = (name = 'Mumbai', state = 'Maharashtra') => ({
     ...blankCity(),
     country: 'India',
