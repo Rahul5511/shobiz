@@ -1,6 +1,13 @@
 <main class="auth-screen">
   <section class="auth-card">
-    <div class="auth-logo">sh<span>o</span>biz</div>
+    <div class="auth-logo">
+      <img
+        src="images/shobiz-logo-dark.png"
+        alt="Shobiz — Part of the Havas Creative Network"
+        width="233"
+        height="78"
+      />
+    </div>
     <h1>{{ title }}</h1>
     <p class="muted">Preview the account recovery journey. No email is sent.</p>
     <form [formGroup]="form" (ngSubmit)="submit()">

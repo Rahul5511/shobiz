@@ -7,7 +7,13 @@
 >
   <aside [attr.inert]="guideOpen ? '' : null" class="sidebar" [class.mobile-open]="s.mobileMenu">
     <div class="logo">
-      <div class="logo-wordmark">sh<span>o</span>biz</div>
+      <img
+        class="logo-wordmark"
+        src="images/shobiz-logo-light.png"
+        alt="Shobiz — Part of the Havas Creative Network"
+        width="233"
+        height="78"
+      />
       <small>Audience engagement workspace</small>
     </div>
     <button
@@ -233,7 +239,13 @@
           tone="negative"
           >{{ s.error }}
           @if (s.view === 'form' && s.invalidField) {
-            <button ngageAlertAction type="button" ngageButton variant="border" (click)="focusInvalidField()">
+            <button
+              ngageAlertAction
+              type="button"
+              ngageButton
+              variant="border"
+              (click)="focusInvalidField()"
+            >
               Go to field
             </button>
           }

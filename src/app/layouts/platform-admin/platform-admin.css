@@ -204,9 +204,10 @@
     color: white;
     margin: 7px 12px 36px;
   }
-  .logo span,
-  .auth-logo span {
-    color: var(--orange);
+  .logo-wordmark {
+    display: block;
+    width: 100%;
+    height: auto;
   }
   .logo small {
     font-size: 9px;
@@ -847,6 +848,13 @@
     letter-spacing: -3px;
     text-align: center;
     margin: 0 0 32px;
+  }
+  .auth-logo img {
+    display: block;
+    width: 233px;
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
   }
   .auth-card h1 {
     font-size: 25px;

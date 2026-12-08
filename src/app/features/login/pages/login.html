@@ -1,4 +1,11 @@
-<div class="auth-logo">sh<span>o</span>biz</div>
+<div class="auth-logo">
+  <img
+    src="images/shobiz-logo-dark.png"
+    alt="Shobiz — Part of the Havas Creative Network"
+    width="233"
+    height="78"
+  />
+</div>
 <span class="eyebrow">JOURNEY REVIEW . LOCAL DEMO</span>
 <h1>Welcome back</h1>
 <p class="muted">Sign in to your assigned workspace.</p>
@@ -55,13 +62,7 @@
       errorMessage()
     }}</ngage-alert>
   }
-  <button
-    type="submit"
-    class="wide mt-4"
-    style="width: 100%"
-    [disabled]="submitting()"
-    ngageButton
-  >
+  <button type="submit" class="wide mt-4" style="width: 100%" [disabled]="submitting()" ngageButton>
     {{ submitting() ? 'Signing in?' : 'Sign in' }}
   </button>
 </form>
