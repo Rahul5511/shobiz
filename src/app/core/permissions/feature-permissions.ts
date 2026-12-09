@@ -10,6 +10,8 @@ export interface PermissionFeature {
   allowedLevels?: PermissionLevel[];
 }
 export interface PermissionRole {
+  /** API catalog defines allowed operations; demo role limits do not apply. */
+  apiManaged?: boolean;
   id: string;
   name: string;
   abbreviation: string;
@@ -57,6 +59,7 @@ export function validPermissionOptions(
 ): PermissionLevel[] {
   if (role.fixed) return ['M'];
   let options = feature.allowedLevels || PERMISSION_LEVELS;
+  if (role.apiManaged) return options;
   if (feature.id === 'reports-and-downloads') options = options.filter((value) => value !== 'N');
   if (role.type === 'Client') {
     const max =

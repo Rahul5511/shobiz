@@ -20,6 +20,7 @@ import {
 } from '../../../core/permissions/role-access';
 import {
   PermissionValues,
+  PermissionRole,
   PermissionChange,
   PERMISSION_FEATURES,
   permissionRoles,
@@ -34,7 +35,8 @@ import {
   ExportContext,
   PreparedShare,
 } from '../models/review.models';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject, signal, PendingTasks } from '@angular/core';
+import { ROLE_API_GATEWAY, WorkspaceRoleRecord } from '../models/role-api-gateway';
 import { AuthService } from '../../../core/services/login/platform-admin-session';
 import model from '../data/model';
 import QRCode from 'qrcode';
@@ -55,6 +57,11 @@ import {
 export const copy = (x: any) => JSON.parse(JSON.stringify(x));
 @Injectable()
 export class WorkspaceService {
+  private readonly roleApi = inject(ROLE_API_GATEWAY, { optional: true });
+  private readonly pendingTasks = inject(PendingTasks);
+  private roleRequestPending = false;
+  private rolesLoaded = false;
+  private readonly localRolePii = new Map<string, unknown>();
   auth = inject(AuthService);
   m: any = model;
   rows: any = {};
@@ -147,8 +154,20 @@ export class WorkspaceService {
     return this.accessForRoles(this.sessionRoles);
   }
   accessForRoles(names: readonly string[]): RoleAccess {
-    const all = permissionRoles(this.rows.RoleBuilder || []);
-    const values = initialPermissionValues(all, PERMISSION_FEATURES, this.featurePermissionValues);
+    const all: PermissionRole[] = this.roleApi
+      ? (this.rows.RoleBuilder || []).map((row: any) => ({
+          id: row.id,
+          name: row.values[0],
+          abbreviation: row.details?.['Role Code'] || '',
+          fixed: row.locked,
+          apiManaged: true,
+          type: row.details?.['Role type'] || 'Internal',
+          permissions: row.details?.['Feature permissions'] || {},
+        }))
+      : permissionRoles(this.rows.RoleBuilder || []);
+    const values = this.roleApi
+      ? Object.fromEntries(all.map((role: any) => [role.id, role.permissions]))
+      : initialPermissionValues(all, PERMISSION_FEATURES, this.featurePermissionValues);
     return combineRoleAccess(
       names.map((name) => {
         const canonical = canonicalRole(name);
@@ -199,6 +218,10 @@ export class WorkspaceService {
   readonly piiModules = PII_MODULES;
   readonly piiRows = (value: unknown) => Object.entries(normalizePii(value));
   allRoleOptions(): string[] {
+    if (this.roleApi)
+      return this.rows.RoleBuilder.filter((row: any) => row.values[4] === 'Active').map(
+        (row: any) => row.values[0],
+      );
     return [
       ...new Set<string>([
         ...this.m.roles,
@@ -330,6 +353,12 @@ export class WorkspaceService {
     features: PERMISSION_FEATURES.filter((feature) => feature.module === module),
   }));
   roleFeatureOptions(feature: any) {
+    if (this.roleApi)
+      return (
+        this.roleApi.permissionFeatures().find((item) => item.id === feature.id)?.allowedLevels || [
+          'N',
+        ]
+      );
     return validPermissionOptions(
       {
         id: 'draft',
@@ -609,7 +638,12 @@ export class WorkspaceService {
     this.viewRecord(target);
     this.requirementsFocus = true;
   }
-  openTask(key: string, row: any = null) {
+  openTask(key: string, row: any = null, roleHydrated = false) {
+    if (key === 'RoleBuilder' && this.roleApi && !roleHydrated) {
+      if (this.roleRequestPending) return;
+      void this.prepareApiRole(row);
+      return;
+    }
     if (key === 'Requirements') {
       this.openRequirements(row);
       return;
@@ -758,9 +792,15 @@ export class WorkspaceService {
       this.wizard.values['Role type'] ||= 'Internal';
       this.wizard.values['Can add'] ||= [];
       this.wizard.canAddAcknowledged = false;
+      if (this.roleApi && !row && !draft)
+        this.wizard.values['Feature permissions'] = Object.fromEntries(
+          PERMISSION_FEATURES.map((feature) => [feature.id, 'N']),
+        );
       if (row && !draft)
         this.wizard.values['Feature permissions'] = copy(
-          this.accessForRoles([row.values[0]]).permissions,
+          this.roleApi
+            ? row.details['Feature permissions']
+            : this.accessForRoles([row.values[0]]).permissions,
         );
       if (!this.wizard.values['Feature permissions']) {
         const preview = permissionRoles([
@@ -1374,6 +1414,7 @@ export class WorkspaceService {
     this.notice = 'Returned to list. Saved drafts remain available.';
   }
   save() {
+    if (this.roleRequestPending) return;
     this.feedbackAttempt++;
     const w = this.wizard;
     if (w?.values.Email) w.values.Email = String(w.values.Email).trim().toLowerCase();
@@ -1487,9 +1528,10 @@ export class WorkspaceService {
     const snapshot = this.reviewSnapshot();
     if (
       w.key === 'RoleBuilder' &&
-      (this.m.roles.some(
-        (role: string) => role.toLowerCase() === w.values['Role Name'].toLowerCase(),
-      ) ||
+      ((!this.roleApi &&
+        this.m.roles.some(
+          (role: string) => role.toLowerCase() === w.values['Role Name'].toLowerCase(),
+        )) ||
         this.rows.RoleBuilder.some(
           (r: any) =>
             r.id !== w.row?.id &&
@@ -1501,6 +1543,10 @@ export class WorkspaceService {
       return;
     }
     const previousRole = w.key === 'RoleBuilder' ? w.row?.values[0] : null;
+    if (w.key === 'RoleBuilder' && this.roleApi) {
+      void this.saveApiRole();
+      return;
+    }
     if (w.key === 'Admin') {
       this.saveReviewedUser();
       return;
@@ -1885,10 +1931,15 @@ export class WorkspaceService {
     if (k) this.openTask(k, row);
   }
   remove(row: any) {
+    if (this.roleRequestPending) return;
     row = row.source || row;
     if (row.locked) return;
     if (!['Draft', 'New'].includes(row.values[4]) || !this.tasks().length) return;
     if (!confirm('Delete this unsubmitted draft?')) return;
+    if (this.key === 'RoleBuilder' && this.roleApi) {
+      void this.deleteApiRole(row);
+      return;
+    }
     this.rows[this.key] = this.rows[this.key].filter((r: any) => r.id !== row.id);
     this.persist();
     this.notice = 'Draft deleted; submitted history is retained.';
@@ -3316,6 +3367,116 @@ export class WorkspaceService {
     if (!this.commitReview(snapshot)) return false;
     this.notice = 'Report sharing prepared locally - not sent.';
     return true;
+  }
+
+  async loadApiRoles() {
+    if (!this.roleApi || this.roleRequestPending) return;
+    const done = this.pendingTasks.add();
+    this.roleRequestPending = true;
+    const previous = this.rows.RoleBuilder;
+    for (const row of previous) {
+      if (row.details?.['Contact details access'])
+        this.localRolePii.set(row.id, row.details['Contact details access']);
+    }
+    this.rows.RoleBuilder = [];
+    try {
+      const records = await this.roleApi.load();
+      this.rows.RoleBuilder = records.map((row) => this.withLocalPii(row, previous));
+      this.rolesLoaded = true;
+      this.error = '';
+    } catch (error) {
+      this.rolesLoaded = false;
+      this.error = this.roleApiError(error);
+    } finally {
+      this.roleRequestPending = false;
+      done();
+    }
+  }
+
+  private withLocalPii(row: WorkspaceRoleRecord, previous = this.rows.RoleBuilder) {
+    const local = previous.find((item: any) => item.id === row.id);
+    row.details['Contact details access'] = normalizePii(
+      local?.details?.['Contact details access'] || this.localRolePii.get(row.id),
+    );
+    return row;
+  }
+
+  private async prepareApiRole(row: any) {
+    if (!this.rolesLoaded) await this.loadApiRoles();
+    if (!this.rolesLoaded || !this.roleApi) return;
+    const done = this.pendingTasks.add();
+    this.roleRequestPending = true;
+    try {
+      const fresh = row ? this.withLocalPii(await this.roleApi.get(row.id)) : null;
+      this.openTask('RoleBuilder', fresh, true);
+    } catch (error) {
+      this.error = this.roleApiError(error);
+    } finally {
+      this.roleRequestPending = false;
+      done();
+    }
+  }
+
+  private async saveApiRole() {
+    const w = this.wizard;
+    const draftKey = this.draftKey();
+    const done = this.pendingTasks.add();
+    this.roleRequestPending = true;
+    try {
+      const saved = await this.roleApi!.save(w.row?.id, w.values);
+      saved.details['Contact details access'] = normalizePii(w.values['Contact details access']);
+      this.localRolePii.set(saved.id, saved.details['Contact details access']);
+      this.rows.RoleBuilder = [
+        ...this.rows.RoleBuilder.filter((row: any) => row.id !== saved.id),
+        saved,
+      ];
+      delete this.drafts[draftKey];
+      const persisted = this.persist();
+      if (this.wizard === w) {
+        this.wizard = null;
+        this.key = 'RoleBuilder';
+        this.view = 'list';
+      }
+      this.error = persisted
+        ? ''
+        : 'Role saved, but local PII selections could not be stored in this browser.';
+      this.notice = 'Role saved.';
+    } catch (error) {
+      this.error = this.roleApiError(error);
+    } finally {
+      this.roleRequestPending = false;
+      done();
+    }
+  }
+
+  private async deleteApiRole(row: any) {
+    const done = this.pendingTasks.add();
+    this.roleRequestPending = true;
+    try {
+      await this.roleApi!.delete(row.id);
+      this.rows.RoleBuilder = this.rows.RoleBuilder.filter((item: any) => item.id !== row.id);
+      this.persist();
+      this.error = '';
+      this.notice = 'Role deleted.';
+    } catch (error) {
+      this.error = this.roleApiError(error);
+    } finally {
+      this.roleRequestPending = false;
+      done();
+    }
+  }
+
+  private roleApiError(error: unknown): string {
+    const status = (error as { status?: number })?.status;
+    if (status === 401) return 'Your session has ended. Please sign in again.';
+    if (status === 403) return 'You do not have permission to perform this role action.';
+    if (status === 409)
+      return 'This role cannot be changed because it is in use or conflicts with another role.';
+    if (status === 400 || status === 422)
+      return 'The server rejected the role settings. Review the name, permissions and assignable roles.';
+    return error instanceof Error && !status
+      ? error.message
+      : 'Unable to complete the role request. Please try again.';
   }
 
   saveFeaturePermissions(changes: PermissionChange[]): { success: boolean; error?: string } {

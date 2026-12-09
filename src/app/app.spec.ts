@@ -6,6 +6,7 @@ import { Subject } from 'rxjs';
 import { routes } from './app.routes';
 import { LoginService, DEMO_CREDENTIALS } from './core/services/login/login.service';
 import { AuthSession } from './core/services/login/auth-session.service';
+import { AuthenticatedLoginService } from './core/services/login/authenticated-login.service';
 import { AuthApiError, AuthUser } from './core/models/login/login.models';
 import { By } from '@angular/platform-browser';
 import { WorkspaceComponent } from './layouts/platform-admin/platform-admin';
@@ -23,6 +24,7 @@ describe('App', () => {
       providers: [
         provideRouter(routes),
         { provide: LoginService, useValue: api },
+        { provide: AuthenticatedLoginService, useValue: api },
       ],
     }).compileComponents();
   });
@@ -147,7 +149,9 @@ describe('App', () => {
     }
     state.nav('RoleBuilder');
     expectScreen('app-roles-and-permissions-page');
-    state.openTask('RoleBuilder');
+    await harness.fixture.whenStable();
+    // Test form composition independently of the authenticated role API.
+    state.openTask('RoleBuilder', null, true);
     detect();
     expect(element(harness, '.form-card').textContent).toContain('Role Name');
     state.cancel();

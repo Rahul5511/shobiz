@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, OnInit } from '@angular/core';
 import { WorkspaceService } from '../../../../shared/workspace/data-access/workspace.service';
 import { RecordListComponent } from '../../../../shared/workspace/components/record-list/record-list';
 import { RecordFormComponent } from '../../../../shared/workspace/components/record-form/record-form';
@@ -11,6 +11,9 @@ import { RecordDetailComponent } from '../../../../shared/workspace/components/r
   templateUrl: './roles-and-permissions.html',
   styleUrl: './roles-and-permissions.css',
 })
-export class RolesAndPermissionsPage {
+export class RolesAndPermissionsPage implements OnInit {
   readonly s = inject(WorkspaceService);
+  ngOnInit() {
+    void this.s.loadApiRoles();
+  }
 }

@@ -1,5 +1,8 @@
 export type UserStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'LOCKED' | 'DISABLED';
 export type RoleScope = 'ASSIGNED' | 'ALL';
+export type RoleStatus = 'DRAFT' | 'ACTIVE';
+export type RoleType = 'INTERNAL' | 'CLIENT';
+export type ModuleScope = 'ALL' | 'ASSIGNED' | 'OWN';
 
 export interface UserSearchParams {
   /** Email/name/phone query, 3 to 100 characters after trimming. */
@@ -72,6 +75,13 @@ export interface UpdateRoleRequest {
   readonly scope: RoleScope;
   /** Replaces the current permission set. */
   readonly permissions: readonly string[];
+  /** DRAFT roles cannot be given to users. */
+  readonly status?: RoleStatus;
+  readonly type?: RoleType;
+  /** Record scope keyed by module code. */
+  readonly moduleScopes?: Readonly<Record<string, ModuleScope>>;
+  /** IDs of roles a holder may give to users. */
+  readonly canAdd?: readonly string[];
 }
 
 export interface CreateRoleRequest extends UpdateRoleRequest {
@@ -86,6 +96,10 @@ export interface RoleView {
   readonly description?: string;
   readonly scope?: RoleScope;
   readonly permissions?: readonly string[];
+  readonly status?: RoleStatus;
+  readonly type?: RoleType;
+  readonly moduleScopes?: Readonly<Record<string, ModuleScope>>;
+  readonly canAdd?: readonly string[];
 }
 
 export interface ModuleView {

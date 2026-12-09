@@ -39,6 +39,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { WorkspaceService } from '../../shared/workspace/data-access/workspace.service';
+import { ROLE_API_GATEWAY } from '../../shared/workspace/models/role-api-gateway';
+import { ApiRoleGateway } from '../../features/manage-access/data-access/role-api.gateway';
 import { AuthService } from '../../core/services/login/platform-admin-session';
 import { IconComponent } from '../../shared/components/platform-admin/ui.components';
 
@@ -75,6 +77,8 @@ import { IconComponent } from '../../shared/components/platform-admin/ui.compone
   templateUrl: './platform-admin.html',
   host: { class: 'platform-admin' },
   providers: [
+    ApiRoleGateway,
+    { provide: ROLE_API_GATEWAY, useExisting: ApiRoleGateway },
     WorkspaceService,
     { provide: WORKSPACE_UI_ACTIONS, useExisting: forwardRef(() => WorkspaceComponent) },
   ],
@@ -83,11 +87,13 @@ export class WorkspaceComponent {
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   focusInvalidField() {
     const field = this.host.nativeElement.querySelector('[data-invalid-field]');
-    const control = field?.querySelector<HTMLElement>(
-      '[aria-invalid="true"]:not([disabled]), input:invalid:not([disabled]), select:invalid:not([disabled]), textarea:invalid:not([disabled])',
-    ) ?? field?.querySelector<HTMLElement>(
-      'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])',
-    );
+    const control =
+      field?.querySelector<HTMLElement>(
+        '[aria-invalid="true"]:not([disabled]), input:invalid:not([disabled]), select:invalid:not([disabled]), textarea:invalid:not([disabled])',
+      ) ??
+      field?.querySelector<HTMLElement>(
+        'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])',
+      );
     control?.focus({ preventScroll: true });
     control?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
   }

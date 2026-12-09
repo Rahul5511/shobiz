@@ -1,5 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom, Subject } from 'rxjs';
+import { Subject } from 'rxjs';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { API_BASE_URL_TOKEN } from '../../config/api.config';
 import { DEMO_CREDENTIALS, LoginService } from './login.service';
 import { AuthenticatedLoginService } from './authenticated-login.service';
 import { AuthSession } from './auth-session.service';
@@ -16,7 +19,7 @@ describe('AuthSession', () => {
     response = new Subject<AuthUser>();
     api = { login: vi.fn(() => response.asObservable()) };
     TestBed.configureTestingModule({
-      providers: [{ provide: LoginService, useValue: api }],
+      providers: [{ provide: AuthenticatedLoginService, useValue: api }],
     });
     session = TestBed.inject(AuthSession);
   });
@@ -96,22 +99,34 @@ describe('AuthSession', () => {
   });
 });
 
-describe('AuthSession local demo sign-in', () => {
-  afterEach(() => vi.useRealTimers());
-
-  it('uses the demo account without calling the authenticated API or creating a token', async () => {
-    vi.useFakeTimers();
-    localStorage.clear();
-    const loginApi = vi.fn();
+describe('AuthSession API sign-in', () => {
+  it('uses login and profile APIs, retains the token, and bypasses demo authentication', () => {
+    const demoLogin = vi.fn();
     TestBed.configureTestingModule({
-      providers: [{ provide: AuthenticatedLoginService, useValue: { login: loginApi } }],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL_TOKEN, useValue: 'https://api.example.com' },
+        { provide: LoginService, useValue: { login: demoLogin } },
+      ],
     });
     const session = TestBed.inject(AuthSession);
-    const result = firstValueFrom(session.login(DEMO_CREDENTIALS));
-    await vi.advanceTimersByTimeAsync(650);
-    expect((await result).email).toBe(DEMO_CREDENTIALS.email);
+    const http = TestBed.inject(HttpTestingController);
+    const received = vi.fn();
+    session.login(DEMO_CREDENTIALS).subscribe(received);
+    const login = http.expectOne('https://api.example.com/api/v1/auth/login');
+    expect(login.request.method).toBe('POST');
+    expect(login.request.body).toEqual(DEMO_CREDENTIALS);
+    login.flush({ accessToken: 'backend-token' });
+    expect(session.isAuthenticated()).toBe(false);
+    const profile = http.expectOne('https://api.example.com/api/v1/me');
+    expect(profile.request.headers.get('Authorization')).toBe('Bearer backend-token');
+    profile.flush({ id: 'backend-user', email: DEMO_CREDENTIALS.email, roles: ['PLATFORM_ADMIN'] });
     expect(session.isAuthenticated()).toBe(true);
-    expect(loginApi).not.toHaveBeenCalled();
-    expect(TestBed.inject(SessionTokens).accessToken()).toBeNull();
+    expect(session.user()?.id).toBe('backend-user');
+    expect(received).toHaveBeenCalledOnce();
+    expect(demoLogin).not.toHaveBeenCalled();
+    expect(TestBed.inject(SessionTokens).accessToken()).toBe('backend-token');
+    http.verify();
   });
 });

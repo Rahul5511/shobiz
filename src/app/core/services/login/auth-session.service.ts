@@ -10,7 +10,7 @@ import {
   throwError,
   timeout,
 } from 'rxjs';
-import { LoginService } from './login.service';
+import { AuthenticatedLoginService } from './authenticated-login.service';
 import { SessionTokens } from './session-tokens.service';
 import {
   AuthApiError,
@@ -21,8 +21,7 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class AuthSession {
-  // Use the local demo adapter until API-backed sign-in is enabled again.
-  private readonly api = inject(LoginService);
+  private readonly api = inject(AuthenticatedLoginService);
   private readonly tokens = inject(SessionTokens);
   private readonly currentUser = signal<AuthUser | null>(null);
   private readonly currentStatus = signal<SessionStatus>('anonymous');
