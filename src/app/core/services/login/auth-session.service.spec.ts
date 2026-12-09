@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { Subject } from 'rxjs';
-import { DEMO_CREDENTIALS } from './login.service';
+import { firstValueFrom, Subject } from 'rxjs';
+import { DEMO_CREDENTIALS, LoginService } from './login.service';
 import { AuthenticatedLoginService } from './authenticated-login.service';
 import { AuthSession } from './auth-session.service';
 import { SessionTokens } from './session-tokens.service';
@@ -16,7 +16,7 @@ describe('AuthSession', () => {
     response = new Subject<AuthUser>();
     api = { login: vi.fn(() => response.asObservable()) };
     TestBed.configureTestingModule({
-      providers: [{ provide: AuthenticatedLoginService, useValue: api }],
+      providers: [{ provide: LoginService, useValue: api }],
     });
     session = TestBed.inject(AuthSession);
   });
@@ -93,5 +93,25 @@ describe('AuthSession', () => {
     expect(session.status()).toBe('failed');
     expect(response.observed).toBe(false);
     expect(api.login).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('AuthSession local demo sign-in', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('uses the demo account without calling the authenticated API or creating a token', async () => {
+    vi.useFakeTimers();
+    localStorage.clear();
+    const loginApi = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [{ provide: AuthenticatedLoginService, useValue: { login: loginApi } }],
+    });
+    const session = TestBed.inject(AuthSession);
+    const result = firstValueFrom(session.login(DEMO_CREDENTIALS));
+    await vi.advanceTimersByTimeAsync(650);
+    expect((await result).email).toBe(DEMO_CREDENTIALS.email);
+    expect(session.isAuthenticated()).toBe(true);
+    expect(loginApi).not.toHaveBeenCalled();
+    expect(TestBed.inject(SessionTokens).accessToken()).toBeNull();
   });
 });

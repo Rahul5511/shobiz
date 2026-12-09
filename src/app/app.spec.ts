@@ -6,7 +6,6 @@ import { Subject } from 'rxjs';
 import { routes } from './app.routes';
 import { LoginService, DEMO_CREDENTIALS } from './core/services/login/login.service';
 import { AuthSession } from './core/services/login/auth-session.service';
-import { AuthenticatedLoginService } from './core/services/login/authenticated-login.service';
 import { AuthApiError, AuthUser } from './core/models/login/login.models';
 import { By } from '@angular/platform-browser';
 import { WorkspaceComponent } from './layouts/platform-admin/platform-admin';
@@ -24,7 +23,6 @@ describe('App', () => {
       providers: [
         provideRouter(routes),
         { provide: LoginService, useValue: api },
-        { provide: AuthenticatedLoginService, useValue: api },
       ],
     }).compileComponents();
   });
