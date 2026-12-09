@@ -1,4 +1,4 @@
-import { NgageInput, NgageAlert, NgageButton } from '../../../shared/design-system/index';
+import { NgageInput, NgageAlert, NgageButton, NgageHint } from '../../../shared/design-system/index';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,9 +18,10 @@ import { DEMO_CREDENTIALS } from '../../../core/services/login/login.service';
 
 @Component({
   selector: 'app-login',
-  imports: [NgageInput, NgageAlert, NgageButton, ReactiveFormsModule, RouterLink],
+  imports: [NgageInput, NgageAlert, NgageButton, NgageHint, ReactiveFormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.html',
+  styleUrl: './login-validation.css',
 })
 export class Login {
   private readonly session = inject(AuthSession);

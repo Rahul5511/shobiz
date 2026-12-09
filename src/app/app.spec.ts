@@ -201,6 +201,8 @@ describe('App', () => {
     submit(harness);
     expect(element(harness, '#email-error').textContent).toContain('Enter your email address');
     expect(element(harness, '#password-error').textContent).toContain('Enter your password');
+    expect(element(harness, '#email').getAttribute('aria-describedby')).toBe('email-error');
+    expect(element(harness, '#password').getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(element(harness, '#email'));
     expect(api.login).not.toHaveBeenCalled();
   });

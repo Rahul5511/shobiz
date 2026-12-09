@@ -1,0 +1,18 @@
+.validation-message {
+  margin-block-start: var(--ngage-space-2);
+  font-size: var(--ngage-text-s-size);
+  line-height: var(--ngage-text-s-line-height);
+}
+
+input.ngage-control[aria-invalid='true'] {
+  border-color: var(--ngage-border-negative);
+  color: var(--ngage-content-primary);
+}
+
+input.ngage-control[aria-invalid='true']:focus {
+  outline-color: var(--ngage-border-negative);
+}
+
+.password-input input.ngage-control {
+  padding-inline-end: 4rem;
+}

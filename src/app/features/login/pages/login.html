@@ -20,17 +20,17 @@
     placeholder="name@company.com"
     [readOnly]="submitting()"
     [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
-    aria-describedby="email-error"
+    [attr.aria-describedby]="form.controls.email.touched && form.controls.email.invalid ? 'email-error' : null"
     ngageInput
   />
   @if (form.controls.email.touched && form.controls.email.invalid) {
-    <ngage-alert id="email-error" [dismissible]="false" tone="negative">
+    <ngage-hint id="email-error" class="validation-message" tone="negative" aria-live="polite">
       {{
         form.controls.email.hasError('required')
           ? 'Enter your email address.'
           : 'Enter a valid email address.'
       }}
-    </ngage-alert>
+    </ngage-hint>
   }
   <label for="password">Password</label>
   <div class="password-input">
@@ -41,7 +41,8 @@
       formControlName="password"
       autocomplete="current-password"
       [readOnly]="submitting()"
-      aria-describedby="password-error"
+      [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+      [attr.aria-describedby]="form.controls.password.touched && form.controls.password.invalid ? 'password-error' : null"
       ngageInput
     /><button
       class="password-toggle"
@@ -53,8 +54,8 @@
     </button>
   </div>
   @if (form.controls.password.touched && form.controls.password.invalid) {
-    <ngage-alert id="password-error" [dismissible]="false" tone="negative"
-      >Enter your password.</ngage-alert
+    <ngage-hint id="password-error" class="validation-message" tone="negative" aria-live="polite"
+      >Enter your password.</ngage-hint
     >
   }
   @if (errorMessage()) {
