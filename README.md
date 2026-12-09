@@ -93,6 +93,37 @@ ng build
 
 This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
 
+## Docker
+
+Build and run the production frontend from the repository root:
+
+```bash
+docker build --load -t shobiz .
+docker run --rm -d --name shobiz -p 8080:80 shobiz
+```
+
+Open `http://localhost:8080/login`. Angular routes also work when opened directly
+or refreshed. The existing demo login remains available.
+
+To configure a backend URL, supply it when building:
+
+```bash
+docker build --load --build-arg API_BASE_URL=https://api.example.com -t shobiz .
+```
+
+The URL must be reachable from the user's browser. It defaults to
+`https://identity.shobizai.com`; `.env` is excluded from the Docker build. This value is
+embedded in the frontend bundle, so changing it requires rebuilding the image;
+`docker run -e API_BASE_URL=...` does not change it. A backend on another origin
+must allow this frontend's origin through CORS.
+
+The image builds with Node.js 24 and serves the compiled files with Nginx on
+port 80. It contains the frontend only. Stop the container with:
+
+```bash
+docker stop shobiz
+```
+
 ## Running unit tests
 
 To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:

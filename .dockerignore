@@ -1,0 +1,19 @@
+# Only build inputs belong in the Docker context.
+**
+!Dockerfile
+!.dockerignore
+!package.json
+!package-lock.json
+!angular.json
+!tsconfig.json
+!tsconfig.app.json
+!.postcssrc.json
+!tools/
+!tools/generate-api-config.mjs
+!src/
+!src/**
+!public/
+!public/**
+!docker/
+!docker/nginx.conf
+src/app/core/config/api-config.generated.ts
