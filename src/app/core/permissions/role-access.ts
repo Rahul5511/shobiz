@@ -12,7 +12,7 @@ export interface RoleAccess {
 }
 export const accessRank: Record<PermissionLevel, number> = { N: 0, V: 1, M: 2 };
 export const canonicalRole = (name: string): string =>
-  name === 'Platform Admin'
+  name === 'Platform Admin' || name === 'PLATFORM_ADMIN'
     ? 'Super User'
     : name === 'CS Manager'
       ? 'Client Servicing Manager'

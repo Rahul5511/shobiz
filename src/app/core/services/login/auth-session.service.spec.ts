@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
-import { LoginService, DEMO_CREDENTIALS } from './login.service';
+import { DEMO_CREDENTIALS } from './login.service';
+import { AuthenticatedLoginService } from './authenticated-login.service';
 import { AuthSession } from './auth-session.service';
+import { SessionTokens } from './session-tokens.service';
 import { AuthApiError, AuthUser } from '../../models/login/login.models';
 
 describe('AuthSession', () => {
@@ -13,7 +15,9 @@ describe('AuthSession', () => {
   beforeEach(() => {
     response = new Subject<AuthUser>();
     api = { login: vi.fn(() => response.asObservable()) };
-    TestBed.configureTestingModule({ providers: [{ provide: LoginService, useValue: api }] });
+    TestBed.configureTestingModule({
+      providers: [{ provide: AuthenticatedLoginService, useValue: api }],
+    });
     session = TestBed.inject(AuthSession);
   });
 
@@ -56,7 +60,9 @@ describe('AuthSession', () => {
   it('clears the identity on logout', () => {
     session.login(DEMO_CREDENTIALS).subscribe();
     response.next(user);
+    TestBed.inject(SessionTokens).set('access-token');
     session.logout();
+    expect(TestBed.inject(SessionTokens).accessToken()).toBeNull();
     expect(session.status()).toBe('anonymous');
     expect(session.user()).toBeNull();
     expect(session.isAuthenticated()).toBe(false);

@@ -1,4 +1,6 @@
 import {
+  canonicalRole,
+  hasPlatformAdmin,
   combineRoleAccess,
   exceedsAccess,
   maskPersonalDetails,
@@ -14,6 +16,11 @@ const role = (permissions = {}, all = false, pii = false): RoleAccess => ({
   canAdd: [],
 });
 describe('Combined role access', () => {
+  it('recognizes the API platform admin role for dashboard access and menus', () => {
+    expect(canonicalRole('PLATFORM_ADMIN')).toBe('Super User');
+    expect(hasPlatformAdmin(['PLATFORM_ADMIN'])).toBe(true);
+    expect(hasPlatformAdmin(['UNKNOWN'])).toBe(false);
+  });
   it('preserves Own and combines scopes in Own, Assigned, All order', () => {
     const own = { ...role(), scopes: normalizeRoleScopes({}, 'Own') };
     const assigned = role();

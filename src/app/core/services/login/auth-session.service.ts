@@ -10,7 +10,8 @@ import {
   throwError,
   timeout,
 } from 'rxjs';
-import { LoginService } from './login.service';
+import { AuthenticatedLoginService } from './authenticated-login.service';
+import { SessionTokens } from './session-tokens.service';
 import {
   AuthApiError,
   AuthUser,
@@ -20,7 +21,8 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class AuthSession {
-  private readonly api = inject(LoginService);
+  private readonly api = inject(AuthenticatedLoginService);
+  private readonly tokens = inject(SessionTokens);
   private readonly currentUser = signal<AuthUser | null>(null);
   private readonly currentStatus = signal<SessionStatus>('anonymous');
   private readonly logoutRequested = new Subject<void>();
@@ -38,6 +40,7 @@ export class AuthSession {
       }
 
       this.currentUser.set(null);
+      this.tokens.clear();
       this.currentStatus.set('authenticating');
 
       return defer(() => this.api.login(request)).pipe(
@@ -49,7 +52,10 @@ export class AuthSession {
             this.currentUser.set(user);
             this.currentStatus.set('authenticated');
           },
-          error: () => this.currentStatus.set('failed'),
+          error: () => {
+            this.tokens.clear();
+            this.currentStatus.set('failed');
+          },
         }),
         finalize(() => {
           if (this.status() === 'authenticating') {
@@ -62,6 +68,7 @@ export class AuthSession {
 
   logout(): void {
     this.logoutRequested.next();
+    this.tokens.clear();
     this.currentUser.set(null);
     this.currentStatus.set('anonymous');
   }
