@@ -1,3 +1,35 @@
-<app-workspace-record-list />
-<app-workspace-record-form />
-<app-workspace-record-detail></app-workspace-record-detail>
+<section
+  class="roles-content"
+  [attr.aria-busy]="s.roleReadState() === 'loading'"
+  aria-label="Roles and permissions"
+>
+  @if (s.roleReadState() === 'loading') {
+    <section class="roles-state" role="status" aria-live="polite">
+      <span class="roles-spinner" aria-hidden="true"></span>
+      <h2>Loading roles and permissions</h2>
+      <p>Please wait while we retrieve the latest access settings.</p>
+    </section>
+  } @else if (s.roleReadState() === 'error' && s.view === 'list') {
+    <section class="roles-state" role="alert">
+      <h2>Unable to load roles and permissions</h2>
+      <p>{{ s.roleReadError() }}</p>
+      <button type="button" ngageButton variant="border" (click)="s.loadApiRoles()">
+        Try again
+      </button>
+    </section>
+  } @else {
+    <app-workspace-record-list />
+    <app-workspace-record-form />
+    <app-workspace-record-detail />
+  }
+</section>
+
+@if (s.roleSaveSuccess()) {
+  <ngage-alert
+    class="role-success-snackbar"
+    tone="positive"
+    dismissLabel="Dismiss role notification"
+    (dismissed)="s.roleSaveSuccess.set('')"
+    >{{ s.roleSaveSuccess() }}</ngage-alert
+  >
+}

@@ -5,10 +5,12 @@
       <h1>{{ w.flow.title }}</h1>
       <p>One record, related sections, and full final confirmation.</p>
     </div>
-    <button (click)="s.cancel()" ngageButton variant="border">Back to list</button>
+    <button (click)="s.cancel()" [disabled]="s.recordSaving()" ngageButton variant="border">
+      Back to list
+    </button>
   </div>
   <div class="provenance">{{ w.flow.source }}</div>
-  <section class="card form-card">
+  <section class="card form-card" [attr.aria-busy]="s.recordSaving()">
     <header class="form-context">
       <div>
         <span class="eyebrow">{{ w.row ? 'EDITING RECORD' : 'DRAFT RECORD' }}</span>
@@ -22,7 +24,7 @@
             type="button"
             [attr.aria-label]="'Step ' + (i + 1) + ': ' + st.label"
             [class.current]="w.step === i"
-            [disabled]="i > w.visited"
+            [disabled]="i > w.visited || s.recordSaving()"
             (click)="s.tab(i)"
             ngageNav
             [selected]="w.step === i"
@@ -34,7 +36,7 @@
       </nav>
     }
     <div class="form-content">
-      <h2>
+      <h2 data-step-heading tabindex="-1">
         {{ s.step.label === 'Review' ? 'Review all details before saving' : s.step.label }}
       </h2>
       @if (s.step.label !== 'Review') {
@@ -554,7 +556,10 @@
                             <option disabled value="">Please select</option>
                           }
                           @for (opt of s.options(f); track opt) {
-                            <option [ngValue]="opt">
+                            <option
+                              [ngValue]="opt"
+                              [disabled]="f.label === 'Roles' && s.userRoleLocked(opt)"
+                            >
                               {{ s.optionLabel(f, opt) }}
                             </option>
                           }
@@ -657,8 +662,12 @@
             <p>No client, event or city assignment is required for the selected scope.</p>
           }
           <p class="muted">
-            Assigned access without assignments has no event/city records. Invitation prepared
-            locally - not sent.
+            Assigned access without assignments has no event/city records.
+            {{
+              s.usersApiEnabled
+                ? 'An activation invitation is requested when a new account is created.'
+                : 'Invitation prepared locally - not sent.'
+            }}
           </p>
           @for (permission of s.userAccessPreview; track $index) {
             <span class="chip">{{ permission }}</span>
@@ -679,32 +688,48 @@
         <h3>Review roles with wider access</h3>
         <p>{{ s.roleLabels(s.canAddWarning) }} can grant more access than this role holds.</p>
         <button
+          [disabled]="s.recordSaving()"
           (click)="s.reviewCanAdd(); w.canAddWarningPending = false"
           ngageButton
           variant="border"
         >
           Review roles
         </button>
-        <button (click)="w.canAddAcknowledged = true; s.save()" ngageButton>Save anyway</button>
+        <button
+          (click)="w.canAddAcknowledged = true; s.save()"
+          [disabled]="s.recordSaving()"
+          ngageButton
+        >
+          {{ s.recordSaving() ? 'Saving...' : 'Save anyway' }}
+        </button>
       </section>
     }
     <footer class="form-actions">
-      <button (click)="s.cancel()" ngageButton variant="border">Cancel</button
-      ><button (click)="s.saveDraft()" ngageButton variant="border">Save Draft</button><span></span>
+      <button (click)="s.cancel()" [disabled]="s.recordSaving()" ngageButton variant="border">
+        Cancel</button
+      ><button (click)="s.saveDraft()" [disabled]="s.recordSaving()" ngageButton variant="border">
+        Save Draft</button
+      ><span></span>
       @if (w.step > 0) {
-        <button (click)="s.back()" ngageButton variant="border">Back</button>
+        <button (click)="s.back()" [disabled]="s.recordSaving()" ngageButton variant="border">
+          Back
+        </button>
       }
       @if (w.step < w.flow.steps.length - 1 && w.key !== 'RolePermissions') {
-        <button (click)="s.next()" ngageButton>Next <app-icon name="next" /></button>
+        <button (click)="s.next()" [disabled]="s.recordSaving()" ngageButton>
+          Next <app-icon name="next" />
+        </button>
       }
       @if (w.step === w.flow.steps.length - 1 || w.key === 'RolePermissions') {
-        <button (click)="s.save()" ngageButton>
+        <button (click)="s.save()" [disabled]="s.recordSaving()" ngageButton>
           {{
-            w.key === 'Admin'
-              ? 'Save access and prepare invitation'
-              : w.key === 'RolePermissions'
-                ? 'Save Permissions'
-                : 'Confirm & Save'
+            s.recordSaving()
+              ? 'Saving...'
+              : w.key === 'Admin'
+                ? 'Save access and prepare invitation'
+                : w.key === 'RolePermissions'
+                  ? 'Save Permissions'
+                  : 'Confirm & Save'
           }}
         </button>
       }

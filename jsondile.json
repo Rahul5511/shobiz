@@ -367,7 +367,7 @@
           "Roles and permissions"
         ],
         "summary": "Update a role and replace its permissions",
-        "description": "Replaces the name, the description, the scope and the whole permission set. Everyone holding the role gets the new permissions on their next request. The code cannot be changed.",
+        "description": "Replaces the name, the description and the whole permission set. Everyone holding the role gets the new permissions on their next request. The code cannot be changed.",
         "operationId": "update_1",
         "parameters": [
           {
@@ -787,8 +787,41 @@
         "tags": [
           "Roles and permissions"
         ],
-        "summary": "List the built-in roles",
+        "summary": "List the built-in roles, optionally filtered",
         "operationId": "roles",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Matches role code, name or description (case-insensitive)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "A second term, matched the same way and ANDed with search",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "DRAFT or ACTIVE; omit for all",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "ACTIVE"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "The roles, each with its permissions, sorted by code",
@@ -1783,7 +1816,7 @@
           "Single sign-on"
         ],
         "summary": "Where the identity provider sends the browser after sign-in",
-        "description": "Redirects (302) to the app with code=\u003Cone-time code\u003E on success, or error=\u003Ccode\u003E: SSO_NO_ACCOUNT, ACCOUNT_NOT_ACTIVE, SSO_DENIED or SSO_FAILED.",
+        "description": "Redirects (302) to the app with code=<one-time code> on success, or error=<code>: SSO_NO_ACCOUNT, ACCOUNT_NOT_ACTIVE, SSO_DENIED or SSO_FAILED.",
         "operationId": "callback",
         "parameters": [
           {
@@ -1913,6 +1946,22 @@
             "maxItems": 20,
             "minItems": 0,
             "uniqueItems": true
+          },
+          "clientIds": {
+            "type": "array",
+            "description": "Replaces the mapped clients; leave out to keep them",
+            "example": [
+              "client-42"
+            ],
+            "items": {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 0,
+              "pattern": "(?U)[^\\p{Cc}]*[^\\p{Cc}\\s][^\\p{Cc}]*"
+            },
+            "maxItems": 100,
+            "minItems": 0,
+            "uniqueItems": true
           }
         },
         "required": [
@@ -1993,15 +2042,6 @@
             "maxLength": 255,
             "minLength": 0
           },
-          "scope": {
-            "type": "string",
-            "description": "ASSIGNED: only what the holder is assigned to. ALL: everything",
-            "enum": [
-              "ASSIGNED",
-              "ALL"
-            ],
-            "example": "ASSIGNED"
-          },
           "permissions": {
             "type": "array",
             "description": "Permission codes from the catalog; replaces the current set",
@@ -2061,8 +2101,7 @@
         },
         "required": [
           "name",
-          "permissions",
-          "scope"
+          "permissions"
         ]
       },
       "RoleView": {
@@ -2084,15 +2123,6 @@
           "description": {
             "type": "string",
             "example": "Owns client accounts"
-          },
-          "scope": {
-            "type": "string",
-            "description": "ASSIGNED: only what the holder is assigned to. ALL: everything",
-            "enum": [
-              "ASSIGNED",
-              "ALL"
-            ],
-            "example": "ASSIGNED"
           },
           "permissions": {
             "type": "array",
@@ -2212,7 +2242,10 @@
           "eventIds": {
             "type": "array",
             "description": "Legacy event codes to map to the user (optional)",
-            "example": [101, 102],
+            "example": [
+              101,
+              102
+            ],
             "items": {
               "type": "integer",
               "format": "int32",
@@ -2300,15 +2333,6 @@
             "maxLength": 255,
             "minLength": 0
           },
-          "scope": {
-            "type": "string",
-            "description": "ASSIGNED: only what the holder is assigned to. ALL: everything",
-            "enum": [
-              "ASSIGNED",
-              "ALL"
-            ],
-            "example": "ASSIGNED"
-          },
           "permissions": {
             "type": "array",
             "description": "Permission codes from the catalog",
@@ -2369,8 +2393,7 @@
         "required": [
           "code",
           "name",
-          "permissions",
-          "scope"
+          "permissions"
         ]
       },
       "PhoneVerificationRequest": {
@@ -2669,6 +2692,14 @@
             "items": {
               "$ref": "#/components/schemas/PlatformRoleView"
             }
+          },
+          "addedById": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "addedByName": {
+            "type": "string",
+            "description": "Name, or email, of who created the account; null when unknown"
           }
         }
       },
@@ -2750,6 +2781,21 @@
             "items": {
               "$ref": "#/components/schemas/PlatformRoleView"
             }
+          },
+          "addedById": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "addedByName": {
+            "type": "string",
+            "description": "Name, or email, of who created the account; null when unknown"
+          },
+          "clientIds": {
+            "type": "array",
+            "description": "Clients mapped to the user",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -2786,6 +2832,15 @@
           "module": {
             "$ref": "#/components/schemas/ModuleView",
             "description": "The module the permission belongs to"
+          },
+          "featureName": {
+            "type": "string",
+            "description": "The feature's name on screen; null for a .pii or platform permission",
+            "example": "Event details"
+          },
+          "helpText": {
+            "type": "string",
+            "description": "What this level allows; null like featureName"
           }
         }
       },

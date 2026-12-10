@@ -6,6 +6,9 @@ import { AuthApiError } from '../../models/login/login.models';
 import { AuthenticatedLoginService } from './authenticated-login.service';
 import { SessionTokens } from './session-tokens.service';
 
+beforeEach(() => sessionStorage.clear());
+afterEach(() => sessionStorage.clear());
+
 describe('AuthenticatedLoginService', () => {
   let service: AuthenticatedLoginService;
   let http: HttpTestingController;

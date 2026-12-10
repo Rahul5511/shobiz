@@ -1,6 +1,6 @@
 <dialog
   #dialog
-  (cancel)="s.disableTarget = null"
+  (cancel)="s.userSaving() ? $event.preventDefault() : (s.disableTarget = null)"
   aria-labelledby="disable-title"
   aria-describedby="disable-description"
 >
@@ -21,6 +21,7 @@
             <select
               [ngModel]="s.disableSuccessors[item.id] || ''"
               (ngModelChange)="s.disableSuccessors[item.id] = $event"
+              [disabled]="s.userSaving()"
               ngageInput
             >
               <option value="">Use bulk choice, or leave unassigned and flag</option>
@@ -39,7 +40,7 @@
     @if (s.disableAssignments.length) {
       <label class="assignment-field bulk-field">
         <span>Bulk successor (qualified for all held work)</span>
-        <select [(ngModel)]="s.disableSuccessor" ngageInput>
+        <select [(ngModel)]="s.disableSuccessor" [disabled]="s.userSaving()" ngageInput>
           <option value="">Leave unassigned and flag</option>
           @for (user of s.successors; track user.id) {
             <option [value]="user.id">{{ user.values[0] }}</option>
@@ -53,9 +54,17 @@
     }
   </div>
   <footer class="dialog-footer">
-    <button type="button" (click)="s.disableTarget = null" ngageButton variant="border">
+    <button
+      type="button"
+      [disabled]="s.userSaving()"
+      (click)="s.disableTarget = null"
+      ngageButton
+      variant="border"
+    >
       Cancel
     </button>
-    <button type="button" (click)="s.confirmDisable()" ngageButton>Confirm disable</button>
+    <button type="button" [disabled]="s.userSaving()" (click)="s.confirmDisable()" ngageButton>
+      {{ s.userSaving() ? 'Disabling...' : 'Confirm disable' }}
+    </button>
   </footer>
 </dialog>

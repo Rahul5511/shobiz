@@ -1,0 +1,27 @@
+import { InjectionToken } from '@angular/core';
+
+export interface WorkspaceUserRecord {
+  id: string;
+  values: string[];
+  details: Record<string, any>;
+  flow: string;
+  addedBy?: string;
+  addedByLabel?: string;
+  history?: Record<string, unknown>[];
+}
+export interface UserAssignmentIds {
+  clientIds?: string[];
+  eventIds?: number[];
+}
+export interface UserApiGateway {
+  load(): Promise<WorkspaceUserRecord[]>;
+  roleOptions(): string[];
+  get(id: string): Promise<WorkspaceUserRecord>;
+  save(
+    id: string | undefined,
+    values: Record<string, any>,
+    assignments: UserAssignmentIds,
+  ): Promise<WorkspaceUserRecord>;
+  changeStatus(id: string, status: 'ACTIVE' | 'SUSPENDED'): Promise<WorkspaceUserRecord>;
+}
+export const USER_API_GATEWAY = new InjectionToken<UserApiGateway>('User API gateway');

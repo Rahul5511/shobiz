@@ -9,7 +9,13 @@ import {
   NgageFieldError,
 } from '../../../design-system/index';
 import { WORKSPACE_UI_ACTIONS } from '../../models/workspace-ui-actions';
-import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
+import {
+  Component,
+  ChangeDetectionStrategy,
+  inject,
+  afterEveryRender,
+  ElementRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WorkspaceService } from '../../data-access/workspace.service';
@@ -45,6 +51,32 @@ import { RoleScopesComponent } from '../role-scopes/role-scopes';
 })
 export class RecordFormComponent {
   s = inject(WorkspaceService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private lastRoleWizard: unknown;
+  private lastRoleStep = -1;
+  constructor() {
+    afterEveryRender(() => {
+      const wizard = this.s.wizard;
+      if (
+        this.s.view !== 'form' ||
+        !['RoleBuilder', 'Admin', 'UserRoleGrant'].includes(wizard?.key)
+      ) {
+        this.lastRoleWizard = undefined;
+        this.lastRoleStep = -1;
+        return;
+      }
+      if (wizard === this.lastRoleWizard && wizard.step === this.lastRoleStep) return;
+      this.lastRoleWizard = wizard;
+      this.lastRoleStep = wizard.step;
+      this.host.nativeElement
+        .querySelector<HTMLElement>('[data-step-heading]')
+        ?.focus({ preventScroll: true });
+      this.host.nativeElement
+        .querySelector<HTMLElement>('.page-title')
+        ?.scrollIntoView?.({ block: 'start', behavior: 'instant' });
+    });
+  }
+
   keys = Object.keys;
   Object = Object;
   isArray = Array.isArray;

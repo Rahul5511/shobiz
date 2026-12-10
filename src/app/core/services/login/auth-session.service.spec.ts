@@ -9,6 +9,9 @@ import { AuthSession } from './auth-session.service';
 import { SessionTokens } from './session-tokens.service';
 import { AuthApiError, AuthUser } from '../../models/login/login.models';
 
+beforeEach(() => sessionStorage.clear());
+afterEach(() => sessionStorage.clear());
+
 describe('AuthSession', () => {
   let session: AuthSession;
   let response: Subject<AuthUser>;

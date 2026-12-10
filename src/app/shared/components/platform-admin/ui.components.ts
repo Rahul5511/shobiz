@@ -252,7 +252,7 @@ export class DataTableComponent {
             }
           </div>
           @if (createLabel) {
-            <button (click)="create.emit()" ngageButton>
+            <button [disabled]="actionsPending" (click)="create.emit()" ngageButton>
               <app-icon name="plus" />{{ createLabel }}
             </button>
           }
@@ -362,7 +362,7 @@ export class DataTableComponent {
                         {{ v }}
                       </button>
                     } @else if (event && i === 0) {
-                      <button (click)="view.emit(r)" ngageButton variant="border">{{ v }}</button>
+                      <button [disabled]="actionsPending" (click)="view.emit(r)" ngageButton variant="border">{{ v }}</button>
                     } @else if (event && i === 2 && r.cities?.length > 1) {
                       <span>{{ r.cities[0] }}</span>
                       <button
@@ -391,7 +391,7 @@ export class DataTableComponent {
                     class="icon-btn"
                     title="View full record"
                     aria-label="View full record"
-                    (click)="view.emit(r)"
+                    [disabled]="actionsPending" (click)="view.emit(r)"
                     ngageButton
                     variant="border"
                   >
@@ -399,13 +399,13 @@ export class DataTableComponent {
                   </button>
                   @if (userManagement) {
                     @if (r.values[4] === 'Disabled') {
-                      <button (click)="enableUser.emit(r)" ngageButton variant="border">
-                        Enable
+                      <button [disabled]="actionsPending" (click)="enableUser.emit(r)" ngageButton variant="border">
+                        {{ r.id === pendingUserId ? 'Enabling...' : 'Enable' }}
                       </button>
                     } @else {
                       <button
                         (click)="disableUser.emit(r)"
-                        [disabled]="r.lastAdmin"
+                        [disabled]="r.lastAdmin || actionsPending"
                         [title]="
                           r.lastAdmin
                             ? 'At least one Platform Admin must remain active'
@@ -414,7 +414,7 @@ export class DataTableComponent {
                         ngageButton
                         variant="border"
                       >
-                        Disable
+                        {{ r.id === pendingUserId ? 'Disabling...' : 'Disable' }}
                       </button>
                     }
                   }
@@ -438,7 +438,7 @@ export class DataTableComponent {
                       class="icon-btn"
                       title="Edit record"
                       aria-label="Edit record"
-                      (click)="edit.emit(r)"
+                      [disabled]="actionsPending" (click)="edit.emit(r)"
                       ngageButton
                       variant="border"
                     >
@@ -498,7 +498,7 @@ export class DataTableComponent {
                       class="icon-btn"
                       title="View history"
                       aria-label="View history"
-                      (click)="view.emit(r)"
+                      [disabled]="actionsPending" (click)="view.emit(r)"
                       ngageButton
                       variant="border"
                     >
@@ -639,6 +639,8 @@ export class DataTableComponent {
 export class RecordCardComponent {
   @Input() exportContext?: ExportContext;
   @Input() userManagement = false;
+  @Input() actionsPending = false;
+  @Input() pendingUserId: string | null = null;
   @Output() disableUser = new EventEmitter<any>();
   @Output() enableUser = new EventEmitter<any>();
   @Output() link = new EventEmitter<{ row: any; column: string; city?: string }>();

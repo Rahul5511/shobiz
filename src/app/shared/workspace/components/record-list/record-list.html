@@ -16,6 +16,8 @@
     #table
     [exportContext]="s.exportContext"
     [userManagement]="s.key === 'Admin'"
+    [actionsPending]="s.key === 'Admin' && s.userSaving()"
+    [pendingUserId]="s.key === 'Admin' ? s.userStatusPendingId() : null"
     [sortIndex]="s.key === 'Events' ? 5 : 0"
     (disableUser)="s.beginDisable($event)"
     (enableUser)="s.enableUser($event)"

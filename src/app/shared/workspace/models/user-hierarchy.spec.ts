@@ -29,4 +29,15 @@ describe('Creator hierarchy', () => {
     expect(tree[0].note).toContain('missing@example.com');
     expect(tree[1].note).toContain('cycle');
   });
+  it('links API creator IDs while keeping legacy email-based creators working', () => {
+    const rows = [
+      user('root', 'root@example.com'),
+      user('api-child', 'child@example.com', 'root'),
+      user('legacy-child', 'legacy@example.com', 'child@example.com'),
+    ];
+    const roots = buildUserHierarchy(rows);
+    expect(roots).toHaveLength(1);
+    expect(roots[0].children[0].user.id).toBe('api-child');
+    expect(roots[0].children[0].children[0].user.id).toBe('legacy-child');
+  });
 });

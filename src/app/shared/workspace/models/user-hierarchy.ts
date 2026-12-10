@@ -3,6 +3,7 @@ export interface HierarchyUser {
   values: string[];
   details?: { Roles?: string[] };
   addedBy?: string;
+  addedByLabel?: string;
 }
 export interface UserHierarchyNode {
   user: HierarchyUser;
@@ -12,18 +13,20 @@ export interface UserHierarchyNode {
 /** Preserve unknown provenance and break malformed creator cycles without hiding users. */
 export function buildUserHierarchy(users: HierarchyUser[], search = ''): UserHierarchyNode[] {
   const byEmail = new Map(users.map((user) => [user.values[1].trim().toLowerCase(), user]));
+  const byId = new Map(users.map((user) => [user.id.toLowerCase(), user]));
+  const findCreator = (value: string) => byId.get(value) || byEmail.get(value);
   const nodes = new Map(
     users.map((user) => [user.id, { user, children: [], note: '' } as UserHierarchyNode]),
   );
   const roots: UserHierarchyNode[] = [];
   for (const user of users) {
     const creator = user.addedBy?.trim().toLowerCase();
-    const parent = creator ? byEmail.get(creator) : undefined;
+    const parent = creator ? findCreator(creator) : undefined;
     const seen = new Set([user.id]);
     let ancestor = parent;
     while (ancestor && !seen.has(ancestor.id)) {
       seen.add(ancestor.id);
-      ancestor = byEmail.get(ancestor.addedBy?.trim().toLowerCase() || '');
+      ancestor = findCreator(ancestor.addedBy?.trim().toLowerCase() || '');
     }
     const node = nodes.get(user.id)!;
     if (parent && !ancestor) nodes.get(parent.id)!.children.push(node);
@@ -31,7 +34,7 @@ export function buildUserHierarchy(users: HierarchyUser[], search = ''): UserHie
       node.note = ancestor
         ? 'Creator link contains a cycle'
         : creator
-          ? 'Added by ' + user.addedBy + ' (creator not in this list)'
+          ? 'Added by ' + (user.addedByLabel || user.addedBy) + ' (creator not in this list)'
           : 'Unknown / legacy creator';
       roots.push(node);
     }

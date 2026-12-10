@@ -1,0 +1,43 @@
+.auth-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--ngage-space-2);
+  margin-block: var(--ngage-space-4);
+}
+.auth-field label {
+  margin: 0;
+  color: var(--ngage-content-primary);
+}
+.auth-field ngage-hint {
+  align-items: flex-start;
+}
+.auth-field .ngage-control[aria-invalid='true'] {
+  border-color: var(--ngage-content-negative);
+  color: var(--ngage-content-primary);
+}
+.auth-field .ngage-control[aria-invalid='true']:focus {
+  outline-color: var(--ngage-content-negative);
+}
+.password-input {
+  position: relative;
+  min-width: 0;
+}
+.password-input .ngage-control {
+  padding-right: 4.5rem;
+}
+.password-input .password-toggle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  min-width: 4rem;
+  padding: 0 var(--ngage-space-2);
+  border: 0;
+  border-radius: var(--ngage-radius-m);
+  background: transparent;
+  color: var(--ngage-content-secondary);
+  cursor: pointer;
+}
+.password-toggle:focus-visible {
+  outline: 2px solid var(--ngage-border-brand);
+  outline-offset: -3px;
+}

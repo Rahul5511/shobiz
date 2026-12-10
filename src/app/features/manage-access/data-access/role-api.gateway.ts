@@ -5,7 +5,6 @@ import {
   PermissionChange,
   PermissionFeature,
   PermissionLevel,
-  PERMISSION_FEATURES,
   legacyMapping,
 } from '../../../core/permissions/feature-permissions';
 import { normalizeRoleScopes, roleScopeSummary } from '../../../core/permissions/role-scopes';
@@ -52,28 +51,36 @@ export class ApiRoleGateway implements RoleApiGateway {
   }
 
   private features(): PermissionFeature[] {
-    const result = new Map(PERMISSION_FEATURES.map((feature) => [feature.id, { ...feature }]));
+    const result = new Map<string, PermissionFeature>();
     for (const item of this.catalog) {
       const mapping = item.code && this.mapping(item.code);
-      if (mapping && !result.has(mapping[0]))
-        result.set(mapping[0], {
-          id: mapping[0],
-          name: mapping[0].replace(/-/g, ' '),
+      if (!mapping) continue;
+      const [id, level] = mapping;
+      let feature = result.get(id);
+      if (!feature) {
+        feature = {
+          id,
+          name: item.featureName || item.code!.replace(/\.(view|manage)$/, '').replace(/_/g, ' '),
           module: item.module?.name || item.module?.code || 'Other',
-          description: item.description || '',
-        });
+          description: '',
+          manageDescription: '',
+          allowedLevels: ['N'],
+        };
+        result.set(id, feature);
+      }
+      if (item.featureName) feature.name = item.featureName;
+      const text = item.helpText || item.description || '';
+      if (level === 'V') feature.description = text;
+      else feature.manageDescription = text;
+      if (!feature.allowedLevels!.includes(level)) feature.allowedLevels!.push(level);
     }
-    return [...result.values()].map((feature) => {
-      const levels = this.catalog
-        .filter((item) => item.code && this.mapping(item.code)?.[0] === feature.id)
-        .map((item) => this.mapping(item.code!)![1]);
-      return {
-        ...feature,
-        allowedLevels: (['M', 'V', 'N'] as PermissionLevel[]).filter(
-          (level) => level === 'N' || levels.includes(level),
-        ),
-      };
-    });
+    return [...result.values()].map((feature) => ({
+      ...feature,
+      description: feature.description || feature.manageDescription || '',
+      allowedLevels: (['M', 'V', 'N'] as PermissionLevel[]).filter((level) =>
+        feature.allowedLevels!.includes(level),
+      ),
+    }));
   }
 
   permissionFeatures() {
@@ -165,7 +172,7 @@ export class ApiRoleGateway implements RoleApiGateway {
       throw new Error('The role API returned an incomplete role. Reload before saving.');
     return {
       name: role.name,
-      description: role.description,
+      description: role.description ?? undefined,
       scope: role.scope,
       permissions: role.permissions || [],
       status: role.status,

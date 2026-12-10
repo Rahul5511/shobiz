@@ -1,89 +1,124 @@
-@if (s.view === 'list') {
-  <section class="card padded">
-    <div class="user-view-switch">
-      <button
-        (click)="s.userView = 'list'"
-        [attr.aria-pressed]="s.userView === 'list'"
-        ngageButton
-        variant="border"
-      >
-        List</button
-      ><button
-        (click)="s.userView = 'hierarchy'"
-        [attr.aria-pressed]="s.userView === 'hierarchy'"
-        ngageButton
-        variant="border"
-      >
-        Hierarchy
-      </button>
-    </div>
-    @if (s.invitations[0]; as invitation) {
-      <p role="status">
-        Latest invitation for {{ invitation.name }}: {{ invitation.status }}. Roles:
-        {{ s.roleLabels(invitation.roles) }}.
-      </p>
-    }
-    @if (s.pendingAssignments.length) {
-      <h3>Work awaiting reassignment</h3>
-      <ul>
-        @for (item of s.pendingAssignments; track $index) {
-          <li>
-            {{ item.kind }}: {{ item.title
-            }}<label
-              >Assign to<select [(ngModel)]="s.pendingSuccessors[item.id]" ngageInput>
-                <option value="">Select qualified active user</option>
-                @for (user of s.successorsFor(item); track user.id) {
-                  <option [value]="user.id">{{ user.values[0] }}</option>
-                }
-              </select></label
-            ><button
-              [disabled]="!s.pendingSuccessors[item.id]"
-              (click)="s.assignPending(item, s.pendingSuccessors[item.id])"
-              ngageButton
-              variant="border"
-            >
-              Assign
-            </button>
-          </li>
-        }
-      </ul>
-    }
-  </section>
-  @if (s.userView === 'hierarchy') {
-    <section class="card padded">
-      <h2>User hierarchy</h2>
-      <label>Search hierarchy<input [(ngModel)]="s.userHierarchyQuery" ngageInput /></label>
-      <ng-template #branches let-nodes>
-        <ul class="hierarchy-tree">
-          @for (node of nodes; track node.user.id) {
-            <li>
-              <div>
-                <strong>{{ node.user.values[0] }}</strong> -
-                {{ s.roleLabels(node.user.details?.Roles || []) }} - {{ node.user.values[4] }}
-                <button (click)="s.viewRecord(node.user)" ngageButton variant="border">View</button>
-              </div>
-              @if (node.note) {
-                <small>{{ node.note }}</small>
-              }
-              @if (node.children.length) {
-                <ng-container *ngTemplateOutlet="branches; context: { $implicit: node.children }" />
-              }
-            </li>
-          }
-        </ul>
-      </ng-template>
-      @if (s.userHierarchy.length) {
-        <ng-container *ngTemplateOutlet="branches; context: { $implicit: s.userHierarchy }" />
-      } @else {
-        <p>No matching users.</p>
-      }
+<section
+  class="users-content"
+  [attr.aria-busy]="s.userReadState() === 'loading'"
+  aria-label="Users"
+>
+  @if (s.userReadState() === 'loading') {
+    <section class="users-state" role="status" aria-live="polite">
+      <span class="users-spinner" aria-hidden="true"></span>
+      <h2>Loading users</h2>
+      <p>Please wait while we retrieve the latest account details.</p>
     </section>
+  } @else if (s.userReadState() === 'error') {
+    <section class="users-state" role="alert">
+      <h2>Unable to load users</h2>
+      <p>{{ s.userReadError() }}</p>
+      <button type="button" ngageButton variant="border" (click)="s.loadApiUsers()">
+        Try again
+      </button>
+    </section>
+  } @else {
+    @if (s.view === 'list') {
+      <section class="card padded">
+        <div class="user-view-switch">
+          <button
+            (click)="s.userView = 'list'"
+            [attr.aria-pressed]="s.userView === 'list'"
+            ngageButton
+            variant="border"
+          >
+            List</button
+          ><button
+            (click)="s.userView = 'hierarchy'"
+            [attr.aria-pressed]="s.userView === 'hierarchy'"
+            ngageButton
+            variant="border"
+          >
+            Hierarchy
+          </button>
+        </div>
+        @if (!s.usersApiEnabled && s.invitations[0]; as invitation) {
+          <p role="status">
+            Latest invitation for {{ invitation.name }}: {{ invitation.status }}. Roles:
+            {{ s.roleLabels(invitation.roles) }}.
+          </p>
+        }
+        @if (s.pendingAssignments.length) {
+          <h3>Work awaiting reassignment</h3>
+          <ul>
+            @for (item of s.pendingAssignments; track $index) {
+              <li>
+                {{ item.kind }}: {{ item.title
+                }}<label
+                  >Assign to<select [(ngModel)]="s.pendingSuccessors[item.id]" ngageInput>
+                    <option value="">Select qualified active user</option>
+                    @for (user of s.successorsFor(item); track user.id) {
+                      <option [value]="user.id">{{ user.values[0] }}</option>
+                    }
+                  </select></label
+                ><button
+                  [disabled]="!s.pendingSuccessors[item.id]"
+                  (click)="s.assignPending(item, s.pendingSuccessors[item.id])"
+                  ngageButton
+                  variant="border"
+                >
+                  Assign
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+      @if (s.userView === 'hierarchy') {
+        <section class="card padded">
+          <h2>User hierarchy</h2>
+          <label>Search hierarchy<input [(ngModel)]="s.userHierarchyQuery" ngageInput /></label>
+          <ng-template #branches let-nodes>
+            <ul class="hierarchy-tree">
+              @for (node of nodes; track node.user.id) {
+                <li>
+                  <div>
+                    <strong>{{ node.user.values[0] }}</strong> -
+                    {{ s.roleLabels(node.user.details?.Roles || []) }} - {{ node.user.values[4] }}
+                    <button (click)="s.viewRecord(node.user)" ngageButton variant="border">
+                      View
+                    </button>
+                  </div>
+                  @if (node.note) {
+                    <small>{{ node.note }}</small>
+                  }
+                  @if (node.children.length) {
+                    <ng-container
+                      *ngTemplateOutlet="branches; context: { $implicit: node.children }"
+                    />
+                  }
+                </li>
+              }
+            </ul>
+          </ng-template>
+          @if (s.userHierarchy.length) {
+            <ng-container *ngTemplateOutlet="branches; context: { $implicit: s.userHierarchy }" />
+          } @else {
+            <p>No matching users.</p>
+          }
+        </section>
+      }
+    }
+    @if (s.userView === 'list' || s.view !== 'list') {
+      <app-workspace-record-list />
+    }
+    <app-workspace-record-form /><app-workspace-record-detail />
+    @if (s.disableTarget) {
+      <app-disable-user />
+    }
   }
-}
-@if (s.userView === 'list' || s.view !== 'list') {
-  <app-workspace-record-list />
-}
-<app-workspace-record-form /><app-workspace-record-detail />
-@if (s.disableTarget) {
-  <app-disable-user />
+</section>
+@if (s.userSuccess()) {
+  <ngage-alert
+    class="user-success-snackbar"
+    tone="positive"
+    dismissLabel="Dismiss user notification"
+    (dismissed)="s.userSuccess.set('')"
+    >{{ s.userSuccess() }}</ngage-alert
+  >
 }

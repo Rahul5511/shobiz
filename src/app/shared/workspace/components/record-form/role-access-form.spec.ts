@@ -278,4 +278,57 @@ describe('Role access form', () => {
     expect(buttons.some((button) => button.textContent?.trim() === 'Review roles')).toBe(true);
     expect(buttons.some((button) => button.textContent?.trim() === 'Save anyway')).toBe(true);
   });
+  it('opens subsequent role steps at the top and focuses their heading', async () => {
+    const original = HTMLElement.prototype.scrollIntoView;
+    const scroll = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scroll;
+    try {
+      s.openTask('RoleBuilder');
+      s.wizard.values['Role Name'] = 'Scroll test role';
+      s.wizard.values['Module scopes'] = normalizeRoleScopes({});
+      s.wizard.step = s.wizard.flow.steps.findIndex(
+        (step: { label: string }) => step.label === 'Permissions',
+      );
+      s.wizard.visited = s.wizard.flow.steps.length - 1;
+      const fixture = TestBed.createComponent(RecordFormComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const root = fixture.nativeElement as HTMLElement;
+      for (const label of ['Can add', 'Review']) {
+        scroll.mockClear();
+        const next = Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find((button) =>
+          button.textContent?.trim().startsWith('Next'),
+        )!;
+        next.click();
+        await fixture.whenStable();
+        expect(s.step.label).toBe(label);
+        expect(scroll).toHaveBeenCalledWith({ block: 'start', behavior: 'instant' });
+        expect(document.activeElement).toBe(root.querySelector('[data-step-heading]'));
+      }
+      fixture.destroy();
+    } finally {
+      HTMLElement.prototype.scrollIntoView = original;
+    }
+  });
+
+  it('disables both save actions with the same saving state', async () => {
+    s.openTask('RoleBuilder');
+    s.wizard.step = s.wizard.flow.steps.length - 1;
+    s.wizard.canAddWarningPending = true;
+    vi.spyOn(s, 'canAddWarning', 'get').mockReturnValue(['Account Manager']);
+    const fixture = TestBed.createComponent(RecordFormComponent);
+    fixture.detectChanges();
+    s.roleSaving.set(true);
+    await fixture.whenStable();
+    const saveButtons = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).filter((button) => button.textContent?.trim() === 'Saving...');
+    expect(saveButtons).toHaveLength(2);
+    expect(saveButtons.every((button) => button.disabled)).toBe(true);
+    s.roleSaving.set(false);
+    await fixture.whenStable();
+    expect(saveButtons.every((button) => !button.disabled)).toBe(true);
+    fixture.destroy();
+    vi.restoreAllMocks();
+  });
 });

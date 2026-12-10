@@ -1,5 +1,6 @@
 :host {
-  display: contents;
+  display: block;
+  min-width: 0;
 }
 
 .user-view-switch {
@@ -24,4 +25,57 @@ li {
 .hierarchy-tree small {
   display: block;
   color: var(--muted);
+}
+
+.users-content {
+  min-width: 0;
+}
+.users-state {
+  display: flex;
+  min-height: 18rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ngage-space-3);
+  padding: var(--ngage-space-6);
+  border: 1px solid var(--ngage-border-tertiary);
+  border-radius: var(--ngage-radius-m);
+  background: var(--ngage-background-primary);
+  text-align: center;
+}
+.users-state h2 {
+  margin: 0;
+  color: var(--ngage-content-primary);
+  font-size: var(--ngage-text-l-size);
+}
+.users-state p {
+  margin: 0;
+  color: var(--ngage-content-secondary);
+  overflow-wrap: anywhere;
+}
+.users-spinner {
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid var(--ngage-border-tertiary);
+  border-top-color: var(--ngage-content-brand);
+  border-radius: 50%;
+  animation: users-spin 800ms linear infinite;
+}
+@keyframes users-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .users-spinner {
+    animation: none;
+  }
+}
+.user-success-snackbar {
+  position: fixed;
+  z-index: 1000;
+  inset-inline-end: var(--ngage-space-4);
+  bottom: var(--ngage-space-4);
+  width: min(26rem, calc(100vw - 2 * var(--ngage-space-4)));
+  box-shadow: var(--ngage-shadow-l2);
 }

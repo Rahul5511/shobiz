@@ -1,17 +1,30 @@
-import { NgageInput, NgageAlert, NgageButton } from '../../../shared/design-system/index';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import {
+  NgageInput,
+  NgageAlert,
+  NgageButton,
+  NgageHint,
+} from '../../../shared/design-system/index';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 /** The supplied recovery journey is simulated and does not change account passwords. */
 @Component({
-  imports: [NgageInput, NgageAlert, NgageButton, ReactiveFormsModule, RouterLink],
+  imports: [NgageInput, NgageAlert, NgageButton, NgageHint, ReactiveFormsModule, RouterLink],
   host: { class: 'platform-admin' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './recovery.html',
-  styleUrl: './recovery.css',
+  styleUrls: ['./recovery.css', './auth-validation.css'],
 })
 export class Recovery {
+  private readonly emailInput = viewChild<ElementRef<HTMLInputElement>>('emailInput');
   readonly mode = inject(ActivatedRoute).snapshot.data['mode'] as string;
   private readonly router = inject(Router);
   readonly title =
@@ -23,7 +36,7 @@ export class Recovery {
   readonly error = signal('');
   readonly message = signal(this.mode === 'verify-email' ? 'Enter demo code 123456.' : '');
   readonly form = inject(FormBuilder).nonNullable.group({
-    email: [''],
+    email: ['', this.mode === 'forgot-password' ? [Validators.required, Validators.email] : []],
     password: [''],
     confirmation: [''],
     otp: [''],
@@ -33,10 +46,9 @@ export class Recovery {
     this.error.set('');
     if (this.mode === 'forgot-password') {
       const control = this.form.controls.email;
-      control.setValidators([Validators.required, Validators.email]);
-      control.updateValueAndValidity();
+      control.markAsTouched();
       if (control.invalid) {
-        this.error.set('Enter a valid email address.');
+        this.emailInput()?.nativeElement.focus();
         return;
       }
       void this.router.navigateByUrl('/reset-password');

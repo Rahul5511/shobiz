@@ -152,4 +152,60 @@ describe('API role adapter', () => {
     api.delete.mockReturnValue(throwError(() => new Error('Role in use')));
     await expect(gateway.delete('role-1')).rejects.toThrow('Role in use');
   });
+  it('builds only API catalog features and uses API names, groups and level help text', async () => {
+    TestBed.inject(PermissionsService).list = vi.fn(() =>
+      of([
+        {
+          code: 'new_feature.manage',
+          featureName: 'New feature from API',
+          helpText: 'Manage API help',
+          module: { code: 'new', name: 'New API module' },
+        },
+        {
+          code: 'new_feature.view',
+          featureName: 'New feature from API',
+          helpText: 'View API help',
+          module: { code: 'new', name: 'New API module' },
+        },
+        { code: 'new_feature.pii', featureName: null, helpText: null },
+      ]),
+    );
+    await gateway.load();
+    expect(gateway.permissionFeatures()).toEqual([
+      {
+        id: 'new-feature',
+        name: 'New feature from API',
+        module: 'New API module',
+        description: 'View API help',
+        manageDescription: 'Manage API help',
+        allowedLevels: ['M', 'V', 'N'],
+      },
+    ]);
+  });
+
+  it('saves newly introduced API permissions without a static feature definition', async () => {
+    TestBed.inject(PermissionsService).list = vi.fn(() =>
+      of([
+        { code: 'new_feature.view', featureName: 'New feature' },
+        { code: 'new_feature.manage', featureName: 'New feature' },
+      ]),
+    );
+    await gateway.load();
+    await gateway.save(undefined, {
+      'Role Name': 'API role',
+      'Role type': 'Internal',
+      'Can add': [],
+      'Feature permissions': { 'new-feature': 'M' },
+    });
+    expect(api.create.mock.calls[0][0].permissions).toEqual([
+      'new_feature.view',
+      'new_feature.manage',
+    ]);
+  });
+
+  it('does not substitute static permissions for an empty API catalog', async () => {
+    TestBed.inject(PermissionsService).list = vi.fn(() => of([]));
+    await gateway.load();
+    expect(gateway.permissionFeatures()).toEqual([]);
+  });
 });

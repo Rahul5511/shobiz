@@ -35,8 +35,9 @@ import {
   ExportContext,
   PreparedShare,
 } from '../models/review.models';
-import { Injectable, inject, signal, PendingTasks } from '@angular/core';
+import { Injectable, inject, signal, computed, PendingTasks } from '@angular/core';
 import { ROLE_API_GATEWAY, WorkspaceRoleRecord } from '../models/role-api-gateway';
+import { USER_API_GATEWAY, WorkspaceUserRecord, UserAssignmentIds } from '../models/user-api-gateway';
 import { AuthService } from '../../../core/services/login/platform-admin-session';
 import model from '../data/model';
 import QRCode from 'qrcode';
@@ -59,8 +60,23 @@ export const copy = (x: any) => JSON.parse(JSON.stringify(x));
 export class WorkspaceService {
   private readonly roleApi = inject(ROLE_API_GATEWAY, { optional: true });
   private readonly pendingTasks = inject(PendingTasks);
+  private readonly userApi = inject(USER_API_GATEWAY, { optional: true });
+  get usersApiEnabled(): boolean { return this.userApi !== null; }
+  private usersLoaded = false;
+  private userRequestPending = false;
+  readonly userReadState = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  readonly userReadError = signal('');
+  readonly userSaving = signal(false);
+  readonly userStatusPendingId = signal<string | null>(null);
+  readonly userSuccess = signal('');
+  readonly recordSaving = computed(() => this.roleSaving() || this.userSaving());
+  private readonly localUserDetails = new Map<string, Record<string, any>>();
   private roleRequestPending = false;
   private rolesLoaded = false;
+  readonly roleReadState = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  readonly roleReadError = signal('');
+  readonly roleSaving = signal(false);
+  readonly roleSaveSuccess = signal('');
   private readonly localRolePii = new Map<string, unknown>();
   auth = inject(AuthService);
   m: any = model;
@@ -218,6 +234,7 @@ export class WorkspaceService {
   readonly piiModules = PII_MODULES;
   readonly piiRows = (value: unknown) => Object.entries(normalizePii(value));
   allRoleOptions(): string[] {
+    if (this.userApi && this.usersLoaded && (this.key === 'Admin' || this.wizard?.key === 'UserRoleGrant')) return this.userApi.roleOptions();
     if (this.roleApi)
       return this.rows.RoleBuilder.filter((row: any) => row.values[4] === 'Active').map(
         (row: any) => row.values[0],
@@ -293,7 +310,7 @@ export class WorkspaceService {
       !this.wizard && this.selected
         ? this.accessForRoles([this.selected.values[0]]).permissions
         : values['Feature permissions'] || role?.permissions || {};
-    return PERMISSION_FEATURES.filter(
+    return this.roleFeatures.filter(
       (feature) => permissions[feature.id] && permissions[feature.id] !== 'N',
     ).map((feature) => [feature.name, permissions[feature.id] === 'M' ? 'Manage' : 'View']);
   }
@@ -315,11 +332,13 @@ export class WorkspaceService {
     };
     return owner.canAdd.filter((name) => exceedsAccess(this.accessForRoles([name]), owner));
   }
-  readonly roleFeatures = PERMISSION_FEATURES;
+  get roleFeatures() {
+    return this.roleApi ? this.roleApi.permissionFeatures() : PERMISSION_FEATURES;
+  }
   readonly roleModuleLevels = ['N', 'V', 'M'] as const;
   readonly roleModuleLabels = { N: 'None', V: 'View', M: 'Manage' };
   roleModuleExpanded: Record<string, boolean> = {};
-  roleFeatureCount(features = PERMISSION_FEATURES): number {
+  roleFeatureCount(features = this.roleFeatures): number {
     return features.filter(
       (feature) => (this.wizard?.values['Feature permissions']?.[feature.id] || 'N') !== 'N',
     ).length;
@@ -346,12 +365,13 @@ export class WorkspaceService {
   isPiiModule(module: string): boolean {
     return this.piiModules.some((item) => item === module);
   }
-  readonly roleFeatureGroups = [
-    ...new Set(PERMISSION_FEATURES.map((feature) => feature.module)),
-  ].map((module) => ({
-    module,
-    features: PERMISSION_FEATURES.filter((feature) => feature.module === module),
-  }));
+  get roleFeatureGroups() {
+    const features = this.roleFeatures;
+    return [...new Set(features.map((feature) => feature.module))].map((module) => ({
+      module,
+      features: features.filter((feature) => feature.module === module),
+    }));
+  }
   roleFeatureOptions(feature: any) {
     if (this.roleApi)
       return (
@@ -373,7 +393,7 @@ export class WorkspaceService {
   }
   setRoleFeature(feature: string, level: 'N' | 'V' | 'M') {
     const w = this.wizard;
-    const definition = PERMISSION_FEATURES.find((item) => item.id === feature);
+    const definition = this.roleFeatures.find((item) => item.id === feature);
     if (!definition || !this.roleFeatureOptions(definition).includes(level)) return;
     w.values['Feature permissions'] = { ...w.values['Feature permissions'], [feature]: level };
     w.grants = w.grants.filter((code: string) => legacyMapping[code]?.[0] !== feature);
@@ -639,6 +659,11 @@ export class WorkspaceService {
     this.requirementsFocus = true;
   }
   openTask(key: string, row: any = null, roleHydrated = false) {
+    if (['Admin', 'UserRoleGrant'].includes(key) && this.userApi && !roleHydrated) {
+      if (!this.can(key) || (!row && !this.canCreate(key))) { this.error = 'This role cannot perform this action.'; return; }
+      if (!this.userRequestPending && !this.userSaving()) void this.prepareApiUser(key, row);
+      return;
+    }
     if (key === 'RoleBuilder' && this.roleApi && !roleHydrated) {
       if (this.roleRequestPending) return;
       void this.prepareApiRole(row);
@@ -794,7 +819,7 @@ export class WorkspaceService {
       this.wizard.canAddAcknowledged = false;
       if (this.roleApi && !row && !draft)
         this.wizard.values['Feature permissions'] = Object.fromEntries(
-          PERMISSION_FEATURES.map((feature) => [feature.id, 'N']),
+          this.roleFeatures.map((feature) => [feature.id, 'N']),
         );
       if (row && !draft)
         this.wizard.values['Feature permissions'] = copy(
@@ -872,7 +897,7 @@ export class WorkspaceService {
     if (w.key === 'RoleBuilder') {
       w.canAddAcknowledged = false;
       if (f.label === 'Role type')
-        for (const feature of PERMISSION_FEATURES) {
+        for (const feature of this.roleFeatures) {
           const options = this.roleFeatureOptions(feature);
           const current = w.values['Feature permissions']?.[feature.id] || 'N';
           if (!options.includes(current))
@@ -966,9 +991,13 @@ export class WorkspaceService {
           .trim()
           .toLowerCase(),
       );
-    return this.allRoleOptions().filter(
+    const choices = this.userApi ? [...new Set<string>([...this.allRoleOptions(), ...(existing?.details?.Roles || [])])] : this.allRoleOptions();
+    return choices.filter(
       (role) => allowed.includes(canonicalRole(role)) || existing?.details?.Roles?.includes(role),
     );
+  }
+  userRoleLocked(role: string): boolean {
+    return !!this.userApi && hasPlatformAdmin([role]);
   }
   optionLabel(f: any, value: string) {
     if (f.label === 'User') return (this.userRow(value)?.values[0] || value) + ' (' + value + ')';
@@ -1414,7 +1443,7 @@ export class WorkspaceService {
     this.notice = 'Returned to list. Saved drafts remain available.';
   }
   save() {
-    if (this.roleRequestPending) return;
+    if (this.roleRequestPending || this.userRequestPending || this.userSaving()) return;
     this.feedbackAttempt++;
     const w = this.wizard;
     if (w?.values.Email) w.values.Email = String(w.values.Email).trim().toLowerCase();
@@ -1445,6 +1474,7 @@ export class WorkspaceService {
       }
     }
     if (w.key === 'UserRoleGrant') {
+      if (this.userApi) { void this.saveApiUser(); return; }
       const user = this.userRow(w.values.User);
       if (!user || user.values[1] !== w.values.Email) {
         this.error = 'Select a saved user.';
@@ -1477,7 +1507,7 @@ export class WorkspaceService {
         return;
       }
       if (
-        PERMISSION_FEATURES.some(
+        this.roleFeatures.some(
           (feature) =>
             !this.roleFeatureOptions(feature).includes(
               w.values['Feature permissions']?.[feature.id] || 'N',
@@ -1881,7 +1911,7 @@ export class WorkspaceService {
           (r.details?.Roles || []).map((role: string) => this.labelRole(role)).join(', '),
           this.userScope(r),
           r.values[4],
-          r.addedBy || 'Not recorded',
+          r.addedByLabel || r.addedBy || 'Not recorded',
         ];
       if (this.key === 'Events')
         values = [
@@ -1908,8 +1938,16 @@ export class WorkspaceService {
       };
     });
   }
-  viewRecord(row: any) {
+  viewRecord(row: any, roleHydrated = false) {
     row = row.source || row;
+    if (this.key === 'Admin' && this.userApi && !roleHydrated) {
+      if (!this.userRequestPending && !this.userSaving()) void this.loadApiUserDetail(row);
+      return;
+    }
+    if (this.key === 'RoleBuilder' && this.roleApi && !roleHydrated) {
+      if (!this.roleRequestPending) void this.loadApiRoleDetail(row);
+      return;
+    }
     this.requirementsFocus = false;
     if (this.key === 'Events' && !this.scopedEvents.includes(row)) return;
     if (this.key === 'Events') this.event = row.values[0];
@@ -2742,6 +2780,7 @@ export class WorkspaceService {
     );
   }
   saveReviewedUser() {
+    if (this.userApi) { void this.saveApiUser(); return; }
     const snapshot = this.reviewSnapshot();
     const w = this.wizard,
       v = copy(w.values),
@@ -2951,8 +2990,12 @@ export class WorkspaceService {
         if (matches(record.details?.[field])) add('CallingAssign', record, field, 'Calling');
     return result;
   }
-  beginDisable(candidate: any) {
+  beginDisable(candidate: any, hydrated = false) {
     const row = candidate.source || candidate;
+    if (this.userApi && !hydrated) {
+      if (!this.userRequestPending && !this.userSaving()) void this.loadApiUserDetail(row, true);
+      return;
+    }
     if (
       row.values[4] === 'Active' &&
       hasPlatformAdmin(row.details?.Roles || []) &&
@@ -3009,6 +3052,10 @@ export class WorkspaceService {
   }
   enableUser(candidate: any) {
     const row = candidate.source || candidate;
+    if (this.userApi) {
+      if (!this.userSaving() && !this.userRequestPending) void this.changeApiUserStatus(row, 'ACTIVE');
+      return;
+    }
     const snapshot = this.reviewSnapshot();
     row.values[4] = 'Active';
     if (
@@ -3026,6 +3073,7 @@ export class WorkspaceService {
     this.notice = 'User enabled.';
   }
   confirmDisable() {
+    if (this.userSaving() || this.userRequestPending) return;
     const row = this.disableTarget;
     if (!row) return;
     const snapshot = this.reviewSnapshot();
@@ -3052,6 +3100,10 @@ export class WorkspaceService {
     });
     if (transfers.some((item) => item.id && !item.user)) {
       this.error = 'Choose a qualified active successor for each item.';
+      return;
+    }
+    if (this.userApi) {
+      void this.changeApiUserStatus(row, 'SUSPENDED', transfers);
       return;
     }
     for (const { assignment, user: successor } of transfers) {
@@ -3369,10 +3421,196 @@ export class WorkspaceService {
     return true;
   }
 
+  async loadApiUsers() {
+    if (!this.userApi || this.userRequestPending || this.userSaving()) return;
+    const done = this.pendingTasks.add();
+    this.userRequestPending = true;
+    this.userReadState.set('loading');
+    this.userReadError.set('');
+    this.error = '';
+    for (const row of this.rows.Admin || []) this.localUserDetails.set(row.id, copy(row.details || {}));
+    this.rows.Admin = [];
+    try {
+      const [users, roles] = await Promise.all([this.userApi.load(), this.roleApi?.load()]);
+      if (roles) {
+        this.rows.RoleBuilder = roles.map(row => this.withLocalPii(row));
+        this.rolesLoaded = true;
+      }
+      this.rows.Admin = users.map(user => this.withLocalUser(user));
+      this.usersLoaded = true;
+      this.error = '';
+      this.userReadState.set('ready');
+    } catch (error) {
+      this.userReadError.set(this.userApiError(error));
+      this.userReadState.set('error');
+    } finally {
+      this.userRequestPending = false;
+      done();
+    }
+  }
+
+  private withLocalUser(user: WorkspaceUserRecord, values?: Record<string, any>): WorkspaceUserRecord {
+    const previous = this.rows.Admin.find((item: WorkspaceUserRecord) => item.id === user.id);
+    const local = { ...this.localUserDetails.get(user.id), ...previous?.details, ...values };
+    const details = { ...local, ...user.details };
+    const mappedClients = user.details['Mapped client IDs'];
+    if (!values && Array.isArray(mappedClients)) {
+      const client = this.rows.Clients.find((item: any) => mappedClients.includes(String(item.id)));
+      if (client) details['Client'] = client.values[0];
+    }
+    if (values) details['Access assignment'] = { ...(local['Access assignment'] || {}), ...values };
+    const result = { ...previous, ...user, details };
+    this.localUserDetails.set(user.id, copy(details));
+    return result;
+  }
+
+  private async prepareApiUser(key: string, row: any) {
+    this.key = 'Admin';
+    if (this.view !== 'list' && !row) this.view = 'list';
+    if (!this.usersLoaded) await this.loadApiUsers();
+    if (!this.usersLoaded || !this.userApi) return;
+    const done = this.pendingTasks.add();
+    this.userRequestPending = true;
+    this.userReadState.set('loading');
+    this.userReadError.set('');
+    this.error = '';
+    try {
+      const fresh = row ? this.withLocalUser(await this.userApi.get(row.id)) : null;
+      if (this.key === 'Admin') this.openTask(key, fresh, true);
+      this.userReadState.set('ready');
+    } catch (error) {
+      this.userReadError.set(this.userApiError(error));
+      this.userReadState.set('error');
+    } finally {
+      this.userRequestPending = false;
+      done();
+    }
+  }
+
+  private async loadApiUserDetail(row: WorkspaceUserRecord, disable = false) {
+    if (!this.userApi) return;
+    const done = this.pendingTasks.add();
+    const originalView = this.view;
+    this.userRequestPending = true;
+    this.userReadState.set('loading');
+    this.userReadError.set('');
+    this.error = '';
+    try {
+      const fresh = this.withLocalUser(await this.userApi.get(row.id));
+      if (this.key === 'Admin' && this.view === originalView) {
+        this.rows.Admin = this.rows.Admin.map((user: WorkspaceUserRecord) => user.id === fresh.id ? fresh : user);
+        if (disable) this.beginDisable(fresh, true);
+        else this.viewRecord(fresh, true);
+      }
+      this.userReadState.set('ready');
+    } catch (error) {
+      this.userReadError.set(this.userApiError(error));
+      this.userReadState.set('error');
+    } finally {
+      this.userRequestPending = false;
+      done();
+    }
+  }
+
+  private userAssignmentIds(values: Record<string, any>, updating: boolean): UserAssignmentIds {
+    const result: UserAssignmentIds = {};
+    const original = this.wizard?.row || this.userRow(values['Email'] || values['User']);
+    const unchangedClient = updating && values['Client'] === original?.details?.Client;
+    if (Object.hasOwn(values, 'Client') && !unchangedClient) {
+      if (!values['Client']) {
+        const existing = this.wizard?.row || this.userRow(values['Email'] || values['User']);
+        if (!updating || existing?.details?.Client) result.clientIds = [];
+      }
+      else {
+        const client = this.rows.Clients.find((row: any) => [row.id, row.values[0], row.details?.['Company Name']].includes(values['Client']));
+        if (!client?.id) throw new Error('The selected client could not be identified. Refresh the client list.');
+        result.clientIds = [String(client.id)];
+      }
+    }
+    if (!updating) {
+      const eventIds = [values['Event']].flat().filter(Boolean).map((name: string) => {
+        const event = this.rows.Events.find((row: any) => row.id === name || row.values[0] === name);
+        return Number(event?.details?.['Event code'] ?? event?.eventId ?? (typeof event?.id === 'number' ? event.id : NaN));
+      });
+      if (eventIds.length && eventIds.every((id: number) => Number.isInteger(id) && id > 0)) result.eventIds = eventIds;
+    }
+    return result;
+  }
+
+  private async saveApiUser() {
+    if (!this.userApi || this.userSaving()) return;
+    const w = this.wizard;
+    const values = copy(w.values);
+    const existing = w.row || this.userRow(values.Email || values.User);
+    if (w.key === 'UserRoleGrant' && !existing) { this.error = 'Select a saved user.'; return; }
+    if (w.key === 'UserRoleGrant') values.Name = undefined;
+    const done = this.pendingTasks.add();
+    this.userSaving.set(true);
+    this.userSuccess.set('');
+    this.error = '';
+    try {
+      const saved = this.withLocalUser(await this.userApi.save(existing?.id, values, this.userAssignmentIds(values, !!existing)), values);
+      this.rows.Admin = [saved, ...this.rows.Admin.filter((user: WorkspaceUserRecord) => user.id !== saved.id)];
+      delete this.drafts[this.draftKey()];
+      const persisted = this.persist();
+      if (this.wizard === w) { this.wizard = null; this.key = 'Admin'; this.view = 'list'; }
+      this.userReadState.set('ready');
+      this.userSuccess.set(existing ? 'User successfully updated.' : 'User created. Activation invitation requested.');
+      this.notice = '';
+      this.error = persisted ? '' : 'The account was saved, but additional profile details could not be stored in this browser.';
+    } catch (error) {
+      this.error = this.userApiError(error);
+    } finally {
+      this.userSaving.set(false);
+      done();
+    }
+  }
+
+  private async changeApiUserStatus(row: WorkspaceUserRecord, status: 'ACTIVE' | 'SUSPENDED', transfers: { assignment: RelatedAssignment; user?: any }[] = []) {
+    if (!this.userApi) return;
+    const done = this.pendingTasks.add();
+    this.userSaving.set(true);
+    this.userStatusPendingId.set(row.id);
+    this.userSuccess.set('');
+    this.error = '';
+    try {
+      const saved = this.withLocalUser(await this.userApi.changeStatus(row.id, status));
+      for (const { assignment, user } of transfers) {
+        this.moveAssignment(assignment, row.values[1], user);
+        if (!user && !this.pendingAssignments.some(item => item.id === assignment.id)) this.pendingAssignments.push({ ...assignment, previousUser: row.values[1] });
+      }
+      this.rows.Admin = this.rows.Admin.map((user: WorkspaceUserRecord) => user.id === saved.id ? saved : user);
+      this.disableTarget = null;
+      this.persist();
+      this.userSuccess.set(status === 'SUSPENDED' ? 'User successfully disabled.' : saved.values[4] === 'Pending' ? 'User reactivated. Activation invitation requested.' : 'User successfully enabled.');
+      if (status === 'SUSPENDED' && row.values[1] === this.auth.session?.email) this.auth.logout();
+    } catch (error) {
+      this.error = this.userApiError(error);
+    } finally {
+      this.userStatusPendingId.set(null);
+      this.userSaving.set(false);
+      done();
+    }
+  }
+
+  private userApiError(error: unknown): string {
+    const status = (error as { status?: number })?.status;
+    if (status === 0) return 'The server could not be reached. Please try again.';
+    if (status === 401) return 'Your session has ended. Please sign in again.';
+    if (status === 403) return 'You do not have permission to perform this user action.';
+    if (status === 404) return 'This user no longer exists. Refresh the user list.';
+    if (status === 409) return 'The account already exists or this status change is not allowed. Refresh and review the user.';
+    if (status === 400 || status === 422) return 'The server rejected the user details or selected roles. Review the form and try again.';
+    if (!status && error instanceof Error) return error.message;
+    return 'Unable to complete the user request. Please try again.';
+  }
+
   async loadApiRoles() {
     if (!this.roleApi || this.roleRequestPending) return;
     const done = this.pendingTasks.add();
     this.roleRequestPending = true;
+    this.roleReadState.set('loading');
+    this.roleReadError.set('');
     const previous = this.rows.RoleBuilder;
     for (const row of previous) {
       if (row.details?.['Contact details access'])
@@ -3384,9 +3622,12 @@ export class WorkspaceService {
       this.rows.RoleBuilder = records.map((row) => this.withLocalPii(row, previous));
       this.rolesLoaded = true;
       this.error = '';
+      this.roleReadState.set('ready');
     } catch (error) {
       this.rolesLoaded = false;
       this.error = this.roleApiError(error);
+      this.roleReadError.set(this.error);
+      this.roleReadState.set('error');
     } finally {
       this.roleRequestPending = false;
       done();
@@ -3401,16 +3642,51 @@ export class WorkspaceService {
     return row;
   }
 
+  private async loadApiRoleDetail(row: WorkspaceRoleRecord) {
+    if (!this.rolesLoaded) await this.loadApiRoles();
+    if (!this.rolesLoaded || !this.roleApi) return;
+    const done = this.pendingTasks.add();
+    const originalView = this.view;
+    this.roleRequestPending = true;
+    this.roleReadState.set('loading');
+    this.roleReadError.set('');
+    this.error = '';
+    try {
+      const fresh = this.withLocalPii(await this.roleApi.get(row.id));
+      if (this.key === 'RoleBuilder' && this.view === originalView) {
+        this.rows.RoleBuilder = this.rows.RoleBuilder.map((item: WorkspaceRoleRecord) =>
+          item.id === fresh.id ? fresh : item,
+        );
+        this.viewRecord(fresh, true);
+      }
+      this.roleReadState.set('ready');
+    } catch (error) {
+      if (this.key === 'RoleBuilder' && this.view === originalView) {
+        this.error = this.roleApiError(error);
+        this.roleReadError.set(this.error);
+        this.roleReadState.set('error');
+      } else this.roleReadState.set('ready');
+    } finally {
+      this.roleRequestPending = false;
+      done();
+    }
+  }
+
   private async prepareApiRole(row: any) {
     if (!this.rolesLoaded) await this.loadApiRoles();
     if (!this.rolesLoaded || !this.roleApi) return;
     const done = this.pendingTasks.add();
     this.roleRequestPending = true;
+    this.roleReadState.set('loading');
+    this.roleReadError.set('');
     try {
       const fresh = row ? this.withLocalPii(await this.roleApi.get(row.id)) : null;
       this.openTask('RoleBuilder', fresh, true);
+      this.roleReadState.set('ready');
     } catch (error) {
       this.error = this.roleApiError(error);
+      this.roleReadError.set(this.error);
+      this.roleReadState.set('error');
     } finally {
       this.roleRequestPending = false;
       done();
@@ -3422,6 +3698,8 @@ export class WorkspaceService {
     const draftKey = this.draftKey();
     const done = this.pendingTasks.add();
     this.roleRequestPending = true;
+    this.roleSaving.set(true);
+    this.roleSaveSuccess.set('');
     try {
       const saved = await this.roleApi!.save(w.row?.id, w.values);
       saved.details['Contact details access'] = normalizePii(w.values['Contact details access']);
@@ -3440,11 +3718,13 @@ export class WorkspaceService {
       this.error = persisted
         ? ''
         : 'Role saved, but local PII selections could not be stored in this browser.';
-      this.notice = 'Role saved.';
+      this.notice = '';
+      this.roleSaveSuccess.set(w.row ? 'Role successfully updated.' : 'Role successfully created.');
     } catch (error) {
       this.error = this.roleApiError(error);
     } finally {
       this.roleRequestPending = false;
+      this.roleSaving.set(false);
       done();
     }
   }

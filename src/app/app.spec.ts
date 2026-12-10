@@ -10,6 +10,7 @@ import { AuthenticatedLoginService } from './core/services/login/authenticated-l
 import { AuthApiError, AuthUser } from './core/models/login/login.models';
 import { By } from '@angular/platform-browser';
 import { WorkspaceComponent } from './layouts/platform-admin/platform-admin';
+import { USER_API_GATEWAY } from './shared/workspace/models/user-api-gateway';
 import { WorkspaceService } from './shared/workspace/data-access/workspace.service';
 
 describe('App', () => {
@@ -17,6 +18,8 @@ describe('App', () => {
   let api: { login: ReturnType<typeof vi.fn>; users: LoginService['users'] };
 
   beforeEach(async () => {
+    // These existing design-journey tests use the local adapter; Users API behavior has dedicated HTTP integration tests.
+    TestBed.overrideProvider(USER_API_GATEWAY, { useValue: null });
     response = new Subject<AuthUser>();
     api = { login: vi.fn(() => response.asObservable()), users: [] };
     await TestBed.configureTestingModule({
@@ -207,6 +210,31 @@ describe('App', () => {
     expect(element(harness, '#password-error').textContent).toContain('Enter your password');
     expect(document.activeElement).toBe(element(harness, '#email'));
     expect(api.login).not.toHaveBeenCalled();
+  });
+
+  it('shows associated recovery errors and clears them when the email is corrected', async () => {
+    const harness = await RouterTestingHarness.create('/forgot-password');
+    submit(harness);
+    const email = element<HTMLInputElement>(harness, '#recovery-email');
+    expect(element(harness, '#recovery-email-error').textContent).toContain(
+      'Enter your email address.',
+    );
+    expect(email.getAttribute('aria-invalid')).toBe('true');
+    expect(email.getAttribute('aria-describedby')).toBe('recovery-email-error');
+    expect(document.activeElement).toBe(email);
+    input(harness, '#recovery-email', 'invalid');
+    harness.detectChanges();
+    expect(element(harness, '#recovery-email-error').textContent).toContain(
+      'Enter a valid email address.',
+    );
+    input(harness, '#recovery-email', 'person@example.com');
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('#recovery-email-error')).toBeNull();
+    expect(email.getAttribute('aria-invalid')).toBe('false');
+    expect(email.hasAttribute('aria-describedby')).toBe(false);
+    submit(harness);
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/reset-password');
   });
 
   it('rejects malformed email addresses', async () => {

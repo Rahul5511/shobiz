@@ -18,11 +18,14 @@ export interface UserSearchParams {
 export interface CreateUserRequest {
   readonly email: string;
   readonly name: string;
+  readonly clientIds?: readonly string[];
+  readonly eventIds?: readonly number[];
   readonly roleIds: readonly string[];
 }
 
 export interface UpdateUserRequest {
   readonly name: string;
+  readonly clientIds?: readonly string[];
   /** Replaces the platform roles; PLATFORM_ADMIN remains unchanged. */
   readonly roleIds: readonly string[];
 }
@@ -54,11 +57,14 @@ export interface UserSearchItem {
   readonly phoneVerified?: boolean;
   readonly locked?: boolean;
   readonly lockedUntil?: string | null;
+  readonly addedById?: string;
+  readonly addedByName?: string | null;
   readonly roles?: readonly PlatformRoleView[];
 }
 
 export interface UserSecurityResponse extends UserSearchItem {
   readonly platformAdmin?: boolean;
+  readonly clientIds?: readonly string[];
 }
 
 export interface UserSearchResponse {
@@ -93,7 +99,7 @@ export interface RoleView {
   readonly id?: string;
   readonly code?: string;
   readonly name?: string;
-  readonly description?: string;
+  readonly description?: string | null;
   readonly scope?: RoleScope;
   readonly permissions?: readonly string[];
   readonly status?: RoleStatus;
@@ -109,6 +115,8 @@ export interface ModuleView {
 }
 
 export interface PermissionView {
+  readonly featureName?: string | null;
+  readonly helpText?: string | null;
   readonly code?: string;
   readonly description?: string;
   readonly module?: ModuleView;

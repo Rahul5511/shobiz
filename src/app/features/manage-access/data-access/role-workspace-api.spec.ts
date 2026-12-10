@@ -98,6 +98,8 @@ describe('Existing role UI with API adapter', () => {
     await vi.waitFor(() => expect(workspace.error).toContain('permission'));
     expect(adapter.save).toHaveBeenCalledTimes(1);
     expect(workspace.wizard).toBe(wizard);
+    expect(workspace.roleSaving()).toBe(false);
+    expect(workspace.roleSaveSuccess()).toBe('');
   });
 
   it('saves the existing form and retains PII locally after reloading', async () => {
@@ -135,5 +137,34 @@ describe('Existing role UI with API adapter', () => {
     expect(adapter.matrix).toHaveBeenCalledOnce();
     expect(adapter.savePermissions).toHaveBeenCalledWith([]);
     expect(localSave).not.toHaveBeenCalled();
+  });
+  it('shares one pending save, then returns to the list and announces creation', async () => {
+    await edit();
+    workspace.wizard.row = null;
+    workspace.wizard.values['Role Name'] = 'Created API role';
+    let complete!: (value: WorkspaceRoleRecord) => void;
+    adapter.save.mockImplementationOnce(
+      () =>
+        new Promise<WorkspaceRoleRecord>((resolve) => {
+          complete = resolve;
+        }),
+    );
+    workspace.save();
+    workspace.save();
+    expect(adapter.save).toHaveBeenCalledTimes(1);
+    expect(workspace.roleSaving()).toBe(true);
+    expect(workspace.roleSaveSuccess()).toBe('');
+    complete({
+      ...row,
+      id: 'created-id',
+      values: ['Created API role', '', '0 granted', 'Assigned', 'Active'],
+    });
+    await vi.waitFor(() => expect(workspace.roleSaving()).toBe(false));
+    expect(workspace.wizard).toBeNull();
+    expect(workspace.view).toBe('list');
+    expect(
+      workspace.rows.RoleBuilder.some((item: WorkspaceRoleRecord) => item.id === 'created-id'),
+    ).toBe(true);
+    expect(workspace.roleSaveSuccess()).toBe('Role successfully created.');
   });
 });

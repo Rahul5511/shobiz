@@ -40,6 +40,8 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { WorkspaceService } from '../../shared/workspace/data-access/workspace.service';
 import { ROLE_API_GATEWAY } from '../../shared/workspace/models/role-api-gateway';
+import { USER_API_GATEWAY } from '../../shared/workspace/models/user-api-gateway';
+import { ApiUserGateway } from '../../features/manage-access/data-access/user-api.gateway';
 import { ApiRoleGateway } from '../../features/manage-access/data-access/role-api.gateway';
 import { AuthService } from '../../core/services/login/platform-admin-session';
 import { IconComponent } from '../../shared/components/platform-admin/ui.components';
@@ -77,6 +79,8 @@ import { IconComponent } from '../../shared/components/platform-admin/ui.compone
   templateUrl: './platform-admin.html',
   host: { class: 'platform-admin' },
   providers: [
+    ApiUserGateway,
+    { provide: USER_API_GATEWAY, useExisting: ApiUserGateway },
     ApiRoleGateway,
     { provide: ROLE_API_GATEWAY, useExisting: ApiRoleGateway },
     WorkspaceService,
