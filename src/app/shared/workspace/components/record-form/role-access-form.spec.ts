@@ -48,6 +48,38 @@ describe('Role access form', () => {
     expect(s.wizard.step).toBe(0);
     expect(s.invalidField).toBe(field.getAttribute('data-invalid-field'));
   });
+  it('edits scopes inline without changing other access settings and reveals missing scopes', async () => {
+    s.openTask('RoleBuilder');
+    s.wizard.step = s.wizard.flow.steps.findIndex((step: any) =>
+      step.fields.some((field: any) => field.kind === 'permissions'),
+    );
+    s.setField({ label: 'Module scopes' }, normalizeRoleScopes({}));
+    const fixture = TestBed.createComponent(RecordFormComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('app-role-scopes')).toBeNull();
+    expect(root.querySelectorAll('.inline-module-scope select')).toHaveLength(s.roleFeatureGroups.length);
+    const permissions = { ...s.wizard.values['Feature permissions'] };
+    const pii = { ...s.wizard.values['Contact details access'] };
+    const scopes = { ...s.wizard.values['Module scopes'] };
+    const events = root.querySelector<HTMLSelectElement>('#role-scope-Events')!;
+    expect(events.closest('.role-module-header')?.querySelector('.module-permission-options')).not.toBeNull();
+    events.value = 'All';
+    events.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(s.wizard.values['Module scopes']).toEqual({ ...scopes, Events: 'All' });
+    expect(s.wizard.values['Feature permissions']).toEqual(permissions);
+    expect(s.wizard.values['Contact details access']).toEqual(pii);
+    s.setField({ label: 'Module scopes' }, { ...scopes, Events: '' });
+    s.next();
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    expect(s.invalidField).toBe('Module scopes');
+    expect(root.querySelectorAll('.inline-module-scope [aria-invalid="true"]')).toHaveLength(1);
+    expect(events.getAttribute('aria-describedby')).toBe('role-scope-error-Events');
+    expect(root.querySelector('[data-invalid-field="Module scopes"]')?.contains(events)).toBe(true);
+    fixture.destroy();
+  });
   it('selects multiple target audiences with shared checkboxes and retains the Others field behavior', async () => {
     s.openTask('Events');
     const fixture = TestBed.createComponent(RecordFormComponent);
@@ -201,6 +233,38 @@ describe('Role access form', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Manage user access');
     expect(fixture.nativeElement.textContent).not.toContain('Assign scoped permissions');
   });
+  it('shows the selected access message directly for module and custom feature permissions', async () => {
+    s.openTask('RoleBuilder');
+    s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Permissions');
+    const group = s.roleFeatureGroups.find((group) => group.module === 'Events')!;
+    const fixture = TestBed.createComponent(RecordFormComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const module = () => Array.from(root.querySelectorAll('.role-permission-module'))
+      .find((element) => element.querySelector('.role-module-title')?.textContent?.trim() === 'Events')!;
+    const choose = async (level: string) => {
+      const button = Array.from(module().querySelectorAll<HTMLButtonElement>('.module-permission-options button'))
+        .find((button) => button.textContent?.trim() === level)!;
+      button.click();
+      await fixture.whenStable();
+    };
+    const descriptions = () => Array.from(module().querySelectorAll('.role-feature-row > div > p'))
+      .map((element) => element.textContent?.trim());
+    await choose('View');
+    expect(descriptions()).toEqual(group.features.map((feature) => feature.description));
+    await choose('Manage');
+    expect(descriptions()).toEqual(group.features.map((feature) => feature.manageDescription));
+    s.setRoleFeature(group.features[0].id, 'V');
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    expect(s.roleModuleLevel(group)).toBe('Custom');
+    expect(descriptions()).toEqual([group.features[0].description, group.features[1].manageDescription]);
+    await choose('None');
+    expect(descriptions()).toEqual(group.features.map(() => 'No access to this feature.'));
+    expect(module().querySelector('details')).toBeNull();
+    expect(module().textContent).not.toContain('Manage access details');
+    fixture.destroy();
+  });
   it('propagates module access, derives Custom from child changes and preserves PII', () => {
     s.openTask('RoleBuilder');
     const group = s.roleFeatureGroups.find((group) => group.module === 'Database')!;
@@ -225,20 +289,26 @@ describe('Role access form', () => {
         .fields.some((field: any) => field.kind === 'modulescopes'),
     ).toBe(true);
   });
-  it('opens modules only through permission choices and resets expansion for the next role', () => {
+  it('toggles modules without changing access and resets expansion for the next role', () => {
     s.openTask('RoleBuilder');
     s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Permissions');
     const fixture = TestBed.createComponent(RecordFormComponent);
     fixture.detectChanges();
     const module = fixture.nativeElement.querySelector('.role-permission-module') as HTMLElement;
     expect(module.querySelector('.role-feature-row')).toBeNull();
+    const permissions = { ...s.wizard.values['Feature permissions'] };
     (module.querySelector('.role-module-title') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(module.querySelector('.role-feature-row')).not.toBeNull();
+    expect(module.querySelector('.role-module-identity')?.getAttribute('aria-expanded')).toBe('true');
+    expect(s.wizard.values['Feature permissions']).toEqual(permissions);
+    (module.querySelector('.role-module-identity') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(module.querySelector('.role-feature-row')).toBeNull();
     (module.querySelector('.module-permission-options button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(module.querySelector('.role-feature-row')).not.toBeNull();
-    expect(module.textContent).toContain('Create and edit clients, add and remove client contacts');
+    expect(module.textContent).toContain('No access to this feature.');
     s.openTask('RoleBuilder');
     expect(Object.keys(s.roleModuleExpanded)).toHaveLength(0);
   });
@@ -277,5 +347,72 @@ describe('Role access form', () => {
     ) as HTMLButtonElement[];
     expect(buttons.some((button) => button.textContent?.trim() === 'Review roles')).toBe(true);
     expect(buttons.some((button) => button.textContent?.trim() === 'Save anyway')).toBe(true);
+  });
+  it('removes selected roles through chip buttons without opening the dropdown', async () => {
+    s.openTask('RoleBuilder');
+    s.reviewCanAdd();
+    const roles = s.allRoleOptions().slice(0, 2);
+    roles.forEach((role) => s.toggleCanAdd(role, true));
+    const fixture = TestBed.createComponent(RecordFormComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const trigger = root.querySelector<HTMLButtonElement>('[id="Can add"]')!;
+    const remove = () => root.querySelector<HTMLButtonElement>('.remove-role')!;
+    expect(remove().getAttribute('aria-label')).toBe('Remove ' + s.labelRole(roles[0]));
+    remove().click();
+    await fixture.whenStable();
+    expect(s.wizard.values['Can add']).toEqual([roles[1]]);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+    remove().click();
+    await fixture.whenStable();
+    expect(s.wizard.values['Can add']).toEqual([]);
+    expect(root.querySelector('.selected-roles')).toBeNull();
+    expect(trigger.textContent).toContain('Select roles');
+    fixture.destroy();
+  });
+  it('selects and searches multiple Can add roles in Permissions and returns there from warnings', async () => {
+    s.openTask('RoleBuilder');
+    expect(s.wizard.flow.steps.some((step: any) => step.label === 'Can add')).toBe(false);
+    s.reviewCanAdd();
+    const fixture = TestBed.createComponent(RecordFormComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const trigger = root.querySelector<HTMLButtonElement>('[id="Can add"]')!;
+    expect(trigger.textContent).toContain('Select roles');
+    trigger.click();
+    await fixture.whenStable();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    const options = Array.from(root.querySelectorAll<HTMLInputElement>('app-can-add-select input[type="checkbox"]'));
+    const roles = s.allRoleOptions();
+    options[0].click();
+    options[1].click();
+    await fixture.whenStable();
+    expect(s.wizard.values['Can add']).toEqual(roles.slice(0, 2));
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(root.querySelector('.selected-roles')?.textContent).toContain(s.labelRole(roles[0]));
+    const search = root.querySelector<HTMLInputElement>('#can-add-search')!;
+    search.value = 'no-role-matches-this';
+    search.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(root.textContent).toContain('No matching roles.');
+    expect(s.wizard.values['Can add']).toEqual(roles.slice(0, 2));
+    root.querySelector<HTMLButtonElement>('[aria-label="Close popover"]')!.click();
+    await fixture.whenStable();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+    trigger.click();
+    await fixture.whenStable();
+    const selected = root.querySelectorAll<HTMLInputElement>('app-can-add-select input[type="checkbox"]:checked');
+    selected.forEach((checkbox) => checkbox.click());
+    await fixture.whenStable();
+    expect(s.wizard.values['Can add']).toEqual([]);
+    s.wizard.step = s.wizard.flow.steps.length - 1;
+    fixture.componentInstance.reviewCanAdd();
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    expect(s.step.label).toBe('Permissions');
+    expect(document.activeElement?.id).toBe('Can add');
+    fixture.destroy();
   });
 });

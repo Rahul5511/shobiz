@@ -506,6 +506,22 @@ describe('Approved Platform Admin review workflows', () => {
     restored.openTask('RoleBuilder', row);
     expect(restored.wizard.values['Module scopes']).toEqual(scopes);
   });
+  it('restores legacy Can add drafts into Permissions without losing selected roles', () => {
+    s.openTask('RoleBuilder');
+    s.toggleCanAdd('Super User', true);
+    s.saveDraft();
+    const draft = s.drafts[s.draftKey()];
+    draft.flow = structuredClone(draft.flow);
+    const review = draft.flow.steps.pop();
+    draft.flow.steps.push({ label: 'Can add', fields: [] }, review);
+    draft.step = draft.flow.steps.length - 2;
+    draft.visited = draft.step;
+    s.cancel();
+    s.openTask('RoleBuilder');
+    expect(s.step.label).toBe('Permissions');
+    expect(s.wizard.flow.steps[s.wizard.visited].label).toBe('Permissions');
+    expect(s.wizard.values['Can add']).toEqual(['Super User']);
+  });
   it('rejects invalid module scopes and rolls saved scopes back if storage fails', () => {
     const row = s.rows.RoleBuilder.find((role: any) => !role.locked);
     const before = JSON.stringify(row);

@@ -15,7 +15,7 @@ describe('Role module scope controls', () => {
     expect(root.querySelector('[id="role-scope-error-Events"]')?.textContent).toContain('Events');
     fixture.destroy();
   });
-  it('renders all modules, emits independent changes and keeps feature exceptions read-only', async () => {
+  it('renders all modules, emits independent changes and hides fixed feature scopes', async () => {
     const fixture = TestBed.createComponent(RoleScopesComponent);
     const values = normalizeRoleScopes({});
     fixture.componentRef.setInput('value', values);
@@ -32,10 +32,7 @@ describe('Role module scope controls', () => {
     await fixture.whenStable();
     expect(changed).toHaveBeenCalledWith({ ...values, Events: 'All' });
     expect(values['Events']).toBe('Assigned');
-    const fixed = root.querySelector('.fixed-scopes')!;
-    expect(fixed.textContent).toContain('Calling work (own records)');
-    expect(fixed.textContent).toContain('Own');
-    expect(fixed.querySelector('select')).toBeNull();
+    expect(root.querySelector('.fixed-scopes')).toBeNull();
     fixture.destroy();
   });
 });

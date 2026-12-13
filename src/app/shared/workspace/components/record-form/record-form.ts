@@ -9,7 +9,8 @@ import {
   NgageFieldError,
 } from '../../../design-system/index';
 import { WORKSPACE_UI_ACTIONS } from '../../models/workspace-ui-actions';
-import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, afterNextRender, Injector, ElementRef } from '@angular/core';
+import { CanAddSelect } from './can-add-select';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WorkspaceService } from '../../data-access/workspace.service';
@@ -19,12 +20,14 @@ import {
 } from '../../../components/platform-admin/ui.components';
 import { RecordReviewComponent } from '../record-review/record-review';
 import { RoleScopesComponent } from '../role-scopes/role-scopes';
+import { ModuleScope } from '../../../../core/permissions/role-scopes';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-workspace-record-form',
   standalone: true,
   imports: [
+    CanAddSelect,
     EventFieldsComponent,
     NgageButton,
     NgageRevealFeedback,
@@ -44,11 +47,29 @@ import { RoleScopesComponent } from '../role-scopes/role-scopes';
   styleUrl: './record-form.css',
 })
 export class RecordFormComponent {
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  reviewCanAdd() {
+    this.s.reviewCanAdd();
+    this.s.wizard.canAddWarningPending = false;
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('[id="Can add"]')?.focus(), { injector: this.injector });
+  }
   s = inject(WorkspaceService);
   keys = Object.keys;
   Object = Object;
   isArray = Array.isArray;
   readonly actions = inject(WORKSPACE_UI_ACTIONS);
+  setModuleScope(module: string, scope: ModuleScope) {
+    if (!['All', 'Assigned', 'Own'].includes(scope)) return;
+    this.s.setField(
+      { label: 'Module scopes' },
+      { ...this.s.wizard.values['Module scopes'], [module]: scope },
+    );
+  }
+  invalidModuleScope(module: string) {
+    return !!this.s.error && this.s.invalidField === 'Module scopes' &&
+      !['All', 'Assigned', 'Own'].includes(this.s.wizard.values['Module scopes']?.[module]);
+  }
   toggleTargetAudience(option: string, checked: boolean) {
     const selected: string[] = this.s.wizard.values['Target Audience'] || [];
     this.s.setField(

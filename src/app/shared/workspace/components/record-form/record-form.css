@@ -5,6 +5,11 @@
 .field > label {
   margin-bottom: var(--ngage-space-2);
 }
+.can-add-field > label {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
 
 .review-contact-fields:not(.cs-manager-row) > label > input,
 .review-contact-fields:not(.cs-manager-row) > label > select {
@@ -218,16 +223,24 @@
 }
 .role-module-header {
   display: grid;
-  grid-template-columns: minmax(160px, 1fr) auto 240px;
+  grid-template-columns: 180px max-content 200px 172px;
+  justify-content: space-between;
   align-items: end;
-  column-gap: 32px;
-  row-gap: 16px;
-  padding: 16px 20px;
+  column-gap: 12px;
+  row-gap: 12px;
+  padding: 12px 16px;
 }
 .role-permission-module:has(.role-feature-row) {
   background: var(--ngage-background-hover);
 }
 .role-module-identity {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   align-self: center;
   display: flex;
   align-items: center;
@@ -235,6 +248,7 @@
   min-width: 0;
 }
 .role-module-title {
+  display: block;
   margin: 0;
   font-size: 13px;
   font-weight: 600;
@@ -247,6 +261,13 @@
   border-bottom: 1.5px solid var(--ngage-content-tertiary);
   transform: rotate(-45deg);
   flex: 0 0 6px;
+}
+.role-module-identity:focus-visible {
+  outline: 2px solid var(--ngage-border-brand);
+  outline-offset: 4px;
+}
+.role-module-identity .module-feature-count {
+  display: block;
 }
 .module-chevron.expanded {
   transform: rotate(45deg);
@@ -305,10 +326,33 @@
   font-size: 11px;
   color: var(--ngage-content-tertiary);
 }
+.inline-module-scope {
+  grid-column: 4;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.inline-module-scope label {
+  font-size: 11px;
+  color: var(--ngage-content-tertiary);
+}
+.inline-module-scope select.ngage-control {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 20px;
+}
+.inline-module-scope .field-error {
+  grid-column: 1 / -1;
+}
 .inline-pii.ngage-radio-card .ngage-radio-options {
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: 4px 8px;
 }
 .inline-pii.ngage-radio-card .ngage-radio-options .ngage-radio-option {
   flex: 0 0 auto;
@@ -339,23 +383,20 @@
 .role-feature-row app-permission-options {
   flex: none;
 }
-.feature-access-details {
-  margin-top: 6px;
-  font-size: 11px;
-  color: var(--ngage-content-tertiary);
-}
-.feature-access-details summary {
-  cursor: pointer;
-  width: fit-content;
-}
-@container permission-editor (max-width: 760px) {
+@container permission-editor (max-width: 880px) {
   .role-module-header {
-    grid-template-columns: minmax(130px, 1fr) auto;
-    gap: 16px;
-    padding: 14px 16px;
+    grid-template-columns: 180px max-content;
+    justify-content: start;
+    gap: 12px;
   }
   .inline-pii {
-    grid-column: 1 / -1;
+    grid-column: 1;
+  }
+  .inline-module-scope {
+    grid-column: 2;
+    grid-row: 2;
+    width: 172px;
+    justify-self: start;
   }
   .permission-editor-heading {
     padding: 16px;
@@ -363,9 +404,10 @@
     gap: 10px;
   }
 }
-@container permission-editor (max-width: 420px) {
+@container permission-editor (max-width: 520px) {
   .role-module-header {
     grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
     gap: 12px;
   }
   .module-permission-options {
@@ -376,6 +418,12 @@
     grid-column: 1;
     margin-left: 18px;
   }
+  .inline-module-scope {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-left: 18px;
+  }
   .role-feature-row {
     flex-direction: column;
     gap: 10px;
@@ -384,7 +432,8 @@
   }
   .module-permission-options button,
   .custom-permission,
-  .inline-pii label {
+  .inline-pii label,
+  .inline-module-scope select.ngage-control {
     min-height: 40px;
   }
 }

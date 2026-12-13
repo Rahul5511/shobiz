@@ -524,12 +524,7 @@
                 "Response": "No PII"
               },
               "required": false
-            }
-          ]
-        },
-        {
-          "label": "Can add",
-          "fields": [
+            },
             {
               "label": "Can add",
               "kind": "canadd",
