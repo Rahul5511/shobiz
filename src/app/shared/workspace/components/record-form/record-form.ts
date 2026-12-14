@@ -15,7 +15,6 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WorkspaceService } from '../../data-access/workspace.service';
 import {
-  DataTableComponent,
   IconComponent,
 } from '../../../components/platform-admin/ui.components';
 import { RecordReviewComponent } from '../record-review/record-review';
@@ -40,7 +39,6 @@ import { ModuleScope } from '../../../../core/permissions/role-scopes';
     IconComponent,
     RecordReviewComponent,
     RoleScopesComponent,
-    DataTableComponent,
     PermissionOptions,
   ],
   templateUrl: './record-form.html',

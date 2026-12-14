@@ -145,60 +145,22 @@ describe('Role access form', () => {
     expect(s.wizard.values['Secondary contacts']).toEqual([]);
     expect(root.querySelector('.review-contact-fields')).toBeNull();
   });
-  it('explains roles without access and replaces the message when permissions become available', async () => {
-    s.openTask('Admin');
-    s.wizard.step = s.wizard.flow.steps.findIndex(
-      (step: any) => step.label === 'Roles & Assignment',
-    );
-    s.setField({ label: 'Roles' }, ['DB Head']);
-    const access = vi.spyOn(s, 'userAccessPreview', 'get').mockReturnValue([]);
-    const fixture = TestBed.createComponent(RecordFormComponent);
-    await fixture.whenStable();
-    const root = fixture.nativeElement as HTMLElement;
-    expect(root.textContent).toContain('The selected roles have no access yet.');
-    expect(root.textContent).toContain('This preview will update automatically');
-    expect(root.querySelectorAll('app-data-table')).toHaveLength(0);
-    access.mockRestore();
-    fixture.changeDetectorRef.markForCheck();
-    await fixture.whenStable();
-    expect(root.textContent).not.toContain('The selected roles have no access yet.');
-    expect(root.querySelectorAll('app-data-table')).toHaveLength(2);
-    fixture.destroy();
-  });
-  it('keeps access preview empty until roles are selected and resets after removing them', async () => {
-    s.openTask('Admin');
-    const fixture = TestBed.createComponent(RecordFormComponent);
-    fixture.changeDetectorRef.markForCheck();
-    await fixture.whenStable();
-    const preview = () =>
-      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('h3'))
-        .find((heading) => heading.textContent === 'Access preview')!
-        .closest('section')!;
-    expect(preview().textContent).toContain('Select a role to preview access.');
-    expect(preview().querySelectorAll('app-data-table')).toHaveLength(0);
-    expect(preview().textContent).not.toContain('No client, event or city assignment');
-    s.setField({ label: 'Roles' }, ['DB Head', 'Super User']);
-    fixture.changeDetectorRef.markForCheck();
-    await fixture.whenStable();
-    expect(preview().querySelectorAll('app-data-table')).toHaveLength(2);
-    expect(preview().textContent).toContain('All');
-    expect(preview().textContent).toContain('With PII');
-    expect(preview().textContent).toContain('Platform Admin');
-    expect(preview().textContent).not.toContain('Select a role to preview access.');
-    s.wizard.step = s.wizard.flow.steps.findIndex(
-      (step: any) => step.label === 'Roles & Assignment',
-    );
-    s.setField({ label: 'Roles' }, ['DB Head']);
-    fixture.changeDetectorRef.markForCheck();
-    await fixture.whenStable();
-    expect(preview().textContent).not.toContain('Platform Admin');
-    s.setField({ label: 'Roles' }, []);
-    fixture.changeDetectorRef.markForCheck();
-    await fixture.whenStable();
-    expect(preview().textContent).toContain('Select a role to preview access.');
-    expect(preview().querySelectorAll('app-data-table')).toHaveLength(0);
-    expect(preview().querySelectorAll('.chip')).toHaveLength(0);
-    fixture.destroy();
+  it('omits access preview from create and edit user forms while retaining role assignment', async () => {
+    for (const row of [null, s.rows.Admin[0]]) {
+      s.openTask('Admin', row);
+      const fixture = TestBed.createComponent(RecordFormComponent);
+      s.wizard.step = s.wizard.flow.steps.findIndex(
+        (step: any) => step.label === 'Roles & Assignment',
+      );
+      s.setField({ label: 'Roles' }, ['DB Head']);
+      await fixture.whenStable();
+      const root = fixture.nativeElement as HTMLElement;
+      expect(root.textContent).not.toContain('Access preview');
+      expect(root.textContent).not.toContain('Access combines all selected roles');
+      expect(root.textContent).toContain('Roles');
+      expect(root.querySelectorAll('app-data-table')).toHaveLength(0);
+      fixture.destroy();
+    }
   });
   it('renders grouped PII radios and changes the selected module only', async () => {
     s.openTask('RoleBuilder');
