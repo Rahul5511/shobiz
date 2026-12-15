@@ -417,7 +417,7 @@ export class WorkspaceService {
     );
   }
   reviewCanAdd() {
-    this.wizard.step = this.wizard.flow.steps.findIndex((step: any) => step.label === 'Can add');
+    this.wizard.step = this.wizard.flow.steps.findIndex((step: any) => step.label === 'Permissions');
     this.wizard.canAddAcknowledged = false;
   }
   get roleName() {
@@ -781,8 +781,8 @@ export class WorkspaceService {
           this.wizard.values[field.label] = copy(field.value);
       this.wizard.step = Math.min(this.wizard.step, f.steps.length - 1);
       this.wizard.visited = Math.min(this.wizard.visited, f.steps.length - 1);
-      const stepIndex = f.steps.findIndex((step: any) => step.label === stepLabel);
-      const visitedIndex = f.steps.findIndex((step: any) => step.label === visitedLabel);
+      const stepIndex = f.steps.findIndex((step: any) => step.label === (key === 'RoleBuilder' && stepLabel === 'Can add' ? 'Permissions' : stepLabel));
+      const visitedIndex = f.steps.findIndex((step: any) => step.label === (key === 'RoleBuilder' && visitedLabel === 'Can add' ? 'Permissions' : visitedLabel));
       if (stepIndex >= 0) this.wizard.step = stepIndex;
       if (visitedIndex >= 0) this.wizard.visited = Math.max(this.wizard.step, visitedIndex);
     }

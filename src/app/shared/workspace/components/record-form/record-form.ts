@@ -1,6 +1,8 @@
 import { EventFieldsComponent } from '../event-fields/event-fields';
 import { PermissionOptions } from '../../../components/permission-options/permission-options';
 import {
+  NgageIcon,
+  NgagePopover,
   NgageButton,
   NgageNav,
   NgageChoice,
@@ -32,6 +34,8 @@ import { RoleScopesComponent } from '../role-scopes/role-scopes';
   standalone: true,
   imports: [
     EventFieldsComponent,
+    NgageIcon,
+    NgagePopover,
     NgageButton,
     NgageRevealFeedback,
     NgageFieldError,
@@ -47,7 +51,7 @@ import { RoleScopesComponent } from '../role-scopes/role-scopes';
     PermissionOptions,
   ],
   templateUrl: './record-form.html',
-  styleUrl: './record-form.css',
+  styleUrls: ['./record-form.css', './role-access.css'],
 })
 export class RecordFormComponent {
   s = inject(WorkspaceService);
@@ -56,6 +60,11 @@ export class RecordFormComponent {
   private lastRoleStep = -1;
   constructor() {
     afterEveryRender(() => {
+      if (this.focusCanAdd) {
+        this.host.nativeElement.querySelector<HTMLElement>('#can-add-trigger')?.focus();
+        this.focusCanAdd = false;
+        this.lastRoleStep = this.s.wizard.step;
+      }
       const wizard = this.s.wizard;
       if (
         this.s.view !== 'form' ||
@@ -77,6 +86,19 @@ export class RecordFormComponent {
     });
   }
 
+  canAddOpen = false;
+  canAddSearch = '';
+  private focusCanAdd = false;
+  filteredCanAddRoles() {
+    return this.s.allRoleOptions().filter((role: string) => this.s.labelRole(role).toLowerCase().includes(this.canAddSearch.trim().toLowerCase()));
+  }
+  setModuleScope(module: string, value: string) {
+    this.s.setField({ label: 'Module scopes' }, { ...this.s.wizard.values['Module scopes'], [module]: value });
+  }
+  reviewCanAdd() {
+    this.s.reviewCanAdd();
+    this.focusCanAdd = true;
+  }
   keys = Object.keys;
   Object = Object;
   isArray = Array.isArray;

@@ -42,7 +42,7 @@
       @if (s.step.label !== 'Review') {
         <div class="form-grid" [class.event-form-grid]="w.key === 'Events'">
           @for (f of s.step.fields; track f) {
-            @if (s.fieldVisible(f) && !(w.key === 'RoleBuilder' && f.kind === 'piiaccess')) {
+            @if (s.fieldVisible(f) && !(w.key === 'RoleBuilder' && ['piiaccess', 'modulescopes'].includes(f.kind))) {
               @if (w.key === 'Clients' && f.label === 'Client logo') {
                 <h3 class="full-width">Branding</h3>
               }
@@ -60,6 +60,7 @@
               }
               <div
                 class="field"
+                [class.can-add-field]="f.kind === 'canadd'"
                 [attr.data-invalid-field]="s.error && s.invalidField === f.label ? f.label : null"
                 [ngageFieldError]="s.error && s.invalidField === f.label ? s.error : ''"
                 #feedback="ngageFieldError"
@@ -136,15 +137,24 @@
                       Choose the roles this role may assign when adding users. Leave empty to
                       prevent adding roles.
                     </p>
-                    @for (role of s.allRoleOptions(); track role) {
-                      <label class="checkbox-label"
-                        ><input
-                          type="checkbox"
-                          [checked]="w.values[f.label]?.includes(role)"
-                          (change)="s.toggleCanAdd(role, $any($event.target).checked)"
-                        />{{ s.labelRole(role) }}</label
-                      >
-                    }
+                    <div class="can-add-chips">
+                      @for (role of w.values[f.label] || []; track role) {
+                        <span class="can-add-chip">{{ s.labelRole(role) }}
+                          <button type="button" [attr.aria-label]="'Remove ' + s.labelRole(role)" (click)="s.toggleCanAdd(role, false)"><ngage-icon name="cancel-01" /></button>
+                        </span>
+                      }
+                    </div>
+                    <div #canAddTrigger><button id="can-add-trigger" type="button" ngageButton variant="border" class="can-add-trigger" [attr.aria-expanded]="canAddOpen" aria-haspopup="dialog" (click)="canAddOpen = !canAddOpen">
+                      <span>{{ w.values[f.label]?.length ? w.values[f.label].length + ' roles selected' : 'Select roles' }}</span><app-icon name="chevron" />
+                    </button></div>
+                    <ngage-popover [isOpen]="canAddOpen" [anchor]="canAddTrigger" heading="Select roles" (dismissed)="canAddOpen = false">
+                      <input ngageInput type="search" aria-label="Search roles" placeholder="Search roles" [(ngModel)]="canAddSearch" />
+                      <div class="can-add-options">
+                        @for (role of filteredCanAddRoles(); track role) {
+                          <label class="checkbox-label"><input type="checkbox" ngageChoice="checkbox" [checked]="w.values[f.label]?.includes(role)" (change)="s.toggleCanAdd(role, $any($event.target).checked)" />{{ s.labelRole(role) }}</label>
+                        } @empty { <p>No roles found.</p> }
+                      </div>
+                    </ngage-popover>
                     @if (s.canAddWarning.length) {
                       <p role="status">
                         These roles grant wider access than this role:
@@ -176,7 +186,7 @@
                         @for (group of s.roleFeatureGroups; track group.module) {
                           <section class="role-permission-module">
                             <div class="role-module-header">
-                              <div class="role-module-identity">
+                              <button type="button" class="role-module-identity" [attr.aria-expanded]="!!s.roleModuleExpanded[group.module]" [attr.aria-controls]="'role-module-' + group.module" (click)="s.roleModuleExpanded[group.module] = !s.roleModuleExpanded[group.module]">
                                 <span
                                   class="module-chevron"
                                   [class.expanded]="s.roleModuleExpanded[group.module]"
@@ -189,7 +199,7 @@
                                     {{ group.features.length }} features set
                                   </p>
                                 </div>
-                              </div>
+                              </button>
                               <div
                                 class="module-permission-options"
                                 role="group"
@@ -249,6 +259,11 @@
                                   </div>
                                 </fieldset>
                               }
+                              <label class="module-scope" [for]="'role-scope-' + group.module"><span>Scope</span>
+                                <select ngageInput [id]="'role-scope-' + group.module" [ngModel]="w.values['Module scopes'][group.module] || ''" (ngModelChange)="setModuleScope(group.module, $event)" required [attr.aria-invalid]="s.error && s.invalidField === 'Module scopes' && !w.values['Module scopes'][group.module] ? 'true' : null">
+                                  <option value="" disabled>Please select</option><option value="All">All</option><option value="Assigned">Assigned</option><option value="Own">Own</option>
+                                </select>
+                              </label>
                             </div>
                             @if (s.roleModuleExpanded[group.module]) {
                               <div [id]="'role-module-' + group.module">
@@ -256,11 +271,7 @@
                                   <div class="role-feature-row">
                                     <div>
                                       <strong>{{ feature.name }}</strong>
-                                      <p>{{ feature.description }}</p>
-                                      <details class="feature-access-details">
-                                        <summary>Manage access details</summary>
-                                        <p>{{ feature.manageDescription }}</p>
-                                      </details>
+                                      <p>{{ w.values['Feature permissions'][feature.id] === 'M' ? feature.manageDescription : w.values['Feature permissions'][feature.id] === 'V' ? feature.description : 'No access to this feature.' }}</p>
                                     </div>
                                     <app-permission-options
                                       [label]="feature.name + ' permission'"
@@ -677,19 +688,13 @@
         }
       </section>
     }
-    @if (w.key === 'RoleBuilder' && s.step.label !== 'Review') {
-      <section class="padded">
-        <h3>Access summary</h3>
-        <app-data-table [headers]="['Feature', 'Access']" [data]="s.roleSummary()" />
-      </section>
-    }
     @if (w.canAddWarningPending && s.canAddWarning.length) {
       <section class="padded" role="alert" [ngageRevealFeedback]="s.feedbackAttempt">
         <h3>Review roles with wider access</h3>
         <p>{{ s.roleLabels(s.canAddWarning) }} can grant more access than this role holds.</p>
         <button
           [disabled]="s.recordSaving()"
-          (click)="s.reviewCanAdd(); w.canAddWarningPending = false"
+          (click)="reviewCanAdd(); w.canAddWarningPending = false"
           ngageButton
           variant="border"
         >
