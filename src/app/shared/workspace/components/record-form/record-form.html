@@ -560,6 +560,17 @@
                           <option [value]="option"></option>
                         }
                       </datalist>
+                    } @else if (['Admin', 'UserRoleGrant'].includes(w.key) && f.multi && ['Roles', 'Event', 'City'].includes(f.label)) {
+                      <app-workspace-multi-select
+                        [controlId]="f.label" [label]="f.label" [options]="s.options(f)"
+                        [labels]="multiSelectLabels(f)" [value]="w.values[f.label] || []"
+                        [disabled]="s.locked(f)" [allowSelectAll]="['Event', 'City'].includes(f.label)"
+                        [chipLimit]="(w.values[f.label] || []).length"
+                        [invalid]="!!s.error && s.invalidField === f.label"
+                        [errorId]="s.error && s.invalidField === f.label ? feedback.errorId : ''"
+                        (changed)="s.setField(f, $event)"
+                      />
+                      @if (!s.options(f).length) { <small>{{ s.optionHint(f) }}</small> }
                     } @else if (f.options?.length) {
                       @if (f.multi) {
                         <select

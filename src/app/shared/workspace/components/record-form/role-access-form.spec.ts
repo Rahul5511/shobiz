@@ -293,6 +293,29 @@ describe('Role access form', () => {
       s.fields(s.wizard.flow).some((field: any) => ['Country', 'State'].includes(field.label)),
     ).toBe(false);
   });
+  it('uses searchable dropdowns for user roles, events and cities and preserves assignment resets', async () => {
+    s.openTask('Admin');
+    s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Roles & Assignment');
+    s.setField({ label: 'Roles' }, ['DB Head']);
+    s.setField({ label: 'Client' }, 'Northstar Technologies');
+    s.setField({ label: 'Event' }, ['Northstar Roadshow']);
+    s.setField({ label: 'City' }, ['Mumbai']);
+    const fixture = TestBed.createComponent(RecordFormComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('select[multiple]')).toHaveLength(0);
+    for (const label of ['Roles', 'Event', 'City']) {
+      expect(root.querySelector(`button[id="${label}"]`)).not.toBeNull();
+    }
+    expect(root.querySelector('select[id="Client"]')).not.toBeNull();
+    s.setField({ label: 'Client' }, 'CloudWorks');
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    expect([s.wizard.values.Event].flat().filter(Boolean)).toEqual([]);
+    expect(s.wizard.values.City).toEqual([]);
+    expect(root.querySelector('button[id="Event"]')?.textContent).toContain('Select event');
+    fixture.destroy();
+  });
   it('shows PII, delegation and access summary in Review and offers both warning actions', () => {
     s.openTask('RoleBuilder');
     s.setField({ label: 'Role Name' }, 'Reviewable role');
@@ -348,6 +371,7 @@ describe('Role access form', () => {
     const options = Array.from(root.querySelectorAll<HTMLInputElement>('app-can-add-select input[type="checkbox"]'));
     const roles = s.allRoleOptions();
     options[0].click();
+    await fixture.whenStable();
     options[1].click();
     await fixture.whenStable();
     expect(s.wizard.values['Can add']).toEqual(roles.slice(0, 2));
@@ -357,7 +381,7 @@ describe('Role access form', () => {
     search.value = 'no-role-matches-this';
     search.dispatchEvent(new Event('input'));
     await fixture.whenStable();
-    expect(root.textContent).toContain('No matching roles.');
+    expect(root.textContent).toContain('No matching options.');
     expect(s.wizard.values['Can add']).toEqual(roles.slice(0, 2));
     root.querySelector<HTMLButtonElement>('[aria-label="Close popover"]')!.click();
     await fixture.whenStable();
@@ -366,7 +390,10 @@ describe('Role access form', () => {
     trigger.click();
     await fixture.whenStable();
     const selected = root.querySelectorAll<HTMLInputElement>('app-can-add-select input[type="checkbox"]:checked');
-    selected.forEach((checkbox) => checkbox.click());
+    for (const checkbox of selected) {
+      checkbox.click();
+      await fixture.whenStable();
+    }
     await fixture.whenStable();
     expect(s.wizard.values['Can add']).toEqual([]);
     s.wizard.step = s.wizard.flow.steps.length - 1;

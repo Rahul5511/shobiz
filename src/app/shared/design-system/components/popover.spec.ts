@@ -18,6 +18,25 @@ class Harness {
 }
 describe('Ngage anchored popover', () => {
   afterEach(() => vi.restoreAllMocks());
+  it('renders a styled compact panel sized to its anchor within the viewport', async () => {
+    const fixture = TestBed.createComponent(NgagePopover);
+    const anchor = document.createElement('button');
+    document.body.append(anchor);
+    vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue({
+      left: 20, right: 380, top: 20, bottom: 64, width: 360, height: 44,
+      x: 20, y: 20, toJSON: () => ({}),
+    });
+    fixture.componentRef.setInput('anchor', anchor);
+    fixture.componentRef.setInput('compact', true);
+    fixture.componentRef.setInput('isOpen', true);
+    await fixture.whenStable();
+    const panel = fixture.nativeElement.querySelector('[data-popover-panel]') as HTMLElement;
+    expect(panel).not.toBeNull();
+    expect(panel.classList.contains('compact')).toBe(true);
+    expect(panel.style.width).toBe('360px');
+    fixture.destroy();
+    anchor.remove();
+  });
   it('clamps to the viewport and positions above an anchor near the bottom edge', async () => {
     const fixture = TestBed.createComponent(Harness);
     fixture.detectChanges();

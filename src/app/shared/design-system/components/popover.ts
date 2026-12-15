@@ -27,6 +27,7 @@ import { NgageIcon } from './icon';
 })
 export class NgagePopover implements AfterViewInit, OnChanges, OnDestroy {
   @Input() isOpen = false;
+  @Input() compact = false;
   @Input() anchor: HTMLElement | null = null;
   @Input() heading = '';
   @Input() description = '';
@@ -103,6 +104,7 @@ export class NgagePopover implements AfterViewInit, OnChanges, OnDestroy {
       this.dismissed.emit();
       return;
     }
+    if (this.compact) panel.style.width = Math.min(Math.max(bounds.width, 280), 480, window.innerWidth - gap * 2) + 'px';
     const width = panel.offsetWidth || 300;
     const height = panel.offsetHeight || 220;
     const left = Math.max(gap, Math.min(bounds.left, window.innerWidth - width - gap));

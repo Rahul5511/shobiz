@@ -50,3 +50,13 @@ header button {
   --ngage-button-min-height: 32px;
   --ngage-button-padding: 4px;
 }
+.compact header {
+  padding: 10px 12px;
+  align-items: center;
+}
+.compact .popover-body {
+  padding: 12px;
+}
+.compact h2 {
+  font-size: 13px;
+}

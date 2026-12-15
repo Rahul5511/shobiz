@@ -11,6 +11,7 @@ import {
 import { WORKSPACE_UI_ACTIONS } from '../../models/workspace-ui-actions';
 import { Component, ChangeDetectionStrategy, inject, afterNextRender, Injector, ElementRef } from '@angular/core';
 import { CanAddSelect } from './can-add-select';
+import { WorkspaceMultiSelect } from './multi-select';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WorkspaceService } from '../../data-access/workspace.service';
@@ -27,6 +28,7 @@ import { ModuleScope } from '../../../../core/permissions/role-scopes';
   standalone: true,
   imports: [
     CanAddSelect,
+    WorkspaceMultiSelect,
     EventFieldsComponent,
     NgageButton,
     NgageRevealFeedback,
@@ -57,6 +59,9 @@ export class RecordFormComponent {
   Object = Object;
   isArray = Array.isArray;
   readonly actions = inject(WORKSPACE_UI_ACTIONS);
+  multiSelectLabels(field: { label: string }) {
+    return Object.fromEntries(this.s.options(field).map((option: string) => [option, this.s.optionLabel(field, option)]));
+  }
   setModuleScope(module: string, scope: ModuleScope) {
     if (!['All', 'Assigned', 'Own'].includes(scope)) return;
     this.s.setField(
