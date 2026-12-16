@@ -75,7 +75,16 @@
       @if (s.userHierarchy.length) {
         <ng-container *ngTemplateOutlet="branches; context: { $implicit: s.userHierarchy }" />
       } @else {
-        <p>No matching users.</p>
+        <div class="py-6 text-center" role="status">
+          <img
+            src="images/user-not-found-illustration-01.png"
+            alt=""
+            width="384"
+            height="256"
+            class="mx-auto mb-4 h-auto w-full max-w-64"
+          />
+          <p>No matching users.</p>
+        </div>
       }
     </section>
   }

@@ -1,5 +1,7 @@
 :host {
+  --ngage-font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
   display: block;
+  font-family: var(--ngage-font-family);
 }
 .story-panel {
   position: relative;
