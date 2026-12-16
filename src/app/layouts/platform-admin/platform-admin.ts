@@ -26,6 +26,7 @@ import {
 import { ProfilePage, ChangePasswordPage } from '../../features/account/account';
 import { SampleContactsPage } from '../../features/db-workspace/db-workspace';
 import { roleGuide } from './role-guide';
+import { SavingOverlayComponent } from '../../shared/workspace/components/saving-overlay/saving-overlay';
 import {
   Component,
   inject,
@@ -50,6 +51,7 @@ import { IconComponent } from '../../shared/components/platform-admin/ui.compone
   selector: 'app-workspace',
   standalone: true,
   imports: [
+    SavingOverlayComponent,
     // NgageThemeToggle,
     NgageAvatar,
     NgageButton,

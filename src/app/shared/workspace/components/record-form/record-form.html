@@ -147,12 +147,16 @@
                     <div #canAddTrigger><button id="can-add-trigger" type="button" ngageButton variant="border" class="can-add-trigger" [attr.aria-expanded]="canAddOpen" aria-haspopup="dialog" (click)="canAddOpen = !canAddOpen">
                       <span>{{ w.values[f.label]?.length ? w.values[f.label].length + ' roles selected' : 'Select roles' }}</span><app-icon name="chevron" />
                     </button></div>
-                    <ngage-popover [isOpen]="canAddOpen" [anchor]="canAddTrigger" heading="Select roles" (dismissed)="canAddOpen = false">
-                      <input ngageInput type="search" aria-label="Search roles" placeholder="Search roles" [(ngModel)]="canAddSearch" />
+                    <ngage-popover class="can-add-popover" [isOpen]="canAddOpen" [anchor]="canAddTrigger" heading="Roles" (dismissed)="canAddOpen = false">
+                      <input ngageInput type="search" aria-label="Search roles" placeholder="Search roles..." [(ngModel)]="canAddSearch" />
                       <div class="can-add-options">
                         @for (role of filteredCanAddRoles(); track role) {
                           <label class="checkbox-label"><input type="checkbox" ngageChoice="checkbox" [checked]="w.values[f.label]?.includes(role)" (change)="s.toggleCanAdd(role, $any($event.target).checked)" />{{ s.labelRole(role) }}</label>
                         } @empty { <p>No roles found.</p> }
+                      </div>
+                      <div class="can-add-footer">
+                        <span role="status" aria-live="polite">{{ w.values[f.label]?.length || 0 }} selected</span>
+                        <button type="button" ngageButton variant="ghost" [disabled]="!w.values[f.label]?.length" (click)="clearCanAdd()">Clear selection</button>
                       </div>
                     </ngage-popover>
                     @if (s.canAddWarning.length) {
@@ -644,7 +648,7 @@
         <app-workspace-record-review />
       }
     </div>
-    @if (w.key === 'Admin') {
+    @if (w.key === 'Admin' && s.step.label === 'Review') {
       <section class="padded">
         <h3>Access preview</h3>
         @if (w.values.Roles?.length && !s.userAccessPreview.length) {
@@ -703,6 +707,7 @@
         <button
           (click)="w.canAddAcknowledged = true; s.save()"
           [disabled]="s.recordSaving()"
+          [attr.aria-busy]="s.recordSaving()"
           ngageButton
         >
           {{ s.recordSaving() ? 'Saving...' : 'Save anyway' }}
@@ -726,7 +731,7 @@
         </button>
       }
       @if (w.step === w.flow.steps.length - 1 || w.key === 'RolePermissions') {
-        <button (click)="s.save()" [disabled]="s.recordSaving()" ngageButton>
+        <button (click)="s.save()" [disabled]="s.recordSaving()" [attr.aria-busy]="s.recordSaving()" ngageButton>
           {{
             s.recordSaving()
               ? 'Saving...'

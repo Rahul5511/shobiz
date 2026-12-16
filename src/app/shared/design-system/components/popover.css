@@ -7,7 +7,7 @@
   inset: auto;
   margin: 0;
   padding: 0;
-  width: 320px;
+  width: var(--ngage-popover-width, 320px);
   max-width: calc(100vw - 16px);
   border: 1px solid var(--ngage-border-secondary);
   border-radius: 8px;

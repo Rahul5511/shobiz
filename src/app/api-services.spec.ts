@@ -27,7 +27,7 @@ interface ApiCase {
 const token = 'test-access-token';
 const deviceId = 'browser-device-123';
 const refresh = { refreshToken: 'test-refresh-token' };
-const role = { name: 'Stage manager', scope: 'ASSIGNED' as const, permissions: ['event.read'] };
+const role = { name: 'Stage manager', permissions: ['event.read'] };
 const cases: readonly ApiCase[] = [
   {
     name: 'refresh tokens',
@@ -198,7 +198,7 @@ const cases: readonly ApiCase[] = [
     method: 'GET',
     path: '/api/v1/roles',
     protected: true,
-    invoke: () => TestBed.inject(RolesService).list(token),
+    invoke: () => TestBed.inject(RolesService).listPage({}, token),
   },
   {
     name: 'get role',
@@ -299,6 +299,39 @@ describe('API service contracts (no live backend)', () => {
     expect(req.request.params.has('status')).toBe(false);
     expect(req.request.headers.get('Authorization')).toBe(`Bearer ${token}`);
     req.flush({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
+  });
+
+  it('loads every role page for existing tables and selectors', () => {
+    const next = vi.fn();
+    TestBed.inject(RolesService).list(token).subscribe(next);
+    const first = http.expectOne('https://api.example.com/api/v1/roles?page=0&size=100');
+    first.flush({ items: [{ id: 'first' }], page: 0, totalPages: 2 });
+    expect(next).not.toHaveBeenCalled();
+    const second = http.expectOne('https://api.example.com/api/v1/roles?page=1&size=100');
+    expect(second.request.headers.get('Authorization')).toBe(`Bearer ${token}`);
+    second.flush({ items: [{ id: 'second' }], page: 1, totalPages: 2 });
+    expect(next).toHaveBeenCalledExactlyOnceWith([{ id: 'first' }, { id: 'second' }]);
+  });
+
+  it('encodes role filters and preserves page zero', () => {
+    TestBed.inject(RolesService)
+      .listPage(
+        {
+          search: 'Stage & team',
+          keyword: 'manager',
+          status: 'DRAFT',
+          page: 0,
+          size: 20,
+        },
+        token,
+      )
+      .subscribe();
+    const request = http.expectOne((req) => req.url === 'https://api.example.com/api/v1/roles');
+    expect(request.request.params.get('search')).toBe('Stage & team');
+    expect(request.request.params.get('keyword')).toBe('manager');
+    expect(request.request.params.get('status')).toBe('DRAFT');
+    expect(request.request.params.get('page')).toBe('0');
+    request.flush({ items: [], totalPages: 0 });
   });
 
   it('returns an SSO navigation URL without making an HTTP call', () => {

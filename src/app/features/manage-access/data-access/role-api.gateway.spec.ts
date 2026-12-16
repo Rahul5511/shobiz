@@ -11,7 +11,6 @@ describe('API role adapter', () => {
     id: 'role-1',
     code: 'STAGE_MANAGER',
     name: 'Stage manager',
-    scope: 'ASSIGNED',
     status: 'ACTIVE',
     type: 'INTERNAL',
     permissions: ['event_details.view', 'future.custom'],
@@ -79,16 +78,7 @@ describe('API role adapter', () => {
     expect(request.canAdd).toEqual(['role-2']);
     expect(request.moduleScopes).toEqual({ events: 'OWN' });
     expect(Object.keys(request).sort()).toEqual(
-      [
-        'name',
-        'description',
-        'scope',
-        'status',
-        'type',
-        'moduleScopes',
-        'canAdd',
-        'permissions',
-      ].sort(),
+      ['name', 'description', 'status', 'type', 'moduleScopes', 'canAdd', 'permissions'].sort(),
     );
     expect(request.name).toBe('Renamed');
   });
@@ -113,13 +103,30 @@ describe('API role adapter', () => {
     expect(api.update.mock.calls[0][1]).toEqual({
       name: role.name,
       description: undefined,
-      scope: 'ASSIGNED',
       status: 'ACTIVE',
       type: 'INTERNAL',
       permissions: ['future.custom'],
       moduleScopes: { events: 'OWN' },
       canAdd: ['role-2'],
     });
+  });
+
+  it('honors server locks for non-admin roles across all write paths', async () => {
+    const locked = { ...role, locked: true };
+    api.list.mockReturnValue(of([locked]));
+    api.get.mockReturnValue(of(locked));
+    const rows = await gateway.load();
+    expect(rows[0].locked).toBe(true);
+    expect((await gateway.matrix()).roles[0].fixed).toBe(true);
+    await expect(gateway.save(role.id, rows[0].details)).rejects.toThrow('locked');
+    await expect(gateway.delete(role.id!)).rejects.toThrow('locked');
+    await expect(
+      gateway.savePermissions([
+        { roleId: role.id!, featureId: 'event-details', previous: 'V', next: 'N' },
+      ]),
+    ).rejects.toThrow();
+    expect(api.update).not.toHaveBeenCalled();
+    expect(api.delete).not.toHaveBeenCalled();
   });
 
   it('rejects concurrent permission changes before writing', async () => {

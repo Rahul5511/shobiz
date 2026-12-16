@@ -14,6 +14,7 @@ const user = {
   roles: [role],
   addedById: 'creator-id',
   addedByName: 'Creator',
+  clientId: 'list-client',
 };
 
 describe('Users API gateway', () => {
@@ -39,9 +40,10 @@ describe('Users API gateway', () => {
     const request = http.expectOne(base + '/users?page=0&size=100');
     expect(request.request.headers.get('Authorization')).toBe('Bearer token');
     request.flush({ items: [user], totalPages: 1, totalElements: 1 });
-    http
-      .expectOne(base + '/roles')
-      .flush([role, { id: 'platform-id', code: 'PLATFORM_ADMIN', name: 'Platform Admin' }]);
+    http.expectOne(base + '/roles?page=0&size=100').flush({
+      items: [role, { id: 'platform-id', code: 'PLATFORM_ADMIN', name: 'Platform Admin' }],
+      totalPages: 1,
+    });
     return promise;
   }
   it('maps server IDs, account states, roles and creator identity and excludes admin creation', async () => {
@@ -50,12 +52,13 @@ describe('Users API gateway', () => {
     expect(rows[0].values).toEqual(['API User', user.email, 'DB Head', '', 'Active']);
     expect(rows[0].addedBy).toBe('creator-id');
     expect(rows[0].addedByLabel).toBe('Creator');
+    expect(rows[0].details['Mapped client IDs']).toEqual(['list-client']);
     expect(gateway.roleOptions()).toEqual(['DB Head']);
   });
   it('loads subsequent server pages so local search and pagination include all accounts', async () => {
     const promise = gateway.load();
     http.expectOne(base + '/users?page=0&size=100').flush({ items: [user], totalPages: 2 });
-    http.expectOne(base + '/roles').flush([role]);
+    http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });
     await Promise.resolve();
     await Promise.resolve();
     http
@@ -82,7 +85,7 @@ describe('Users API gateway', () => {
       name: 'New User',
       email: 'new@example.com',
       roleIds: ['role-id'],
-      clientIds: ['client-id'],
+      clientId: 'client-id',
       eventIds: [101],
     });
     request.flush({ userId: 'new-id', status: 'PENDING', roles: [role] });
@@ -94,7 +97,7 @@ describe('Users API gateway', () => {
     http.expectOne(base + '/users/user-id').flush({
       ...user,
       roles: [role, { id: 'platform-id', code: 'PLATFORM_ADMIN', name: 'Platform Admin' }],
-      clientIds: ['keep-client'],
+      clientId: 'keep-client',
     });
     await Promise.resolve();
     await Promise.resolve();
@@ -104,6 +107,41 @@ describe('Users API gateway', () => {
     request.flush(null);
     expect((await promise).details['Mapped client IDs']).toEqual(['keep-client']);
   });
+  for (const assignment of [
+    { clientIds: ['replacement'], expected: 'replacement' },
+    { clientIds: [], expected: '' },
+  ]) {
+    it(`updates client assignment using clientId ${JSON.stringify(assignment.expected)}`, async () => {
+      await load();
+      const saving = gateway.save(
+        'user-id',
+        { Name: 'Updated', Roles: ['DB Head'] },
+        { clientIds: assignment.clientIds },
+      );
+      http.expectOne(base + '/users/user-id').flush(user);
+      await Promise.resolve();
+      await Promise.resolve();
+      const request = http.expectOne(base + '/users/user-id');
+      expect(request.request.body).toEqual({
+        name: 'Updated',
+        roleIds: ['role-id'],
+        clientId: assignment.expected,
+      });
+      request.flush(null);
+      expect((await saving).details['Mapped client IDs']).toEqual(
+        assignment.expected ? [assignment.expected] : [],
+      );
+    });
+  }
+
+  it('rejects multiple client assignments instead of silently dropping clients', async () => {
+    await load();
+    await expect(
+      gateway.save(undefined, { Name: 'New', Roles: ['DB Head'] }, { clientIds: ['one', 'two'] }),
+    ).rejects.toThrow('Only one client');
+    http.expectNone(base + '/users');
+  });
+
   it('uses the latest role-assignment name rather than overwriting it with a cached value', async () => {
     await load();
     const promise = gateway.save('user-id', { Roles: ['DB Head'] }, {});
@@ -151,7 +189,7 @@ describe('Users API gateway', () => {
     http
       .expectOne(base + '/users?page=0&size=100')
       .flush({ items: [{ ...user, roles: duplicates }], totalPages: 1 });
-    http.expectOne(base + '/roles').flush(duplicates);
+    http.expectOne(base + '/roles?page=0&size=100').flush({ items: duplicates, totalPages: 1 });
     await loading;
     const saving = gateway.save('user-id', { Name: 'Updated name', Roles: ['Smoke'] }, {});
     http.expectOne(base + '/users/user-id').flush({ ...user, roles: duplicates });

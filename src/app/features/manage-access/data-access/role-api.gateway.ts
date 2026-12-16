@@ -30,6 +30,10 @@ export class ApiRoleGateway implements RoleApiGateway {
   private catalog: readonly PermissionView[] = [];
   private readonly baseline = new Map<string, RoleView>();
 
+  private isLocked(role: RoleView): boolean {
+    return role.locked === true || role.code === 'PLATFORM_ADMIN';
+  }
+
   async load(): Promise<WorkspaceRoleRecord[]> {
     const token = this.tokens.requireAccessToken();
     const [roles, catalog] = await Promise.all([
@@ -105,14 +109,14 @@ export class ApiRoleGateway implements RoleApiGateway {
     const scopes: Record<string, string> = {};
     for (const item of this.catalog)
       if (item.module?.code && item.module.name) {
-        const scope = role.moduleScopes?.[item.module.code] || role.scope || 'ASSIGNED';
+        const scope = role.moduleScopes?.[item.module.code] || 'ASSIGNED';
         scopes[item.module.name] = scope === 'ALL' ? 'All' : scope === 'OWN' ? 'Own' : 'Assigned';
       }
-    const normalized = normalizeRoleScopes(scopes, role.scope === 'ALL' ? 'All' : 'Assigned');
+    const normalized = normalizeRoleScopes(scopes);
     return {
       id: role.id,
       flow: 'RoleBuilder',
-      locked: role.code === 'PLATFORM_ADMIN',
+      locked: this.isLocked(role),
       grants: [...(role.permissions || [])],
       values: [
         role.name,
@@ -168,12 +172,11 @@ export class ApiRoleGateway implements RoleApiGateway {
   }
 
   private request(role: RoleView): UpdateRoleRequest {
-    if (!role.name || !role.scope)
+    if (!role.name)
       throw new Error('The role API returned an incomplete role. Reload before saving.');
     return {
       name: role.name,
       description: role.description ?? undefined,
-      scope: role.scope,
       permissions: role.permissions || [],
       status: role.status,
       type: role.type,
@@ -186,8 +189,7 @@ export class ApiRoleGateway implements RoleApiGateway {
     const original = id
       ? await firstValueFrom(this.rolesApi.get(id, this.tokens.requireAccessToken()))
       : undefined;
-    if (original?.code === 'PLATFORM_ADMIN')
-      throw new Error('The Platform Admin role cannot be changed.');
+    if (original && this.isLocked(original)) throw new Error('This locked role cannot be changed.');
     const baseline = id && this.baseline.get(id);
     if (original && baseline && JSON.stringify(original) !== JSON.stringify(baseline))
       throw new Error('This role changed since it was opened. Reopen the role before saving.');
@@ -207,7 +209,6 @@ export class ApiRoleGateway implements RoleApiGateway {
     const request: UpdateRoleRequest = {
       name: String(values['Role Name']).trim(),
       description: values['Description'] || '',
-      scope: original?.scope || 'ASSIGNED',
       status: original?.status || 'ACTIVE',
       type: values['Role type'] === 'Client' ? 'CLIENT' : 'INTERNAL',
       moduleScopes,
@@ -243,8 +244,8 @@ export class ApiRoleGateway implements RoleApiGateway {
   }
 
   async delete(id: string): Promise<void> {
-    if (this.baseline.get(id)?.code === 'PLATFORM_ADMIN')
-      throw new Error('The Platform Admin role cannot be deleted.');
+    const role = await firstValueFrom(this.rolesApi.get(id, this.tokens.requireAccessToken()));
+    if (this.isLocked(role)) throw new Error('This locked role cannot be deleted.');
     await firstValueFrom(this.rolesApi.delete(id, this.tokens.requireAccessToken()));
     this.roles = this.roles.filter((role) => role.id !== id);
     this.baseline.delete(id);
@@ -256,7 +257,7 @@ export class ApiRoleGateway implements RoleApiGateway {
       id: role.id!,
       name: role.name!,
       abbreviation: role.code || role.name!,
-      fixed: role.code === 'PLATFORM_ADMIN',
+      fixed: this.isLocked(role),
       apiManaged: true,
       type: role.type === 'CLIENT' ? ('Client' as const) : ('Internal' as const),
       permissions: this.levels(role),
@@ -276,7 +277,7 @@ export class ApiRoleGateway implements RoleApiGateway {
       const baseline = this.baseline.get(id);
       if (
         !baseline ||
-        role.code === 'PLATFORM_ADMIN' ||
+        this.isLocked(role) ||
         JSON.stringify([...(role.permissions || [])].sort()) !==
           JSON.stringify([...(baseline.permissions || [])].sort())
       )

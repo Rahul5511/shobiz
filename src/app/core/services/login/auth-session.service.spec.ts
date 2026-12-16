@@ -133,3 +133,89 @@ describe('AuthSession API sign-in', () => {
     http.verify();
   });
 });
+
+describe('AuthSession restoration after a page refresh', () => {
+  let session: AuthSession;
+  let http: HttpTestingController;
+  let tokens: SessionTokens;
+  beforeEach(() => {
+    sessionStorage.setItem('ngage-access-token', 'saved-access-token');
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL_TOKEN, useValue: 'https://api.example.com' },
+      ],
+    });
+    session = TestBed.inject(AuthSession);
+    tokens = TestBed.inject(SessionTokens);
+    http = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => {
+    http.verify();
+    vi.useRealTimers();
+  });
+
+  it('restores current identity and roles from the server and shares one pending request', async () => {
+    const first = session.restore();
+    expect(session.restore()).toBe(first);
+    expect(session.isAuthenticated()).toBe(false);
+    const profile = http.expectOne('https://api.example.com/api/v1/me');
+    expect(profile.request.headers.get('Authorization')).toBe('Bearer saved-access-token');
+    profile.flush({ id: 'user-id', email: 'admin@example.com', roles: ['PLATFORM_ADMIN'] });
+    await first;
+    expect(session.isAuthenticated()).toBe(true);
+    expect(session.user()?.roles).toEqual(['PLATFORM_ADMIN']);
+    expect(tokens.accessToken()).toBe('saved-access-token');
+    await session.restore();
+    http.expectNone(() => true);
+  });
+
+  it('makes no request without a saved token', async () => {
+    tokens.clear();
+    await session.restore();
+    expect(session.isAuthenticated()).toBe(false);
+    http.expectNone(() => true);
+  });
+
+  it('clears expired tokens and allows startup to finish anonymously', async () => {
+    const restoring = session.restore();
+    http
+      .expectOne('https://api.example.com/api/v1/me')
+      .flush({}, { status: 401, statusText: 'Unauthorized' });
+    await restoring;
+    expect(session.status()).toBe('anonymous');
+    expect(session.user()).toBeNull();
+    expect(tokens.accessToken()).toBeNull();
+    expect(sessionStorage.getItem('ngage-access-token')).toBeNull();
+  });
+
+  it('rejects an incomplete saved-session profile', async () => {
+    const restoring = session.restore();
+    http.expectOne('https://api.example.com/api/v1/me').flush({ roles: ['PLATFORM_ADMIN'] });
+    await restoring;
+    expect(session.isAuthenticated()).toBe(false);
+    expect(tokens.accessToken()).toBeNull();
+  });
+
+  it('prevents an outstanding restoration from signing the user back in after logout', async () => {
+    const restoring = session.restore();
+    const request = http.expectOne('https://api.example.com/api/v1/me');
+    session.logout();
+    await restoring;
+    expect(request.cancelled).toBe(true);
+    expect(session.isAuthenticated()).toBe(false);
+    expect(tokens.accessToken()).toBeNull();
+  });
+
+  it('bounds a stalled restoration so startup cannot wait indefinitely', async () => {
+    vi.useFakeTimers();
+    const restoring = session.restore();
+    const request = http.expectOne('https://api.example.com/api/v1/me');
+    await vi.advanceTimersByTimeAsync(10_000);
+    await restoring;
+    expect(request.cancelled).toBe(true);
+    expect(session.status()).toBe('anonymous');
+    expect(tokens.accessToken()).toBeNull();
+  });
+});

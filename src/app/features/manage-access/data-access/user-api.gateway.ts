@@ -85,7 +85,7 @@ export class ApiUserGateway implements UserApiGateway {
         'Account locked': user.locked,
         'Locked until': user.lockedUntil,
         'Platform admin': user.platformAdmin,
-        'Mapped client IDs': user.clientIds,
+        'Mapped client IDs': user.clientId ? [user.clientId] : [],
       },
     };
   }
@@ -124,6 +124,14 @@ export class ApiUserGateway implements UserApiGateway {
     return [...new Set(selected)];
   }
 
+  /** The existing workspace uses an array; the API accepts one client or an empty string. */
+  private clientAssignment(assignments: UserAssignmentIds): { clientId?: string } {
+    if (assignments.clientIds === undefined) return {};
+    if (assignments.clientIds.length > 1)
+      throw new Error('Only one client can be assigned to a user.');
+    return { clientId: assignments.clientIds[0] ?? '' };
+  }
+
   async save(
     id: string | undefined,
     values: Record<string, any>,
@@ -131,6 +139,7 @@ export class ApiUserGateway implements UserApiGateway {
   ): Promise<WorkspaceUserRecord> {
     const token = this.tokens.requireAccessToken();
     const existing = id ? await firstValueFrom(this.users.get(id, token)) : undefined;
+    const client = this.clientAssignment(assignments);
     const roleIds = this.roleIds(values['Roles'] || [], existing);
     if (!roleIds.length) throw new Error('Select at least one role.');
     const name = String(values['Name'] ?? existing?.name ?? '').trim();
@@ -142,7 +151,7 @@ export class ApiUserGateway implements UserApiGateway {
           {
             name,
             roleIds,
-            ...(assignments.clientIds !== undefined ? { clientIds: assignments.clientIds } : {}),
+            ...client,
           },
           token,
         ),
@@ -173,14 +182,23 @@ export class ApiUserGateway implements UserApiGateway {
         ...existing,
         name,
         roles,
-        ...(assignments.clientIds !== undefined ? { clientIds: assignments.clientIds } : {}),
+        ...client,
       });
     }
     const email = String(values['Email'] || '')
       .trim()
       .toLowerCase();
     const response = await firstValueFrom(
-      this.users.create({ email, name, roleIds, ...assignments }, token),
+      this.users.create(
+        {
+          email,
+          name,
+          roleIds,
+          ...client,
+          ...(assignments.eventIds !== undefined ? { eventIds: assignments.eventIds } : {}),
+        },
+        token,
+      ),
     );
     if (!response.userId)
       throw new Error(
@@ -194,7 +212,7 @@ export class ApiUserGateway implements UserApiGateway {
       roles:
         response.roles ||
         roleIds.map((roleId) => this.catalog.find((role) => role.id === roleId)!).filter(Boolean),
-      clientIds: assignments.clientIds,
+      ...client,
     });
   }
 

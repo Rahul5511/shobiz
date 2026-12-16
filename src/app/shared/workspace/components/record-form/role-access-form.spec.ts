@@ -116,7 +116,7 @@ describe('Role access form', () => {
   it('explains roles without access and replaces the message when permissions become available', async () => {
     s.openTask('Admin');
     s.wizard.step = s.wizard.flow.steps.findIndex(
-      (step: any) => step.label === 'Roles & Assignment',
+      (step: any) => step.label === 'Review',
     );
     s.setField({ label: 'Roles' }, ['DB Head']);
     const access = vi.spyOn(s, 'userAccessPreview', 'get').mockReturnValue([]);
@@ -138,6 +138,15 @@ describe('Role access form', () => {
     const fixture = TestBed.createComponent(RecordFormComponent);
     fixture.changeDetectorRef.markForCheck();
     await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).not.toContain('Access preview');
+    s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Roles & Assignment');
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    expect(root.textContent).not.toContain('Access preview');
+    s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Review');
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
     const preview = () =>
       Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('h3'))
         .find((heading) => heading.textContent === 'Access preview')!
@@ -154,7 +163,7 @@ describe('Role access form', () => {
     expect(preview().textContent).toContain('Platform Admin');
     expect(preview().textContent).not.toContain('Select a role to preview access.');
     s.wizard.step = s.wizard.flow.steps.findIndex(
-      (step: any) => step.label === 'Roles & Assignment',
+      (step: any) => step.label === 'Review',
     );
     s.setField({ label: 'Roles' }, ['DB Head']);
     fixture.changeDetectorRef.markForCheck();
@@ -362,6 +371,25 @@ describe('Role access form', () => {
     }
   });
 
+  it('clears all assignable roles while preserving the search filter', async () => {
+    s.openTask('RoleBuilder');
+    s.wizard.step = 1;
+    s.toggleCanAdd('Super User', true);
+    const fixture = TestBed.createComponent(RecordFormComponent);
+    fixture.componentInstance.canAddSearch = 'platform';
+    fixture.detectChanges();
+    const clear = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
+      .find((button) => button.textContent?.trim() === 'Clear selection')!;
+    expect(clear.disabled).toBe(false);
+    clear.click();
+    await fixture.whenStable();
+    expect(s.wizard.values['Can add']).toEqual([]);
+    expect(fixture.componentInstance.canAddSearch).toBe('platform');
+    expect(clear.disabled).toBe(true);
+    expect(fixture.nativeElement.querySelector('.can-add-footer [role="status"]').textContent).toContain('0 selected');
+    fixture.destroy();
+  });
+
   it('disables both save actions with the same saving state', async () => {
     s.openTask('RoleBuilder');
     s.wizard.step = s.wizard.flow.steps.length - 1;
@@ -376,6 +404,7 @@ describe('Role access form', () => {
     ).filter((button) => button.textContent?.trim() === 'Saving...');
     expect(saveButtons).toHaveLength(2);
     expect(saveButtons.every((button) => button.disabled)).toBe(true);
+    expect(saveButtons.every((button) => button.getAttribute('aria-busy') === 'true')).toBe(true);
     s.roleSaving.set(false);
     await fixture.whenStable();
     expect(saveButtons.every((button) => !button.disabled)).toBe(true);

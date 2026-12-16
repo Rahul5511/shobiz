@@ -92,6 +92,11 @@ export class RecordFormComponent {
   filteredCanAddRoles() {
     return this.s.allRoleOptions().filter((role: string) => this.s.labelRole(role).toLowerCase().includes(this.canAddSearch.trim().toLowerCase()));
   }
+  clearCanAdd() {
+    for (const role of [...(this.s.wizard.values['Can add'] || [])]) {
+      this.s.toggleCanAdd(role, false);
+    }
+  }
   setModuleScope(module: string, value: string) {
     this.s.setField({ label: 'Module scopes' }, { ...this.s.wizard.values['Module scopes'], [module]: value });
   }

@@ -41,8 +41,8 @@
 }
 .role-module-header {
   display: grid;
-  grid-template-columns: minmax(130px, 1fr) auto minmax(210px, 1fr) minmax(190px, 1fr);
-  align-items: end;
+  grid-template-columns: minmax(140px, 1fr) auto minmax(210px, 1fr) minmax(190px, 1fr);
+  align-items: center;
   column-gap: 24px;
   row-gap: 16px;
   padding: 16px 20px;
@@ -58,6 +58,7 @@
   min-width: 0;
 }
 .role-module-title {
+  overflow-wrap: anywhere;
   margin: 0;
   font-size: 13px;
   font-weight: 600;
@@ -171,47 +172,6 @@
   cursor: pointer;
   width: fit-content;
 }
-@container permission-editor (max-width: 760px) {
-  .role-module-header {
-    grid-template-columns: minmax(130px, 1fr) auto;
-    gap: 16px;
-    padding: 14px 16px;
-  }
-  .inline-pii {
-    grid-column: 1 / -1;
-  }
-  .permission-editor-heading {
-    padding: 16px;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-}
-@container permission-editor (max-width: 420px) {
-  .role-module-header {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .module-permission-options {
-    justify-self: start;
-    margin-left: 18px;
-  }
-  .inline-pii {
-    grid-column: 1;
-    margin-left: 18px;
-  }
-  .role-feature-row {
-    flex-direction: column;
-    gap: 10px;
-    margin-left: 18px;
-    padding: 14px 16px;
-  }
-  .module-permission-options button,
-  .custom-permission,
-  .inline-pii label {
-    min-height: 40px;
-  }
-}
-
 .role-module-identity {
   border: 0;
   background: transparent;
@@ -239,14 +199,22 @@
 .can-add-options { display: grid; gap: 8px; max-height: 280px; overflow-y: auto; margin-top: 12px; }
 .can-add-options label { padding: 8px; border-radius: var(--ngage-radius-s); }
 .can-add-options label:hover { background: var(--ngage-background-hover); }
-@container permission-editor (max-width: 1050px) {
-  .role-module-header { grid-template-columns: minmax(130px, 1fr) auto; }
+/* Reflow against the editor width, including workspaces with an open sidebar. */
+@container permission-editor (max-width: 1100px) {
+  .role-module-header { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; }
   .inline-pii { grid-column: 1; }
   .module-scope { grid-column: 2; }
 }
-@container permission-editor (max-width: 520px) {
-  .role-module-header { grid-template-columns: minmax(0, 1fr); }
-  .inline-pii, .module-scope { grid-column: 1; }
-  .module-permission-options { justify-self: start; }
-  .role-feature-row { flex-direction: column; }
+@container permission-editor (max-width: 600px) {
+  .permission-editor-heading { flex-wrap: wrap; padding: 16px; }
+  .role-module-header { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .inline-pii, .module-scope { grid-column: 1; width: 100%; }
+  .module-permission-options { justify-self: start; max-width: 100%; }
+  .role-feature-row { flex-direction: column; gap: 12px; margin-left: 18px; padding: 16px; }
+  .module-permission-options button, .custom-permission { min-height: 40px; }
 }
+.can-add-popover { --ngage-popover-width: 600px; }
+.can-add-options { max-height: min(280px, 40dvh); gap: 0; margin-top: 12px; }
+.can-add-options label { min-height: 48px; gap: 12px; padding: 10px; overflow-wrap: anywhere; }
+.can-add-options input { flex-shrink: 0; }
+.can-add-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--ngage-border-tertiary); color: var(--ngage-content-secondary); }

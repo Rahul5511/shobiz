@@ -12,12 +12,12 @@
   ],
   "tags": [
     {
-      "name": "Roles and permissions",
-      "description": "The roles held by users platform-wide, and the permissions they map to. PLATFORM_ADMIN itself is not managed here"
-    },
-    {
       "name": "Users",
       "description": "The accounts of the platform and their roles. Each endpoint needs its platform permission"
+    },
+    {
+      "name": "Roles and permissions",
+      "description": "The roles held by users platform-wide, and the permissions they map to. PLATFORM_ADMIN is shown as a locked role and cannot be changed here"
     },
     {
       "name": "Password recovery",
@@ -654,7 +654,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserSearchResponse"
+                  "$ref": "#/components/schemas/PageResponseItem"
                 }
               }
             }
@@ -701,7 +701,7 @@
           "Users"
         ],
         "summary": "Create a user",
-        "description": "Creates a PENDING account holding the roles and emails an invitation; its owner opens the link and activates the account (POST /api/v1/activation). Any clientIds and eventIds sent are mapped to the new user.",
+        "description": "Creates a PENDING account holding the roles and emails an invitation; its owner opens the link and activates the account (POST /api/v1/activation). A clientId and any eventIds sent are mapped to the new user.",
         "operationId": "create",
         "requestBody": {
           "content": {
@@ -820,6 +820,29 @@
                 "ACTIVE"
               ]
             }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
           }
         ],
         "responses": {
@@ -828,10 +851,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/RoleView"
-                  }
+                  "$ref": "#/components/schemas/PageResponseRoleView"
                 }
               }
             }
@@ -1816,7 +1836,7 @@
           "Single sign-on"
         ],
         "summary": "Where the identity provider sends the browser after sign-in",
-        "description": "Redirects (302) to the app with code=<one-time code> on success, or error=<code>: SSO_NO_ACCOUNT, ACCOUNT_NOT_ACTIVE, SSO_DENIED or SSO_FAILED.",
+        "description": "Redirects (302) to the app with code=\u003Cone-time code\u003E on success, or error=\u003Ccode\u003E: SSO_NO_ACCOUNT, ACCOUNT_NOT_ACTIVE, SSO_DENIED or SSO_FAILED.",
         "operationId": "callback",
         "parameters": [
           {
@@ -1947,21 +1967,13 @@
             "minItems": 0,
             "uniqueItems": true
           },
-          "clientIds": {
-            "type": "array",
-            "description": "Replaces the mapped clients; leave out to keep them",
-            "example": [
-              "client-42"
-            ],
-            "items": {
-              "type": "string",
-              "maxLength": 100,
-              "minLength": 0,
-              "pattern": "(?U)[^\\p{Cc}]*[^\\p{Cc}\\s][^\\p{Cc}]*"
-            },
-            "maxItems": 100,
-            "minItems": 0,
-            "uniqueItems": true
+          "clientId": {
+            "type": "string",
+            "description": "The client the user belongs to; leave out to keep it, send \"\" to clear it",
+            "example": "client-42",
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "(?U)([^\\p{Cc}]*[^\\p{Cc}\\s][^\\p{Cc}]*)?"
           }
         },
         "required": [
@@ -2167,6 +2179,22 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "featureScopes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "ALL",
+                "ASSIGNED",
+                "OWN"
+              ]
+            },
+            "description": "Record scope of the features that do not follow their module's scope"
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "True for a role that cannot be edited or deleted"
           }
         }
       },
@@ -2223,29 +2251,18 @@
             "minItems": 0,
             "uniqueItems": true
           },
-          "clientIds": {
-            "type": "array",
-            "description": "Clients to map to the user (optional)",
-            "example": [
-              "client-42"
-            ],
-            "items": {
-              "type": "string",
-              "maxLength": 100,
-              "minLength": 0,
-              "pattern": "(?U)[^\\p{Cc}]*[^\\p{Cc}\\s][^\\p{Cc}]*"
-            },
-            "maxItems": 100,
-            "minItems": 0,
-            "uniqueItems": true
+          "clientId": {
+            "type": "string",
+            "description": "The client the user belongs to (optional)",
+            "example": "client-42",
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "(?U)([^\\p{Cc}]*[^\\p{Cc}\\s][^\\p{Cc}]*)?"
           },
           "eventIds": {
             "type": "array",
             "description": "Legacy event codes to map to the user (optional)",
-            "example": [
-              101,
-              102
-            ],
+            "example": [101, 102],
             "items": {
               "type": "integer",
               "format": "int32",
@@ -2700,12 +2717,16 @@
           "addedByName": {
             "type": "string",
             "description": "Name, or email, of who created the account; null when unknown"
+          },
+          "clientId": {
+            "type": "string",
+            "description": "The client the user belongs to; null when none"
           }
         }
       },
-      "UserSearchResponse": {
+      "PageResponseItem": {
         "type": "object",
-        "description": "One page of users, newest first",
+        "description": "One page of results",
         "properties": {
           "items": {
             "type": "array",
@@ -2790,12 +2811,37 @@
             "type": "string",
             "description": "Name, or email, of who created the account; null when unknown"
           },
-          "clientIds": {
+          "clientId": {
+            "type": "string",
+            "description": "The client the user belongs to; null when none"
+          }
+        }
+      },
+      "PageResponseRoleView": {
+        "type": "object",
+        "description": "One page of results",
+        "properties": {
+          "items": {
             "type": "array",
-            "description": "Clients mapped to the user",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/RoleView"
             }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -2902,6 +2948,18 @@
               ]
             },
             "description": "Record scope per module code, the widest of the roles; a module is absent when no role gives it one"
+          },
+          "featureScopes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "ALL",
+                "ASSIGNED",
+                "OWN"
+              ]
+            },
+            "description": "Record scope of the features that do not follow their module's scope. It grants nothing: check permissions first"
           }
         }
       },

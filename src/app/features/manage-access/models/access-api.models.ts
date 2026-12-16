@@ -1,5 +1,4 @@
 export type UserStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'LOCKED' | 'DISABLED';
-export type RoleScope = 'ASSIGNED' | 'ALL';
 export type RoleStatus = 'DRAFT' | 'ACTIVE';
 export type RoleType = 'INTERNAL' | 'CLIENT';
 export type ModuleScope = 'ALL' | 'ASSIGNED' | 'OWN';
@@ -18,14 +17,16 @@ export interface UserSearchParams {
 export interface CreateUserRequest {
   readonly email: string;
   readonly name: string;
-  readonly clientIds?: readonly string[];
+  /** Omit to keep the assignment on update; an empty string clears it. */
+  readonly clientId?: string;
   readonly eventIds?: readonly number[];
   readonly roleIds: readonly string[];
 }
 
 export interface UpdateUserRequest {
   readonly name: string;
-  readonly clientIds?: readonly string[];
+  /** Omit to keep the assignment on update; an empty string clears it. */
+  readonly clientId?: string;
   /** Replaces the platform roles; PLATFORM_ADMIN remains unchanged. */
   readonly roleIds: readonly string[];
 }
@@ -60,11 +61,11 @@ export interface UserSearchItem {
   readonly addedById?: string;
   readonly addedByName?: string | null;
   readonly roles?: readonly PlatformRoleView[];
+  readonly clientId?: string | null;
 }
 
 export interface UserSecurityResponse extends UserSearchItem {
   readonly platformAdmin?: boolean;
-  readonly clientIds?: readonly string[];
 }
 
 export interface UserSearchResponse {
@@ -78,7 +79,6 @@ export interface UserSearchResponse {
 export interface UpdateRoleRequest {
   readonly name: string;
   readonly description?: string;
-  readonly scope: RoleScope;
   /** Replaces the current permission set. */
   readonly permissions: readonly string[];
   /** DRAFT roles cannot be given to users. */
@@ -95,12 +95,31 @@ export interface CreateRoleRequest extends UpdateRoleRequest {
   readonly code: string;
 }
 
+export interface RoleSearchParams {
+  readonly search?: string;
+  readonly keyword?: string;
+  readonly status?: RoleStatus;
+  /** Zero-based, default 0. */
+  readonly page?: number;
+  /** 1 to 100, default 20. */
+  readonly size?: number;
+}
+
+export interface RoleSearchResponse {
+  readonly items?: readonly RoleView[];
+  readonly page?: number;
+  readonly size?: number;
+  readonly totalElements?: number;
+  readonly totalPages?: number;
+}
+
 export interface RoleView {
+  readonly locked?: boolean;
+  readonly featureScopes?: Readonly<Record<string, ModuleScope>>;
   readonly id?: string;
   readonly code?: string;
   readonly name?: string;
   readonly description?: string | null;
-  readonly scope?: RoleScope;
   readonly permissions?: readonly string[];
   readonly status?: RoleStatus;
   readonly type?: RoleType;

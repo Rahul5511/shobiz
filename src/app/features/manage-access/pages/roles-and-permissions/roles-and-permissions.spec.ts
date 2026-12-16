@@ -54,10 +54,12 @@ describe('API roles table', () => {
   });
   afterEach(() => http.verify());
 
-  it('renders a successful plain-array response without another click or manual change detection', async () => {
+  it('renders a successful paginated response without another click or manual change detection', async () => {
     const fixture = TestBed.createComponent(RolesAndPermissionsPage);
     fixture.detectChanges();
-    http.expectOne('https://api.example.com/api/v1/roles').flush(roles);
+    http
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .flush({ items: roles, totalPages: 1 });
     http.expectOne('https://api.example.com/api/v1/permissions').flush(permissions);
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('tbody')?.textContent).toContain('Account Manager');
@@ -71,7 +73,9 @@ describe('API roles table', () => {
     expect(fixture.nativeElement.querySelector('app-record-card')).toBeNull();
     expect(fixture.nativeElement.querySelector('[aria-busy="true"]')).not.toBeNull();
     void TestBed.inject(WorkspaceService).loadApiRoles();
-    http.expectOne('https://api.example.com/api/v1/roles').flush(roles);
+    http
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .flush({ items: roles, totalPages: 1 });
     const catalog = http.expectOne('https://api.example.com/api/v1/permissions');
     await Promise.resolve();
     expect(fixture.nativeElement.querySelector('[role="status"]')).not.toBeNull();
@@ -85,7 +89,9 @@ describe('API roles table', () => {
   it('shows a retry state when permissions fail despite a successful roles response', async () => {
     const fixture = TestBed.createComponent(RolesAndPermissionsPage);
     fixture.detectChanges();
-    http.expectOne('https://api.example.com/api/v1/roles').flush(roles);
+    http
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .flush({ items: roles, totalPages: 1 });
     http
       .expectOne('https://api.example.com/api/v1/permissions')
       .flush({}, { status: 500, statusText: 'Server Error' });
@@ -93,7 +99,9 @@ describe('API roles table', () => {
     expect(fixture.nativeElement.textContent).toContain('Unable to load roles and permissions');
     expect(fixture.nativeElement.querySelector('app-record-card')).toBeNull();
     fixture.nativeElement.querySelector('button').click();
-    http.expectOne('https://api.example.com/api/v1/roles').flush(roles);
+    http
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .flush({ items: roles, totalPages: 1 });
     http.expectOne('https://api.example.com/api/v1/permissions').flush(permissions);
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
@@ -103,7 +111,9 @@ describe('API roles table', () => {
   it('displays a completed empty response as an empty table rather than a loader', async () => {
     const fixture = TestBed.createComponent(RolesAndPermissionsPage);
     fixture.detectChanges();
-    http.expectOne('https://api.example.com/api/v1/roles').flush([]);
+    http
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .flush({ items: [], totalPages: 0 });
     http.expectOne('https://api.example.com/api/v1/permissions').flush(permissions);
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('[role="status"]')).toBeNull();
@@ -113,7 +123,9 @@ describe('API roles table', () => {
   it('uses only API features in the existing create-role permission controls', async () => {
     const fixture = TestBed.createComponent(RolesAndPermissionsPage);
     fixture.detectChanges();
-    http.expectOne('https://api.example.com/api/v1/roles').flush(roles);
+    http
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .flush({ items: roles, totalPages: 1 });
     http.expectOne('https://api.example.com/api/v1/permissions').flush([
       {
         code: 'new_feature.view',
@@ -145,7 +157,9 @@ describe('API roles table', () => {
   it('shows a dismissible creation snackbar above the returned list', async () => {
     const fixture = TestBed.createComponent(RolesAndPermissionsPage);
     fixture.detectChanges();
-    http.expectOne('https://api.example.com/api/v1/roles').flush(roles);
+    http
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .flush({ items: roles, totalPages: 1 });
     http.expectOne('https://api.example.com/api/v1/permissions').flush(permissions);
     await fixture.whenStable();
     TestBed.inject(WorkspaceService).roleSaveSuccess.set('Role successfully created.');
@@ -161,7 +175,9 @@ describe('API roles table', () => {
   it('fetches the selected role by ID and keeps the loader visible until fresh details arrive', async () => {
     const fixture = TestBed.createComponent(RolesAndPermissionsPage);
     fixture.detectChanges();
-    http.expectOne('https://api.example.com/api/v1/roles').flush(roles);
+    http
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .flush({ items: roles, totalPages: 1 });
     http.expectOne('https://api.example.com/api/v1/permissions').flush(permissions);
     await fixture.whenStable();
     const workspace = TestBed.inject(WorkspaceService);
@@ -194,7 +210,9 @@ describe('API roles table', () => {
   it('shows an error instead of opening stale details if the role GET fails', async () => {
     const fixture = TestBed.createComponent(RolesAndPermissionsPage);
     fixture.detectChanges();
-    http.expectOne('https://api.example.com/api/v1/roles').flush(roles);
+    http
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .flush({ items: roles, totalPages: 1 });
     http.expectOne('https://api.example.com/api/v1/permissions').flush(permissions);
     await fixture.whenStable();
     const workspace = TestBed.inject(WorkspaceService);

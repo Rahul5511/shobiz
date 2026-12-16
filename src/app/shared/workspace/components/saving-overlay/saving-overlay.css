@@ -1,0 +1,35 @@
+:host {
+  display: contents;
+}
+
+.saving-dialog {
+  width: min(400px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  border: 1px solid var(--ngage-border-tertiary);
+  border-radius: var(--ngage-radius-m);
+  background: var(--ngage-background-primary);
+  color: var(--ngage-content-primary);
+}
+.saving-dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+  cursor: wait;
+}
+.saving-status {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.saving-status p { margin: 0; }
+.saving-spinner {
+  flex: 0 0 32px;
+  height: 32px;
+  border: 3px solid var(--ngage-border-tertiary);
+  border-top-color: var(--ngage-border-brand);
+  border-radius: 50%;
+  animation: saving-spin 800ms linear infinite;
+}
+@keyframes saving-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .saving-spinner { animation: none; }
+}

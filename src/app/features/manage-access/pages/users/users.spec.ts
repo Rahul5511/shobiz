@@ -51,7 +51,7 @@ describe('Users API UI', () => {
   afterEach(() => http.verify());
   function load() {
     http.expectOne(base + '/users?page=0&size=100').flush({ items: [account], totalPages: 1 });
-    http.expectOne(base + '/roles').flush([role]);
+    http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });
   }
   it('shows the initial loader, replaces demo users, and fetches fresh View details', async () => {
     const fixture = TestBed.createComponent(UsersPage);
@@ -140,7 +140,7 @@ describe('Users API UI', () => {
     http
       .expectOne(base + '/users?page=0&size=100')
       .flush({}, { status: 500, statusText: 'Server Error' });
-    http.expectOne(base + '/roles').flush([role]);
+    http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
       'Unable to load users',
@@ -183,7 +183,7 @@ describe('Users API UI', () => {
     http
       .expectOne(base + '/users?page=0&size=100')
       .flush({ items: [{ ...account, status: 'SUSPENDED' }], totalPages: 1 });
-    http.expectOne(base + '/roles').flush([role]);
+    http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });
     await fixture.whenStable();
     const button = Array.from(
       fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
@@ -209,7 +209,7 @@ describe('Users API UI', () => {
     const fixture = TestBed.createComponent(UsersPage);
     fixture.detectChanges();
     http.expectOne(base + '/users?page=0&size=100').flush({ items: [], totalPages: 0 });
-    http.expectOne(base + '/roles').flush([role]);
+    http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });
     await fixture.whenStable();
     expect(workspace.rows.Admin).toEqual([]);
     expect(fixture.nativeElement.querySelector('[aria-busy="false"]')).not.toBeNull();
@@ -222,28 +222,21 @@ describe('Users API UI', () => {
     await fixture.whenStable();
     const client = workspace.rows.Clients[0];
     workspace.editRecord(workspace.listRows[0]);
-    http
-      .expectOne(base + '/users/api-user-id')
-      .flush({ ...account, clientIds: [String(client.id), 'another-client-id'] });
+    http.expectOne(base + '/users/api-user-id').flush({ ...account, clientId: String(client.id) });
     await fixture.whenStable();
     workspace.wizard.values.Name = 'Name only edit';
     fixture.changeDetectorRef.markForCheck();
     fixture.detectChanges();
     workspace.save();
-    http
-      .expectOne(base + '/users/api-user-id')
-      .flush({ ...account, clientIds: [String(client.id), 'another-client-id'] });
+    http.expectOne(base + '/users/api-user-id').flush({ ...account, clientId: String(client.id) });
     await Promise.resolve();
     await Promise.resolve();
     const request = http.expectOne(base + '/users/api-user-id');
     expect(request.request.method).toBe('PUT');
-    expect(request.request.body.clientIds).toBeUndefined();
+    expect(request.request.body.clientId).toBeUndefined();
     request.flush(null);
     await fixture.whenStable();
-    expect(workspace.rows.Admin[0].details['Mapped client IDs']).toEqual([
-      String(client.id),
-      'another-client-id',
-    ]);
+    expect(workspace.rows.Admin[0].details['Mapped client IDs']).toEqual([String(client.id)]);
   });
   it('keeps an existing Platform Admin role visible and locked during editing', async () => {
     const fixture = TestBed.createComponent(UsersPage);

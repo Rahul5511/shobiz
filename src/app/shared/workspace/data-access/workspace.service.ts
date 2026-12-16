@@ -3456,7 +3456,7 @@ export class WorkspaceService {
     const mappedClients = user.details['Mapped client IDs'];
     if (!values && Array.isArray(mappedClients)) {
       const client = this.rows.Clients.find((item: any) => mappedClients.includes(String(item.id)));
-      if (client) details['Client'] = client.values[0];
+      details['Client'] = client?.values[0] || '';
     }
     if (values) details['Access assignment'] = { ...(local['Access assignment'] || {}), ...values };
     const result = { ...previous, ...user, details };

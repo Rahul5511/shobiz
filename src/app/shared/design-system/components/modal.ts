@@ -26,9 +26,11 @@ import { NgageIcon } from './icon';
           <p>{{ description }}</p>
         }
       </div>
+      @if (dismissible) {
       <button type="button" [attr.aria-label]="closeLabel" (click)="closeRequested.emit()">
         <ngage-icon name="close" />
       </button>
+      }
     </header>
     <div class="body"><ng-content /></div>
     <ng-content select="[ngageModalFooter]" />
@@ -39,6 +41,7 @@ export class NgageModal implements AfterViewInit, OnChanges, OnDestroy {
   @Input({ required: true }) heading = '';
   @Input() description = '';
   @Input() isOpen = false;
+  @Input() dismissible = true;
   @Input() closeLabel = 'Close dialog';
   readonly closeRequested = output<void>();
   private readonly element = inject<ElementRef<HTMLDialogElement>>(ElementRef);
@@ -58,7 +61,7 @@ export class NgageModal implements AfterViewInit, OnChanges, OnDestroy {
   @HostListener('cancel', ['$event'])
   onCancel(event: Event): void {
     event.preventDefault();
-    this.closeRequested.emit();
+    if (this.dismissible) this.closeRequested.emit();
   }
   @HostListener('close')
   onNativeClose(): void {

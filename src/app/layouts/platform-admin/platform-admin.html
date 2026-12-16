@@ -5,6 +5,7 @@
   [class.night-theme]="isNightTheme"
   [style.--custom-accent]="theme.mode === 'custom' ? theme.accent : null"
 >
+  <app-saving-overlay [isOpen]="s.recordSaving()" [heading]="s.roleSaving() ? 'Saving role' : 'Saving user'" />
   <aside [attr.inert]="guideOpen ? '' : null" class="sidebar" [class.mobile-open]="s.mobileMenu">
     <div class="logo">
       <img
