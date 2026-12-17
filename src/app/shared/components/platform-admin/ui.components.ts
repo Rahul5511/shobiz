@@ -579,7 +579,16 @@ export class DataTableComponent {
           @if (!filtered.length) {
             <tr>
               <td [attr.colspan]="columns.length + 1" class="empty">
-                <h3>No matching records</h3>
+                @if (userManagement) {
+                  <img
+                    src="images/user-not-found-illustration-01.png"
+                    alt=""
+                    width="384"
+                    height="256"
+                    class="mx-auto mb-4 h-auto w-full max-w-64"
+                  />
+                }
+                <h3>{{ userManagement ? 'No matching users' : 'No matching records' }}</h3>
                 <p>Adjust the search fields or clear the filters.</p>
                 @if (!event) {
                   <button (click)="clear()" ngageButton variant="border">Clear filters</button>
