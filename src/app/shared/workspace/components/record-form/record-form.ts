@@ -73,12 +73,9 @@ export class RecordFormComponent {
     return !!this.s.error && this.s.invalidField === 'Module scopes' &&
       !['All', 'Assigned', 'Own'].includes(this.s.wizard.values['Module scopes']?.[module]);
   }
-  toggleTargetAudience(option: string, checked: boolean) {
-    const selected: string[] = this.s.wizard.values['Target Audience'] || [];
-    this.s.setField(
-      { label: 'Target Audience', multi: true },
-      checked ? [...new Set([...selected, option])] : selected.filter((value) => value !== option),
-    );
+  attachmentInputReset(id: string) {
+    const input = this.host.nativeElement.querySelector<HTMLInputElement>('[id="' + id + '"]');
+    if (input) input.value = '';
   }
   async upload(field: unknown, event: Event) {
     await this.actions.upload(field, event);

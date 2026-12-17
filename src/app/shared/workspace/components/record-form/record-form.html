@@ -58,6 +58,8 @@
               }
               <div
                 class="field"
+                [class.event-brief-field]="w.key === 'Events' && f.label === 'Event Brief'"
+                [class.event-attachment-field]="w.key === 'Events' && f.label === 'Event attachment'"
                 [class.can-add-field]="f.kind === 'canadd'"
                 [attr.data-invalid-field]="s.error && s.invalidField === f.label ? f.label : null"
                 [ngageFieldError]="s.error && s.invalidField === f.label ? s.error : ''"
@@ -65,7 +67,6 @@
                 [class.cs-managers-field]="f.kind === 'managers'"
                 [class.event-upload-field]="w.key === 'Events' && f.kind === 'image'"
                 [class.full-width]="
-                  (w.key === 'Events' && f.label === 'Target Audience') ||
                   [
                     'permissions',
                     'modulescopes',
@@ -80,7 +81,7 @@
                   ].includes(f.kind)
                 "
               >
-                <label [attr.for]="f.label === 'Target Audience' ? null : f.label"
+                <label [attr.for]="f.label"
                   >{{ s.fieldLabel(f) }}
                   @if (f.required) {
                     <span class="required">*</span>
@@ -513,11 +514,22 @@
                     /><span class="muted">{{ w.values[f.label] }}</span>
                   }
                   @case ('file') {
+                    @if (w.key === 'Events' && f.label === 'Event attachment') {
+                      <small [id]="f.label + '-hint'">Attach a PDF, Word document or image, up to 2 MB.</small>
+                    }
                     <input
+                      [id]="f.label"
+                      [disabled]="s.locked(f)"
+                      [attr.aria-describedby]="f.label === 'Event attachment' ? f.label + '-hint' : null"
                       type="file"
                       accept=".pdf,.docx,.png,.jpg"
                       (change)="upload(f, $event)"
-                    /><span class="muted">{{ w.values[f.label] }}</span>
+                    />
+                    <span class="muted" role="status">{{ w.values[f.label] || 'No file attached' }}</span>
+                    @if (f.label === 'Event attachment' && w.values[f.label]) {
+                      <button type="button" ngageButton variant="ghost" [disabled]="s.locked(f)"
+                        (click)="s.setField(f, ''); attachmentInputReset(f.label)">Remove attachment</button>
+                    }
                   }
                   @case ('qr') {
                     <div class="alert info">
@@ -527,24 +539,13 @@
                   }
                   @default {
                     @if (w.key === 'Events' && f.label === 'Target Audience') {
-                      <div
-                        class="card padded audience-options"
-                        role="group"
-                        aria-label="Target Audience"
-                      >
-                        @for (option of s.options(f); track option) {
-                          <label class="audience-option">
-                            <input
-                              type="checkbox"
-                              ngageChoice="checkbox"
-                              [checked]="w.values[f.label]?.includes(option)"
-                              [disabled]="s.locked(f)"
-                              (change)="toggleTargetAudience(option, $any($event.target).checked)"
-                            />
-                            <span>{{ option }}</span>
-                          </label>
-                        }
-                      </div>
+                      <app-workspace-multi-select
+                        [controlId]="f.label" [label]="f.label" [options]="s.options(f)"
+                        [value]="w.values[f.label] || []" [disabled]="s.locked(f)"
+                        [invalid]="!!s.error && s.invalidField === f.label"
+                        [errorId]="s.error && s.invalidField === f.label ? feedback.errorId : ''"
+                        (changed)="s.setField(f, $event)"
+                      />
                     } @else if (f.label === 'Account Manager') {
                       <input
                         [id]="f.label"

@@ -1379,6 +1379,13 @@
               "options": [],
               "kind": "text",
               "multi": false
+            },
+            {
+              "label": "Event attachment",
+              "value": "",
+              "kind": "file",
+              "required": false,
+              "source": "Event brief supporting document"
             }
           ]
         },

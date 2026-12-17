@@ -80,12 +80,17 @@ describe('Role access form', () => {
     expect(root.querySelector('[data-invalid-field="Module scopes"]')?.contains(events)).toBe(true);
     fixture.destroy();
   });
-  it('selects multiple target audiences with shared checkboxes and retains the Others field behavior', async () => {
+  it('selects multiple target audiences in the dropdown and retains the Others field behavior', async () => {
     s.openTask('Events');
     const fixture = TestBed.createComponent(RecordFormComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
-    const group = root.querySelector('[aria-label="Target Audience"]')!;
+    const trigger = root.querySelector<HTMLButtonElement>('[id="Target Audience"]')!;
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    trigger.click();
+    await fixture.whenStable();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    const group = root.querySelector('app-workspace-multi-select')!;
     const checkbox = (name: string) =>
       Array.from(group.querySelectorAll('label'))
         .find((label) => label.textContent?.trim() === name)!
@@ -93,6 +98,7 @@ describe('Role access form', () => {
     expect(group.querySelector('select')).toBeNull();
     expect(group.querySelectorAll('input:checked')).toHaveLength(0);
     checkbox('Customers').click();
+    await fixture.whenStable();
     checkbox('Partners').click();
     await fixture.whenStable();
     expect(s.wizard.values['Target Audience']).toEqual(['Customers', 'Partners']);
@@ -101,6 +107,7 @@ describe('Role access form', () => {
     await fixture.whenStable();
     expect(root.querySelector('[id="Other Target Audience"]')).not.toBeNull();
     checkbox('Customers').click();
+    await fixture.whenStable();
     checkbox('Others').click();
     await fixture.whenStable();
     expect(s.wizard.values['Target Audience']).toEqual(['Partners']);
@@ -111,6 +118,24 @@ describe('Role access form', () => {
     expect(checkbox('Prospects').checked).toBe(true);
     expect(checkbox('Media').checked).toBe(true);
     expect(checkbox('Partners').checked).toBe(false);
+  });
+  it('shows the brief attachment in create and edit forms and removes the selected file', async () => {
+    for (const row of [undefined, s.rows.Events[0]]) {
+      s.openTask('Events', row);
+      s.setField({ label: 'Event attachment' }, 'event-brief.pdf');
+      const fixture = TestBed.createComponent(RecordFormComponent);
+      await fixture.whenStable();
+      const root = fixture.nativeElement as HTMLElement;
+      expect(root.querySelector('[id="Event Brief"]')).not.toBeNull();
+      const attachment = root.querySelector('.event-attachment-field')!;
+      expect(attachment.querySelector('input[type="file"]')).not.toBeNull();
+      expect(attachment.textContent).toContain('event-brief.pdf');
+      attachment.querySelector<HTMLButtonElement>('button')!.click();
+      await fixture.whenStable();
+      expect(s.wizard.values['Event attachment']).toBe('');
+      expect(attachment.textContent).toContain('No file attached');
+      fixture.destroy();
+    }
   });
   it('adds and removes client contacts with the required fields bound to the form', async () => {
     s.openTask('Clients', s.rows.Clients[0]);
