@@ -535,7 +535,7 @@
                           class="audience-trigger" aria-label="Target Audience" aria-haspopup="dialog"
                           [attr.aria-expanded]="audienceOpen" [disabled]="s.locked(f)"
                           (click)="audienceOpen = !audienceOpen">
-                          <span>{{ w.values[f.label]?.length ? w.values[f.label].length + ' selected' : 'Please select' }}</span>
+                          <span>{{ w.values[f.label]?.length ? w.values[f.label].length + ' selected' : f.label === 'Roles' ? 'Select roles' : 'Select ' + f.label.toLowerCase() }}</span>
                           <ngage-icon name="chevron-down" />
                         </button>
                       </div>
@@ -578,20 +578,37 @@
                           <option [value]="option"></option>
                         }
                       </datalist>
-                    } @else if (f.options?.length) {
+                    } @else if (f.options?.length || (w.key === 'Admin' && f.label === 'Roles')) {
                       @if (f.multi && w.key === 'Admin' && s.step.label === 'Roles & Assignment') {
                         <button #assignmentTrigger type="button"
                           class="assignment-trigger" [id]="f.label" aria-haspopup="dialog"
                           [attr.aria-expanded]="assignmentOpen === f.label" [disabled]="s.locked(f)"
-                          (click)="assignmentOpen = assignmentOpen === f.label ? null : f.label">
-                          <span>{{ w.values[f.label]?.length ? w.values[f.label].length + ' selected' : 'Please select' }}</span>
+                          [attr.aria-busy]="f.label === 'Roles' && s.userRoleLoading()"
+                          (click)="openAssignment(f.label); f.label === 'Roles' && s.ensureUserRoleData()">
+                          <span>{{ f.label === 'Roles' && s.userRoleLoading() ? 'Loading roles...' : w.values[f.label]?.length ? w.values[f.label].length + ' selected' : 'Please select' }}</span>
+                          @if (f.label === 'Roles' && s.userRoleLoading()) { <span class="role-loading-spinner" aria-hidden="true"></span> }
                           <ngage-icon name="chevron-down" />
                         </button>
-                        <ngage-popover [isOpen]="assignmentOpen === f.label" [anchor]="assignmentTrigger"
+                        <ngage-popover class="assignment-popover" [isOpen]="assignmentOpen === f.label" [anchor]="assignmentTrigger"
                           [heading]="f.label" (dismissed)="assignmentOpen = null">
+                          <input ngageInput class="assignment-search" type="search" data-popover-focus
+                            [attr.aria-label]="'Search ' + f.label.toLowerCase()"
+                            [placeholder]="'Search ' + f.label.toLowerCase() + '...'"
+                            [(ngModel)]="assignmentSearch" [disabled]="f.label === 'Roles' && s.userRoleLoading()" />
+                          @if (f.label === 'Roles' && s.userRoleLoading()) {
+                            <div class="role-loading-state" role="status" aria-live="polite">
+                              <span class="role-loading-spinner" aria-hidden="true"></span>
+                              <span>Loading roles and permissions...</span>
+                            </div>
+                          } @else if (f.label === 'Roles' && s.userRoleError()) {
+                            <div class="role-loading-state" role="alert">
+                              <span>{{ s.userRoleError() }}</span>
+                              <button type="button" ngageButton variant="border" (click)="s.ensureUserRoleData()">Try again</button>
+                            </div>
+                          } @else {
                           <div class="assignment-options" role="group" [attr.aria-label]="f.label + ' options'">
-                            @for (option of s.options(f); track option) {
-                              <label class="audience-option">
+                            @for (option of filteredAssignmentOptions(f); track option) {
+                              <label class="audience-option" [class.assignment-option-selected]="w.values[f.label]?.includes(option)">
                                 <input type="checkbox" ngageChoice="checkbox"
                                   [checked]="w.values[f.label]?.includes(option)"
                                   [disabled]="s.locked(f) || (f.label === 'Roles' && s.userRoleLocked(option))"
@@ -599,8 +616,14 @@
                                 <span>{{ s.optionLabel(f, option) }}</span>
                               </label>
                             } @empty {
-                              <p class="muted">{{ s.optionHint(f) || 'No options available.' }}</p>
+                              <p class="muted">{{ assignmentSearch.trim() ? 'No matches found.' : s.optionHint(f) || 'No options available.' }}</p>
                             }
+                          </div>
+                          }
+                          <div class="assignment-footer">
+                            <span role="status" aria-live="polite">{{ w.values[f.label]?.length || 0 }} selected</span>
+                            <button type="button" ngageButton variant="ghost"
+                              [disabled]="!canClearAssignment(f) || (f.label === 'Roles' && s.userRoleLoading())" (click)="clearAssignment(f)">Clear selection</button>
                           </div>
                         </ngage-popover>
                         <div class="assignment-selections">
@@ -710,7 +733,11 @@
     @if (w.key === 'Admin' && s.step.label === 'Review') {
       <section class="padded">
         <h3>Access preview</h3>
-        @if (w.values.Roles?.length && !s.userAccessPreview.length) {
+        @if (s.userRoleLoading()) {
+          <p class="role-loading-state" role="status"><span class="role-loading-spinner" aria-hidden="true"></span>Loading access preview...</p>
+        } @else if (s.userRoleError()) {
+          <div class="role-loading-state" role="alert"><span>{{ s.userRoleError() }}</span><button type="button" ngageButton variant="border" (click)="s.ensureUserRoleData()">Try again</button></div>
+        } @else if (w.values.Roles?.length && !s.userAccessPreview.length) {
           <p class="muted" role="status">
             The selected roles have no access yet. This preview will update automatically when
             permissions are granted to those roles.

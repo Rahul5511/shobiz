@@ -1,4 +1,4 @@
-import { NgageInput, NgageButton } from '../../../../shared/design-system/index';
+import { NgageButton } from '../../../../shared/design-system/index';
 import {
   Component,
   inject,
@@ -7,13 +7,12 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { WorkspaceService } from '../../../../shared/workspace/data-access/workspace.service';
 @Component({
   selector: 'app-disable-user',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [NgageInput, NgageButton, FormsModule],
+  imports: [NgageButton],
   templateUrl: './disable-user.html',
   styleUrl: './disable-user.css',
 })

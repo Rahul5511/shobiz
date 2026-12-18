@@ -13,6 +13,16 @@ describe('SessionTokens', () => {
     expect(new SessionTokens().requireAccessToken()).toBe('access');
   });
 
+  it('restores the rotated refresh token and clears both tokens on logout', () => {
+    const tokens = new SessionTokens();
+    tokens.set('access', 'refresh');
+    tokens.set('new-access', 'new-refresh', true);
+    expect(new SessionTokens().refreshToken()).toBe('new-refresh');
+    tokens.clear();
+    expect(new SessionTokens().refreshToken()).toBeNull();
+    expect(new SessionTokens().accessToken()).toBeNull();
+  });
+
   it('removes only the access token on logout', () => {
     sessionStorage.setItem('unrelated', 'keep');
     const tokens = new SessionTokens();

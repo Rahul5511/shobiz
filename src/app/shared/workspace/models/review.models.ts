@@ -32,7 +32,7 @@ export interface InvitationPreview {
 }
 export interface RelatedAssignment {
   id: string;
-  kind: 'Client' | 'Event' | 'Calling';
+  kind: 'Client' | 'Event' | 'City' | 'Calling';
   title: string;
   field: string;
   entity: string;

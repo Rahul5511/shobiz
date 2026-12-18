@@ -1,5 +1,6 @@
 import { ListPage, ListQuery } from './list-pagination';
 import { InjectionToken } from '@angular/core';
+import { WorkspaceRoleRecord } from './role-api-gateway';
 
 export interface WorkspaceUserRecord {
   id: string;
@@ -19,6 +20,8 @@ export interface UserApiGateway {
   load(): Promise<WorkspaceUserRecord[]>;
   loadPage?(query: ListQuery): Promise<ListPage<WorkspaceUserRecord>>;
   roleOptions(): string[];
+  loadRoleOptions?(): Promise<void>;
+  setRoleCatalog?(roles: readonly WorkspaceRoleRecord[]): void;
   get(id: string): Promise<WorkspaceUserRecord>;
   save(
     id: string | undefined,

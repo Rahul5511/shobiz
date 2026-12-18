@@ -17,36 +17,88 @@
   font-weight: 400;
 }
 .assignment-trigger {
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   text-align: left;
-  border: 1px solid var(--line);
-  background: var(--white);
-  color: var(--text);
+  border: 1px solid var(--ngage-border-tertiary);
+  background: var(--ngage-background-primary);
+  color: var(--ngage-content-primary);
   font: inherit;
   cursor: pointer;
 }
-.assignment-trigger:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+.assignment-trigger > span { min-width: 0; overflow-wrap: anywhere; }
+.assignment-trigger ngage-icon { flex-shrink: 0; }
+.assignment-trigger:focus-visible { outline: 2px solid var(--ngage-border-brand); outline-offset: 3px; }
 .assignment-trigger:disabled { cursor: default; opacity: .6; }
-.assignment-selections { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.assignment-selections { display: flex; flex-wrap: wrap; gap: var(--ngage-space-2); margin-top: var(--ngage-space-2); }
 .assignment-selections:empty { display: none; }
 .assignment-chip {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 0;
   max-width: 100%;
-  padding: 10px 12px 10px 18px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--bg);
+  box-sizing: border-box;
+  padding-left: var(--ngage-space-3);
+  border: 1px solid var(--ngage-border-tertiary);
+  border-radius: var(--ngage-radius-s);
+  background: var(--ngage-background-hover);
+  color: var(--ngage-content-primary);
   overflow-wrap: anywhere;
 }
-.assignment-chip > span { min-width: 0; }
-.assignment-chip button { flex-shrink: 0; min-width: 44px; min-height: 44px; padding: 10px; }
-.assignment-options { display: grid; gap: 4px; }
-.assignment-options .audience-option { overflow-wrap: anywhere; }
+.assignment-chip > span { min-width: 0; font-size: var(--ngage-text-s-size); line-height: 1.5; }
+.assignment-chip button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; width: 44px; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: var(--ngage-radius-s); background: transparent; color: var(--ngage-content-secondary); cursor: pointer; }
+.assignment-chip button ngage-icon { width: 16px; height: 16px; }
+.assignment-chip button:hover { background: var(--ngage-background-primary); color: var(--ngage-content-primary); }
+.assignment-chip button:focus-visible { outline: 2px solid var(--ngage-border-brand); outline-offset: 2px; }
+.assignment-chip button:disabled { cursor: default; opacity: .5; }
+.assignment-chip:not(:has(button)) { padding-right: var(--ngage-space-3); min-height: 44px; }
+.assignment-popover { --ngage-popover-width: 600px; }
+.assignment-search.ngage-control { width: 100%; min-height: 46px; padding: 10px 12px; font-size: 14px; border-radius: var(--ngage-radius-s); }
+.assignment-options {
+  display: grid;
+  gap: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-top: 12px;
+  scrollbar-color: var(--ngage-content-tertiary) var(--ngage-background-primary);
+}
+.assignment-options .audience-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--ngage-radius-s);
+  font-size: 14px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.assignment-options .audience-option:hover,
+.assignment-options .assignment-option-selected { background: var(--ngage-background-hover); }
+.assignment-options .assignment-option-selected { font-weight: 600; }
+.assignment-options span { min-width: 0; overflow-wrap: anywhere; }
+.assignment-options .audience-option:has(input:disabled) { cursor: default; }
+.assignment-options input { flex-shrink: 0; }
+.assignment-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid var(--ngage-border-tertiary);
+  color: var(--ngage-content-secondary);
+  font-size: 13px;
+}
+.assignment-footer button { --ngage-button-min-height: 40px; --ngage-button-padding: 8px 12px; font-size: 13px; white-space: normal; }
 @media (max-width: 720px) {
   .assignment-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 }

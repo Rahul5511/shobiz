@@ -1,3 +1,15 @@
 :host {
   display: contents;
 }
+.profile-permissions { min-width: 0; }
+.profile-permissions h2 { margin: 20px 0 12px; }
+.profile-permissions h3 { margin: 24px 0 12px; font-size: var(--ngage-text-l-size); }
+.profile-permissions p { overflow-wrap: anywhere; }
+.permissions-state { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; min-height: 64px; color: var(--ngage-content-secondary); }
+.permissions-table { max-width: 100%; overflow: auto; }
+.permissions-table table { width: 100%; table-layout: fixed; }
+.permissions-table :is(th, td) { overflow-wrap: anywhere; }
+.permissions-table:focus-visible { outline: 2px solid var(--ngage-border-brand); outline-offset: 2px; }
+.permissions-spinner { flex: 0 0 18px; width: 18px; height: 18px; border: 2px solid var(--ngage-border-tertiary); border-top-color: var(--ngage-content-brand); border-radius: 50%; animation: permissions-spin 800ms linear infinite; }
+@keyframes permissions-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .permissions-spinner { animation: none; } }

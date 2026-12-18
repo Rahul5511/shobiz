@@ -16,6 +16,7 @@ import {
 } from '../models/access-api.models';
 import { UsersService } from '../services/users.service';
 import { RolesService } from '../services/roles.service';
+import { WorkspaceRoleRecord } from '../../../shared/workspace/models/role-api-gateway';
 
 @Injectable()
 export class ApiUserGateway implements UserApiGateway {
@@ -26,11 +27,7 @@ export class ApiUserGateway implements UserApiGateway {
 
   async load(): Promise<WorkspaceUserRecord[]> {
     const token = this.tokens.requireAccessToken();
-    const [first, catalog] = await Promise.all([
-      firstValueFrom(this.users.search({ page: 0, size: 100 }, token)),
-      firstValueFrom(this.roles.list(token)),
-    ]);
-    this.catalog = catalog;
+    const first = await firstValueFrom(this.users.search({ page: 0, size: 100 }, token));
     const items = [...(first.items || [])];
     const pages =
       first.totalPages ??
@@ -47,8 +44,7 @@ export class ApiUserGateway implements UserApiGateway {
   async loadPage(query: ListQuery): Promise<ListPage<WorkspaceUserRecord>> {
     const token = this.tokens.requireAccessToken();
     const search = [query.search, query.keyword].filter(Boolean).join(' ').trim();
-    const [response, catalog] = await Promise.all([
-      firstValueFrom(
+    const response = await firstValueFrom(
         this.users.search(
           {
             page: query.page,
@@ -61,10 +57,7 @@ export class ApiUserGateway implements UserApiGateway {
           },
           token,
         ),
-      ),
-      firstValueFrom(this.roles.list(token)),
-    ]);
-    this.catalog = catalog;
+      );
     return {
       items: (response.items ?? []).map((user) => this.record(user)),
       totalElements: response.totalElements ?? response.items?.length ?? 0,
@@ -83,6 +76,19 @@ export class ApiUserGateway implements UserApiGateway {
           .filter(Boolean),
       ),
     ];
+  }
+
+  async loadRoleOptions(): Promise<void> {
+    this.catalog = await firstValueFrom(this.roles.list(this.tokens.requireAccessToken()));
+  }
+
+  setRoleCatalog(roles: readonly WorkspaceRoleRecord[]): void {
+    this.catalog = roles.map(role => ({
+      id: role.id,
+      name: role.values[0],
+      code: role.details['Role Code'],
+      status: role.values[4] === 'Draft' ? 'DRAFT' : 'ACTIVE',
+    }));
   }
 
   async get(id: string): Promise<WorkspaceUserRecord> {
@@ -122,8 +128,8 @@ export class ApiUserGateway implements UserApiGateway {
         'Locked until': user.lockedUntil,
         'Platform admin': user.platformAdmin,
         'Mapped client IDs': user.clientId ? [user.clientId] : [],
-        'Mapped event IDs': user.eventIds,
-        'Mapped city IDs': user.cityIds,
+        'Mapped event IDs': user.eventIds || [],
+        'Mapped city IDs': user.cityIds || [],
       },
     };
   }

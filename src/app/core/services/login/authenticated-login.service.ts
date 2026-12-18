@@ -20,11 +20,11 @@ export class AuthenticatedLoginService {
         if (!tokens.accessToken) throw new Error('Login response is missing an access token.');
         return this.accountApi
           .getMe(tokens.accessToken)
-          .pipe(map((profile) => ({ profile, accessToken: tokens.accessToken })));
+          .pipe(map((profile) => ({ profile, tokens })));
       }),
-      map(({ profile, accessToken }) => {
+      map(({ profile, tokens }) => {
         if (!profile.id || !profile.email) throw new Error('Incomplete account profile.');
-        this.tokens.set(accessToken);
+        this.tokens.set(tokens.accessToken, tokens.refreshToken);
         return this.identity(profile);
       }),
       catchError((error: unknown) =>

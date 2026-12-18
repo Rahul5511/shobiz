@@ -161,16 +161,29 @@ export class WorkspaceService {
     try {
       let saved = JSON.parse(localStorage.getItem('ngage-demo-data') || 'null');
       if (saved) {
-        this.rows = { ...this.rows, ...saved.rows };
+        const savedRows = { ...saved.rows };
+        if (this.userApi) delete savedRows.Admin;
+        if (this.roleApi) {
+          for (const row of saved.rows?.RoleBuilder || []) {
+            if (row.id && row.details?.['Contact details access'])
+              this.localRolePii.set(row.id, row.details['Contact details access']);
+          }
+          delete savedRows.RoleBuilder;
+          delete savedRows.RolePermissions;
+        }
+        for (const [id, pii] of Object.entries(saved.localRolePii || {})) this.localRolePii.set(id, pii);
+        this.rows = { ...this.rows, ...savedRows };
         this.regs = saved.regs || this.regs;
         this.drafts = saved.drafts || {};
-        this.grants = saved.grants || {};
+        this.grants = this.roleApi ? {} : saved.grants || {};
         this.configs = saved.configs || {};
-        this.featurePermissionValues = saved.featurePermissionValues || {};
+        this.featurePermissionValues = this.roleApi ? {} : saved.featurePermissionValues || {};
         this.preparedNotifications = saved.preparedNotifications || [];
         this.invitations = saved.invitations || [];
         this.shares = saved.shares || [];
         this.pendingAssignments = saved.pendingAssignments || [];
+        // Rewrite legacy snapshots without cached API-owned records.
+        if (this.userApi || this.roleApi) this.persist();
       }
     } catch {}
     this.ensureStaticAssignmentIds();
@@ -497,16 +510,27 @@ export class WorkspaceService {
   }
   persist() {
     this.ensureStaticAssignmentIds();
+    const rows = { ...this.rows };
+    if (this.userApi) delete rows.Admin;
+    if (this.roleApi) {
+      for (const row of rows.RoleBuilder || []) {
+        if (row.id && row.details?.['Contact details access'])
+          this.localRolePii.set(row.id, row.details['Contact details access']);
+      }
+      delete rows.RoleBuilder;
+      delete rows.RolePermissions;
+    }
     try {
       localStorage.setItem(
         'ngage-demo-data',
         JSON.stringify({
-          rows: this.rows,
+          rows,
+          localRolePii: Object.fromEntries(this.localRolePii),
           regs: this.regs,
           drafts: this.drafts,
-          grants: this.grants,
+          grants: this.roleApi ? {} : this.grants,
           configs: this.configs,
-          featurePermissionValues: this.featurePermissionValues,
+          featurePermissionValues: this.roleApi ? {} : this.featurePermissionValues,
           preparedNotifications: this.preparedNotifications,
           invitations: this.invitations,
           shares: this.shares,
@@ -2987,6 +3011,11 @@ export class WorkspaceService {
     for (const assignment of this.rows.Assignment || [])
       if ([assignment.details?.Managers].flat().some(matches))
         add('Assignment', assignment, 'Managers', 'Event');
+    // API user mappings are authoritative; only calling work still uses dummy records.
+    if (this.userApi) {
+      const calling = result.filter(item => item.kind === 'Calling');
+      result.splice(0, result.length, ...calling);
+    }
     const access = row.details?.['Access assignment'] || row.details || {};
     const client = String(access.Client || row.details?.Client || '');
     const cities = [...new Set<string>([access.City ?? row.details?.City].flat().filter(Boolean))];
@@ -3012,6 +3041,16 @@ export class WorkspaceService {
         title: event,
         client,
         cities,
+      });
+    for (const city of cities)
+      result.push({
+        id: 'access:' + row.id + ':City:' + city,
+        entity: 'user-access',
+        recordId: row.id,
+        field: 'City',
+        kind: 'City',
+        title: city,
+        client,
       });
     for (const record of this.rows.CallingAssign || [])
       for (const field of ['From agent', 'To agent'])
@@ -3179,6 +3218,9 @@ export class WorkspaceService {
       if (field === 'Client') {
         access.Client = '';
         source.details.Client = '';
+      } else if (field === 'City') {
+        access.City = [access.City].flat().filter((city: string) => city && city !== assignment.title);
+        source.details.City = copy(access.City);
       } else {
         access.Event = [access.Event]
           .flat()
@@ -3192,6 +3234,10 @@ export class WorkspaceService {
       if (successor) {
         const target = (successor.details['Access assignment'] ||= {});
         if (field === 'Client') target.Client = assignment.title;
+        else if (field === 'City') {
+          target.Client ||= assignment.client || '';
+          target.City = [...new Set([...[target.City].flat().filter(Boolean), assignment.title])];
+        }
         else {
           target.Client ||= assignment.client || '';
           target.Event = [...new Set([...[target.Event].flat().filter(Boolean), assignment.title])];
@@ -3449,6 +3495,39 @@ export class WorkspaceService {
     return true;
   }
 
+  readonly userRoleLoading = signal(false);
+  readonly userRoleError = signal('');
+  private userRoleDataLoaded = false;
+  private userRoleRequest?: Promise<void>;
+
+  ensureUserRoleData(): Promise<void> {
+    if (!this.userApi || this.userRoleDataLoaded) return Promise.resolve();
+    if (this.userRoleRequest) return this.userRoleRequest;
+    this.userRoleLoading.set(true);
+    this.userRoleError.set('');
+    const done = this.pendingTasks.add();
+    this.userRoleRequest = (async () => {
+      try {
+        if (this.roleApi) {
+          const roles = await this.roleApi.load();
+          this.rows.RoleBuilder = roles.map(role => this.withLocalPii(role));
+          this.rolesLoaded = true;
+          this.userApi!.setRoleCatalog?.(roles);
+        } else {
+          await this.userApi!.loadRoleOptions?.();
+        }
+        this.userRoleDataLoaded = true;
+      } catch (error) {
+        this.userRoleError.set(this.userApiError(error));
+      } finally {
+        this.userRoleLoading.set(false);
+        this.userRoleRequest = undefined;
+        done();
+      }
+    })();
+    return this.userRoleRequest;
+  }
+
   async loadApiUsers() {
     if (!this.userApi || this.userRequestPending || this.userSaving()) return;
     const requestedQuery = { ...this.userPagination };
@@ -3461,10 +3540,7 @@ export class WorkspaceService {
     for (const row of this.rows.Admin || []) this.localUserDetails.set(row.id, copy(row.details || {}));
     if (!this.usersLoaded) this.rows.Admin = [];
     try {
-      const [result, roles] = await Promise.all([
-        this.userApi.loadPage ? this.userApi.loadPage(requestedQuery) : this.userApi.load(),
-        this.roleApi?.load(),
-      ]);
+      const result = await (this.userApi.loadPage ? this.userApi.loadPage(requestedQuery) : this.userApi.load());
       if (this.pageKey(requestedQuery) !== this.pageKey(this.userPagination)) return;
       const users = Array.isArray(result) ? result : result.items;
       if (!Array.isArray(result)) this.userPagination = { ...this.userPagination, totalElements: result.totalElements, totalPages: result.totalPages };
@@ -3474,10 +3550,6 @@ export class WorkspaceService {
         this.userRequestPending = false;
         await this.loadApiUsers();
         return;
-      }
-      if (roles) {
-        this.rows.RoleBuilder = roles.map(row => this.withLocalPii(row));
-        this.rolesLoaded = true;
       }
       this.rows.Admin = users.map(user => this.withLocalUser(user));
       this.usersLoaded = true;
@@ -3501,7 +3573,7 @@ export class WorkspaceService {
     const mappedClients = user.details['Mapped client IDs'];
     if (!values && Array.isArray(mappedClients)) {
       const client = this.rows.Clients.find((item: any) => mappedClients.includes(String(item.clientId ?? item.details?.['Client ID'] ?? item.id)));
-      details['Client'] = client?.values[0] || '';
+      details['Client'] = client?.values[0] || String(mappedClients[0] || '');
     }
     if (!values) {
       for (const kind of ['Event', 'City'] as const) {
@@ -3525,6 +3597,7 @@ export class WorkspaceService {
     if (this.view !== 'list' && !row) this.view = 'list';
     if (!this.usersLoaded) await this.loadApiUsers();
     if (!this.usersLoaded || !this.userApi) return;
+    void this.ensureUserRoleData();
     const done = this.pendingTasks.add();
     this.userRequestPending = true;
     this.userReadState.set('loading');

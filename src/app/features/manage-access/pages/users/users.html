@@ -43,21 +43,30 @@
             {{ s.roleLabels(invitation.roles) }}.
           </p>
         }
-        <!-- Work awaiting reassignment is temporarily hidden.
         @if (s.pendingAssignments.length) {
-          <h3>Work awaiting reassignment</h3>
-          <ul>
+          <section class="pending-work" aria-labelledby="pending-work-title">
+          <header class="pending-work-heading">
+            <h3 id="pending-work-title">Work awaiting reassignment</h3>
+            <p>Select a qualified active user for each item.</p>
+          </header>
+          <ul class="pending-work-list">
             @for (item of s.pendingAssignments; track $index) {
-              <li>
-                {{ item.kind }}: {{ item.title
-                }}<label
-                  >Assign to<select [(ngModel)]="s.pendingSuccessors[item.id]" ngageInput>
+              <li class="pending-work-row">
+                <div class="pending-work-identity">
+                  <span>{{ item.kind }}</span>
+                  <strong>{{ item.title }}</strong>
+                </div>
+                <label class="pending-work-assignee">
+                  <span>Assign to</span>
+                  <select [ngModel]="s.pendingSuccessors[item.id] || ''"
+                    (ngModelChange)="s.pendingSuccessors[item.id] = $event" ngageInput>
                     <option value="">Select qualified active user</option>
                     @for (user of s.successorsFor(item); track user.id) {
                       <option [value]="user.id">{{ user.values[0] }}</option>
                     }
-                  </select></label
-                ><button
+                  </select>
+                </label>
+                <button type="button" class="pending-work-action"
                   [disabled]="!s.pendingSuccessors[item.id]"
                   (click)="s.assignPending(item, s.pendingSuccessors[item.id])"
                   ngageButton
@@ -68,8 +77,8 @@
               </li>
             }
           </ul>
+          </section>
         }
-        -->
       </section>
       @if (s.userView === 'hierarchy') {
         <section class="card padded">

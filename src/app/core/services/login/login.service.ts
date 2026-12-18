@@ -22,12 +22,7 @@ export class LoginService {
   users: DemoUser[] = [...accounts.accounts];
   constructor() {
     try {
-      const saved: DemoUser[] = JSON.parse(localStorage.getItem('ngage-demo-users') || '[]');
-      if (Array.isArray(saved)) {
-        const merged = new Map(this.users.map((user) => [user.email, user]));
-        for (const user of saved) if (user.email) merged.set(user.email.trim().toLowerCase(), user);
-        this.users = [...merged.values()];
-      }
+      localStorage.removeItem('ngage-demo-users');
     } catch {
       /* Use supplied dummy accounts when browser storage is unavailable. */
     }
@@ -81,14 +76,12 @@ export class LoginService {
       status: status || previous?.status || 'Active',
     };
     const updated = [...this.users.filter((item) => item.email !== email), user];
-    localStorage.setItem('ngage-demo-users', JSON.stringify(updated));
     this.users = updated;
   }
   setUserStatus(email: string, status: string): void {
     const user = this.users.find((item) => item.email === email.toLowerCase());
     if (!user) return;
     const updated = this.users.map((item) => (item === user ? { ...item, status } : item));
-    localStorage.setItem('ngage-demo-users', JSON.stringify(updated));
     this.users = updated;
   }
   renameRole(previous: string, next: string): void {
@@ -96,7 +89,6 @@ export class LoginService {
       ...user,
       roles: user.roles.map((role) => (role === previous ? next : role)),
     }));
-    localStorage.setItem('ngage-demo-users', JSON.stringify(updated));
     this.users = updated;
   }
 }

@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import {
   catchError,
   firstValueFrom,
@@ -32,6 +32,15 @@ export class AuthSession {
   private readonly logoutRequested = new Subject<void>();
 
   private restoration: Promise<void> | undefined;
+
+  constructor() {
+    effect(() => {
+      if (!this.tokens.accessToken() && this.currentStatus() === 'authenticated') {
+        this.currentUser.set(null);
+        this.currentStatus.set('anonymous');
+      }
+    });
+  }
 
   readonly user = this.currentUser.asReadonly();
   readonly status = this.currentStatus.asReadonly();

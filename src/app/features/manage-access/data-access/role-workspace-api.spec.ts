@@ -89,6 +89,21 @@ describe('Existing role UI with API adapter', () => {
     );
   });
 
+  it('persists only local PII rather than API role definitions and permissions', async () => {
+    await workspace.loadApiRoles();
+    workspace.rows.RoleBuilder[0].details['Contact details access'].Database = 'With PII';
+    workspace.persist();
+    const stored = JSON.parse(localStorage.getItem('ngage-demo-data')!);
+    expect(stored.rows.RoleBuilder).toBeUndefined();
+    expect(stored.rows.RolePermissions).toBeUndefined();
+    expect(stored.grants).toEqual({});
+    expect(stored.featurePermissionValues).toEqual({});
+    expect(stored.localRolePii['server-id'].Database).toBe('With PII');
+    const restored = TestBed.runInInjectionContext(() => new WorkspaceService());
+    await restored.loadApiRoles();
+    expect(restored.rows.RoleBuilder[0].details['Contact details access'].Database).toBe('With PII');
+  });
+
   it('keeps edits when the API rejects saving and prevents duplicate submissions', async () => {
     await edit();
     const wizard = workspace.wizard;

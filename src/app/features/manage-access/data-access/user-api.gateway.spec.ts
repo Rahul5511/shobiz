@@ -40,11 +40,12 @@ describe('Users API gateway', () => {
     const request = http.expectOne(base + '/users?page=0&size=100');
     expect(request.request.headers.get('Authorization')).toBe('Bearer token');
     request.flush({ items: [user], totalPages: 1, totalElements: 1 });
+    const catalog = gateway.loadRoleOptions();
     http.expectOne(base + '/roles?page=0&size=100').flush({
       items: [role, { id: 'platform-id', code: 'PLATFORM_ADMIN', name: 'Platform Admin' }],
       totalPages: 1,
     });
-    return promise;
+    await catalog; return promise;
   }
   it('maps server IDs, account states, roles and creator identity and excludes admin creation', async () => {
     const rows = await load();
@@ -58,6 +59,7 @@ describe('Users API gateway', () => {
   it('loads subsequent server pages so local search and pagination include all accounts', async () => {
     const promise = gateway.load();
     http.expectOne(base + '/users?page=0&size=100').flush({ items: [user], totalPages: 2 });
+    const catalog = gateway.loadRoleOptions();
     http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });
     await Promise.resolve();
     await Promise.resolve();
@@ -217,6 +219,7 @@ describe('Users API gateway', () => {
     http
       .expectOne(base + '/users?page=0&size=100')
       .flush({ items: [{ ...user, roles: duplicates }], totalPages: 1 });
+    const catalog = gateway.loadRoleOptions();
     http.expectOne(base + '/roles?page=0&size=100').flush({ items: duplicates, totalPages: 1 });
     await loading;
     const saving = gateway.save('user-id', { Name: 'Updated name', Roles: ['Smoke'] }, {});

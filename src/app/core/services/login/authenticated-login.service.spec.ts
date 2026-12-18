@@ -46,6 +46,7 @@ describe('AuthenticatedLoginService', () => {
     expect(profile.request.headers.get('Authorization')).toBe('Bearer access');
     profile.flush({ id: '1', email: credentials.email, name: 'User', roles: ['ADMIN'] });
     expect(TestBed.inject(SessionTokens).accessToken()).toBe('access');
+    expect(TestBed.inject(SessionTokens).refreshToken()).toBe('refresh');
     expect(received).toHaveBeenCalledWith({
       id: '1',
       email: credentials.email,

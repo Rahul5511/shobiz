@@ -34,11 +34,15 @@ dialog::backdrop {
 }
 .dialog-header h2 {
   margin: 0;
+  font-size: var(--ngage-text-l-size);
+  font-weight: 600;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 .dialog-header p {
   margin: 8px 0 0;
   color: var(--ngage-content-secondary);
+  line-height: 1.5;
 }
 .dialog-body {
   min-height: 0;
@@ -51,7 +55,7 @@ dialog::backdrop {
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 16px;
+  gap: 12px;
 }
 .assignment-item {
   min-width: 0;
@@ -60,34 +64,15 @@ dialog::backdrop {
   border-radius: 8px;
 }
 .assignment-title {
-  margin: 0 0 12px;
+  margin: 0;
   font-weight: 600;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .assignment-cities {
-  margin: 0 0 12px;
+  margin: 6px 0 0;
   color: var(--ngage-content-secondary);
   overflow-wrap: anywhere;
-}
-.assignment-field {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-}
-.assignment-field > span {
-  overflow-wrap: anywhere;
-}
-.assignment-field select {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-}
-.bulk-field {
-  margin-top: 20px;
 }
 .assignment-help,
 .empty-assignments {
@@ -96,6 +81,11 @@ dialog::backdrop {
 }
 .assignment-help {
   margin: 16px 0 0;
+  padding: 12px 16px;
+  background: var(--ngage-background-hover);
+  border-radius: var(--ngage-radius-s);
+  font-size: var(--ngage-text-s-size);
+  line-height: 1.5;
 }
 .dialog-error {
   margin: 16px 0 0;
@@ -103,6 +93,7 @@ dialog::backdrop {
 }
 .dialog-footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 12px;
   border-top: 1px solid var(--ngage-border-tertiary);

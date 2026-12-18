@@ -50,3 +50,15 @@ header button {
   --ngage-button-min-height: 32px;
   --ngage-button-padding: 4px;
 }
+
+/* Compact presentation for the Users assignment multiselect only. */
+:host(.assignment-popover) header {
+  align-items: center;
+  padding: 14px 20px;
+}
+:host(.assignment-popover) h2 {
+  font-size: 14px;
+}
+:host(.assignment-popover) .popover-body {
+  padding: 16px 20px;
+}

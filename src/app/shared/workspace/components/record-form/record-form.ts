@@ -90,6 +90,27 @@ export class RecordFormComponent {
 
   audienceOpen = false;
   assignmentOpen: string | null = null;
+  assignmentSearch = '';
+  openAssignment(label: string) {
+    this.assignmentSearch = '';
+    this.assignmentOpen = this.assignmentOpen === label ? null : label;
+  }
+  filteredAssignmentOptions(field: any): string[] {
+    const search = this.assignmentSearch.trim().toLowerCase();
+    return this.s.options(field).filter((option: string) =>
+      this.s.optionLabel(field, option).toLowerCase().includes(search),
+    );
+  }
+  canClearAssignment(field: any): boolean {
+    return !this.s.locked(field) && (this.s.wizard.values[field.label] || []).some(
+      (option: string) => field.label !== 'Roles' || !this.s.userRoleLocked(option),
+    );
+  }
+  clearAssignment(field: any) {
+    for (const option of [...(this.s.wizard.values[field.label] || [])]) {
+      this.toggleAssignment(field, option, false);
+    }
+  }
   toggleAssignment(field: any, option: string, checked: boolean) {
     if (this.s.locked(field) || (field.label === 'Roles' && this.s.userRoleLocked(option))) return;
     const selected: string[] = this.s.wizard.values[field.label] || [];

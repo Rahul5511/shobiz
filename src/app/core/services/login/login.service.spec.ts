@@ -45,9 +45,11 @@ describe('LoginService dummy login', () => {
     await invalid;
   });
 
-  it('keeps disabled built-in users disabled when another account is updated and after reload', async () => {
+  it('keeps demo updates in memory and removes legacy persisted demo users', async () => {
     localStorage.clear();
+    localStorage.setItem('ngage-demo-users', JSON.stringify([{ email: 'stale@example.com' }]));
     const api = new LoginService();
+    expect(localStorage.getItem('ngage-demo-users')).toBeNull();
     api.upsertDemoUser('dbhead@demo.local', 'DB Head', ['DB Head'], 'Email & Password', 'Disabled');
     api.upsertDemoUser(
       'accountmanager@demo.local',
@@ -55,21 +57,22 @@ describe('LoginService dummy login', () => {
       ['Account Manager'],
       'Email & Password',
     );
-    const restored = new LoginService();
-    expect(restored.users.find((user) => user.email === 'dbhead@demo.local')?.status).toBe(
+    expect(api.users.find((user) => user.email === 'dbhead@demo.local')?.status).toBe(
       'Disabled',
     );
     const rejected = expect(
-      firstValueFrom(restored.login({ email: 'dbhead@demo.local', password: 'Demo@123' })),
+      firstValueFrom(api.login({ email: 'dbhead@demo.local', password: 'Demo@123' })),
     ).rejects.toEqual(new AuthApiError('invalid-credentials'));
     await vi.advanceTimersByTimeAsync(650);
     await rejected;
-    restored.setUserStatus('dbhead@demo.local', 'Active');
+    api.setUserStatus('dbhead@demo.local', 'Active');
     const accepted = firstValueFrom(
-      restored.login({ email: 'dbhead@demo.local', password: 'Demo@123' }),
+      api.login({ email: 'dbhead@demo.local', password: 'Demo@123' }),
     );
     await vi.advanceTimersByTimeAsync(650);
     expect((await accepted).role).toBe('DB Head');
+    expect(localStorage.getItem('ngage-demo-users')).toBeNull();
+    expect(new LoginService().users.find(user => user.email === 'dbhead@demo.local')?.status).not.toBe('Disabled');
     localStorage.clear();
   });
 
@@ -100,11 +103,12 @@ describe('LoginService dummy login', () => {
     const changed = firstValueFrom(api.login({ email: 'new@demo.local', password: 'Changed@123' }));
     await vi.advanceTimersByTimeAsync(650);
     expect((await changed).email).toBe('new@demo.local');
-    const restored = firstValueFrom(
+    const restored = expect(firstValueFrom(
       new LoginService().login({ email: 'new@demo.local', password: 'Demo@123' }),
-    );
+    )).rejects.toEqual(new AuthApiError('invalid-credentials'));
     await vi.advanceTimersByTimeAsync(650);
-    expect((await restored).email).toBe('new@demo.local');
+    await restored;
+    expect(localStorage.getItem('ngage-demo-users')).toBeNull();
     localStorage.clear();
   });
 });

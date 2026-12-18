@@ -120,70 +120,34 @@
       }
     }
     @if (c.profileTab === 'permissions') {
-      <h2>{{ s.roleName }}</h2>
-      <p>
-        Assigned roles ·
-        @for (role of auth.session?.roles || [s.role]; track role; let last = $last) {
-          <span>{{ s.labelRole(role) }}{{ last ? '' : ', ' }}</span>
-        }
-      </p>
-      <h3>Module access and actions for {{ s.roleName }}</h3>
-      <div class="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Module</th>
-              <th>Workspace</th>
-              <th>Available actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (key of s.entities; track key) {
-              <tr>
-                <td>{{ s.m.entities[key].module }}</td>
-                <td>{{ s.m.entities[key].label }}</td>
-                <td>
-                  View
-                  @for (task of s.tasks(key); track task) {
-                    <span> · {{ task.title }}</span>
+      <section class="profile-permissions" aria-label="Your roles and permissions" [attr.aria-busy]="loading()">
+        <h2>Roles &amp; Permissions</h2>
+        @if (loading()) {
+          <p class="permissions-state" role="status" aria-live="polite"><span class="permissions-spinner" aria-hidden="true"></span>Loading your roles and permissions...</p>
+        } @else if (loadError()) {
+          <div class="permissions-state" role="alert">
+            <p>{{ loadError() }}</p>
+            <button type="button" ngageButton variant="border" (click)="loadProfile()">Try again</button>
+          </div>
+        } @else if (me(); as profile) {
+          <p>Assigned roles: {{ profile.roles?.join(', ') || 'No roles assigned' }}</p>
+          <h3>Your permissions</h3>
+          @if (permissionRows().length) {
+            <div class="table-scroll permissions-table" role="region" aria-label="Granted permissions" tabindex="0">
+              <table>
+                <thead><tr><th scope="col">Workspace</th><th scope="col">Available actions</th></tr></thead>
+                <tbody>
+                  @for (permission of permissionRows(); track permission.workspace) {
+                    <tr><td>{{ permission.workspace }}</td><td>{{ permission.actions }}</td></tr>
                   }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      @if (c.roleGrants; as grants) {
-        <h3>Configured permission settings</h3>
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Module</th>
-                <th>Permission</th>
-                <th>Enabled</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (permission of s.m.permissions; track permission) {
-                <tr>
-                  <td>{{ permission.module }}</td>
-                  <td>{{ permission.label }}</td>
-                  <td>
-                    <input
-                      type="checkbox"
-                      disabled
-                      [checked]="grants.includes(permission.code)"
-                      [attr.aria-label]="permission.label"
-                      ngageChoice="checkbox"
-                    />
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="permissions-state">No permissions assigned.</p>
+          }
+        }
+      </section>
     }
   </section>
 }
