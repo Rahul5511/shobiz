@@ -13,6 +13,7 @@ export interface WorkspaceUserRecord {
 export interface UserAssignmentIds {
   clientIds?: string[];
   eventIds?: number[];
+  cityIds?: number[];
 }
 export interface UserApiGateway {
   load(): Promise<WorkspaceUserRecord[]>;

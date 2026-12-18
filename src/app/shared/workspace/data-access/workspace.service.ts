@@ -173,6 +173,7 @@ export class WorkspaceService {
         this.pendingAssignments = saved.pendingAssignments || [];
       }
     } catch {}
+    this.ensureStaticAssignmentIds();
     this.migrateReviewData();
   }
   get sessionRoles(): string[] {
@@ -495,6 +496,7 @@ export class WorkspaceService {
     if (persist) this.persist();
   }
   persist() {
+    this.ensureStaticAssignmentIds();
     try {
       localStorage.setItem(
         'ngage-demo-data',
@@ -3498,8 +3500,19 @@ export class WorkspaceService {
     const details = { ...local, ...user.details };
     const mappedClients = user.details['Mapped client IDs'];
     if (!values && Array.isArray(mappedClients)) {
-      const client = this.rows.Clients.find((item: any) => mappedClients.includes(String(item.id)));
+      const client = this.rows.Clients.find((item: any) => mappedClients.includes(String(item.clientId ?? item.details?.['Client ID'] ?? item.id)));
       details['Client'] = client?.values[0] || '';
+    }
+    if (!values) {
+      for (const kind of ['Event', 'City'] as const) {
+        const ids = user.details[kind === 'Event' ? 'Mapped event IDs' : 'Mapped city IDs'];
+        if (!Array.isArray(ids)) continue;
+        details[kind] = ids.map((id: number) => {
+          const row = (this.rows[kind === 'Event' ? 'Events' : 'Cities'] || []).find((item: any) => this.assignmentNumber(item, kind) === id);
+          return row?.values[0] || String(id);
+        });
+      }
+      details['Access assignment'] = { ...local['Access assignment'], Client: details.Client, Event: details.Event || [], City: details.City || [] };
     }
     if (values) details['Access assignment'] = { ...(local['Access assignment'] || {}), ...values };
     const result = { ...previous, ...user, details };
@@ -3555,27 +3568,57 @@ export class WorkspaceService {
     }
   }
 
+  /** Temporary static catalog IDs until event/city backend catalogs are integrated. */
+  private ensureStaticAssignmentIds(): void {
+    for (const [key, field, kind] of [['Events', 'eventId', 'Event'], ['Cities', 'cityId', 'City']] as const) {
+      const seeds = this.m.entities[key]?.seed || [];
+      const rows = this.rows[key] || [];
+      let next = Math.max(0, ...seeds.map((row: any) => row[field] || 0), ...rows.map((row: any) => this.assignmentNumber(row, kind) || 0)) + 1;
+      for (const row of rows) {
+        const existing = this.assignmentNumber(row, kind);
+        row[field] = existing ?? seeds.find((seed: any) => seed.id === row.id)?.[field] ?? next++;
+      }
+    }
+  }
+
+  private assignmentNumber(row: any, kind: 'Event' | 'City'): number | undefined {
+    const candidates = [row?.[kind === 'Event' ? 'eventId' : 'cityId'], row?.details?.[kind + ' ID'], row?.details?.[kind + ' code'], row?.id];
+    for (const value of candidates) {
+      if (!/^\d+$/.test(String(value ?? ''))) continue;
+      const id = Number(value);
+      if (Number.isInteger(id) && id > 0 && id <= 2147483647) return id;
+    }
+    return undefined;
+  }
+
   private userAssignmentIds(values: Record<string, any>, updating: boolean): UserAssignmentIds {
     const result: UserAssignmentIds = {};
     const original = this.wizard?.row || this.userRow(values['Email'] || values['User']);
     const unchangedClient = updating && values['Client'] === original?.details?.Client;
     if (Object.hasOwn(values, 'Client') && !unchangedClient) {
-      if (!values['Client']) {
-        const existing = this.wizard?.row || this.userRow(values['Email'] || values['User']);
-        if (!updating || existing?.details?.Client) result.clientIds = [];
-      }
+      if (!values['Client']) result.clientIds = [];
       else {
-        const client = this.rows.Clients.find((row: any) => [row.id, row.values[0], row.details?.['Company Name']].includes(values['Client']));
-        if (!client?.id) throw new Error('The selected client could not be identified. Refresh the client list.');
-        result.clientIds = [String(client.id)];
+        const clients = this.rows.Clients.filter((row: any) => [row.id, row.clientId, row.values[0], row.details?.['Company Name']].includes(values['Client']));
+        if (clients.length !== 1) throw new Error('The selected client could not be identified uniquely. Refresh the client list.');
+        const clientId = clients[0].clientId ?? clients[0].details?.['Client ID'] ?? clients[0].id;
+        if (!clientId) throw new Error('The selected client has no API ID. Refresh the client list.');
+        result.clientIds = [String(clientId)];
       }
     }
-    if (!updating) {
-      const eventIds = [values['Event']].flat().filter(Boolean).map((name: string) => {
-        const event = this.rows.Events.find((row: any) => row.id === name || row.values[0] === name);
-        return Number(event?.details?.['Event code'] ?? event?.eventId ?? (typeof event?.id === 'number' ? event.id : NaN));
+    for (const kind of ['Event', 'City'] as const) {
+      if (!Object.hasOwn(values, kind)) continue;
+      const selected = [...new Set([values[kind]].flat().filter(Boolean))];
+      const previous = [...new Set([original?.details?.[kind]].flat().filter(Boolean))];
+      if (updating && JSON.stringify([...selected].sort()) === JSON.stringify([...previous].sort())) continue;
+      const ids = selected.map(value => {
+        const matches = (this.rows[kind === 'Event' ? 'Events' : 'Cities'] || []).filter((row: any) =>
+          row.id === value || row.values[0] === value || String(this.assignmentNumber(row, kind)) === String(value));
+        const id = matches.length === 1 ? this.assignmentNumber(matches[0], kind)
+          : matches.length === 0 ? this.assignmentNumber({ id: value }, kind) : undefined;
+        if (id === undefined) throw new Error(`The selected ${kind.toLowerCase()} "${value}" has no unique numeric API ID. Load the backend ${kind.toLowerCase()} catalog before saving.`);
+        return id;
       });
-      if (eventIds.length && eventIds.every((id: number) => Number.isInteger(id) && id > 0)) result.eventIds = eventIds;
+      result[kind === 'Event' ? 'eventIds' : 'cityIds'] = [...new Set(ids)];
     }
     return result;
   }

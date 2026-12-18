@@ -8,6 +8,7 @@
       "seed": [
         {
           "id": "Cities-1",
+          "cityId": 1,
           "values": ["Mumbai", "India", "Maharashtra", "Mumbai Suburban", "Active"],
           "details": {
             "Country": "India",
@@ -29,6 +30,7 @@
         },
         {
           "id": "Cities-2",
+          "cityId": 2,
           "values": ["Pune", "India", "Maharashtra", "Pune", "Active"],
           "details": {
             "Country": "India",
@@ -50,6 +52,7 @@
         },
         {
           "id": "Cities-3",
+          "cityId": 3,
           "values": ["Ghaziabad", "India", "Uttar Pradesh", "Ghaziabad", "Active"],
           "details": {
             "Country": "India",
@@ -71,6 +74,7 @@
         },
         {
           "id": "Cities-4",
+          "cityId": 4,
           "values": ["New Delhi", "India", "Delhi", "Central Delhi", "Active"],
           "details": {
             "Country": "India",
@@ -92,6 +96,7 @@
         },
         {
           "id": "Cities-5",
+          "cityId": 5,
           "values": ["Dubai", "United Arab Emirates", "Dubai", "", "Active"],
           "details": {
             "Country": "United Arab Emirates",

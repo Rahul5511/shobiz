@@ -122,6 +122,8 @@ export class ApiUserGateway implements UserApiGateway {
         'Locked until': user.lockedUntil,
         'Platform admin': user.platformAdmin,
         'Mapped client IDs': user.clientId ? [user.clientId] : [],
+        'Mapped event IDs': user.eventIds,
+        'Mapped city IDs': user.cityIds,
       },
     };
   }
@@ -175,7 +177,18 @@ export class ApiUserGateway implements UserApiGateway {
   ): Promise<WorkspaceUserRecord> {
     const token = this.tokens.requireAccessToken();
     const existing = id ? await firstValueFrom(this.users.get(id, token)) : undefined;
-    const client = this.clientAssignment(assignments);
+    // The current PUT contract clears the client when omitted, unlike event/city arrays.
+    const client = this.clientAssignment(
+      assignments.clientIds === undefined && existing
+        ? { clientIds: existing.clientId ? [existing.clientId] : [] }
+        : assignments,
+    );
+    const eventAssignments = {
+      ...(assignments.eventIds !== undefined
+        ? { eventIds: [...new Set(assignments.eventIds)] }
+        : {}),
+      ...(assignments.cityIds !== undefined ? { cityIds: [...new Set(assignments.cityIds)] } : {}),
+    };
     const roleIds = this.roleIds(values['Roles'] || [], existing);
     if (!roleIds.length) throw new Error('Select at least one role.');
     const name = String(values['Name'] ?? existing?.name ?? '').trim();
@@ -188,6 +201,7 @@ export class ApiUserGateway implements UserApiGateway {
             name,
             roleIds,
             ...client,
+            ...eventAssignments,
           },
           token,
         ),
@@ -219,6 +233,7 @@ export class ApiUserGateway implements UserApiGateway {
         name,
         roles,
         ...client,
+        ...eventAssignments,
       });
     }
     const email = String(values['Email'] || '')
@@ -231,7 +246,7 @@ export class ApiUserGateway implements UserApiGateway {
           name,
           roleIds,
           ...client,
-          ...(assignments.eventIds !== undefined ? { eventIds: assignments.eventIds } : {}),
+          ...eventAssignments,
         },
         token,
       ),
@@ -249,6 +264,7 @@ export class ApiUserGateway implements UserApiGateway {
         response.roles ||
         roleIds.map((roleId) => this.catalog.find((role) => role.id === roleId)!).filter(Boolean),
       ...client,
+      ...eventAssignments,
     });
   }
 

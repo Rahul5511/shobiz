@@ -43,6 +43,7 @@
             {{ s.roleLabels(invitation.roles) }}.
           </p>
         }
+        <!-- Work awaiting reassignment is temporarily hidden.
         @if (s.pendingAssignments.length) {
           <h3>Work awaiting reassignment</h3>
           <ul>
@@ -68,6 +69,7 @@
             }
           </ul>
         }
+        -->
       </section>
       @if (s.userView === 'hierarchy') {
         <section class="card padded">

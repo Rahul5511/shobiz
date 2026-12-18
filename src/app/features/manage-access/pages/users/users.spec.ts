@@ -250,7 +250,7 @@ describe('Users API UI', () => {
     await Promise.resolve();
     const request = http.expectOne(base + '/users/api-user-id');
     expect(request.request.method).toBe('PUT');
-    expect(request.request.body.clientId).toBeUndefined();
+    expect(request.request.body.clientId).toBe(String(client.id));
     request.flush(null);
     await reloadPage({ ...account, clientId: String(client.id) });
     await fixture.whenStable();
@@ -291,13 +291,11 @@ describe('Users API UI', () => {
     http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });
     await fixture.whenStable();
     fixture.nativeElement.querySelector('[aria-label="Next page"]').click();
-    http
-      .expectOne(base + '/users?page=1&size=10')
-      .flush({
-        items: [{ ...account, id: 'second', name: 'Second page user' }],
-        totalElements: 30,
-        totalPages: 3,
-      });
+    http.expectOne(base + '/users?page=1&size=10').flush({
+      items: [{ ...account, id: 'second', name: 'Second page user' }],
+      totalElements: 30,
+      totalPages: 3,
+    });
     http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('tbody').textContent).toContain('Second page user');
@@ -337,4 +335,107 @@ describe('Users API UI', () => {
     expect(workspace.rows.Admin[0].values[0]).toBe('Latest user');
     expect(workspace.userPagination.size).toBe(20);
   });
+  it('sends the selected client and numeric event/city IDs when creating a user', async () => {
+    const fixture = TestBed.createComponent(UsersPage);
+    fixture.detectChanges();
+    load();
+    await fixture.whenStable();
+    const client = workspace.rows.Clients[0];
+    client.clientId = 'backend-client';
+    const event = workspace.rows.Events[0];
+    event.eventId = 101;
+    const city = workspace.rows.Cities[0];
+    city.cityId = 1;
+    workspace.openTask('Admin');
+    await fixture.whenStable();
+    Object.assign(workspace.wizard.values, {
+      Name: 'Assigned User',
+      Email: 'assigned@example.com',
+      Roles: ['API Role'],
+      Client: client.values[0],
+      Event: [event.values[0]],
+      City: [city.values[0]],
+    });
+    workspace.save();
+    const request = http.expectOne(base + '/users');
+    expect(request.request.body).toEqual({
+      name: 'Assigned User',
+      email: 'assigned@example.com',
+      roleIds: ['api-role-id'],
+      clientId: 'backend-client',
+      eventIds: [101],
+      cityIds: [1],
+    });
+    request.flush({ userId: 'assigned-id', status: 'PENDING', roles: [role] });
+    await reloadPage({ ...account, id: 'assigned-id', status: 'PENDING' });
+    await fixture.whenStable();
+  });
+
+  it('hydrates assignments on edit and sends explicit empty event/city arrays when cleared', async () => {
+    const fixture = TestBed.createComponent(UsersPage);
+    fixture.detectChanges();
+    load();
+    await fixture.whenStable();
+    const event = workspace.rows.Events[0];
+    event.eventId = 101;
+    const city = workspace.rows.Cities[0];
+    city.cityId = 1;
+    workspace.editRecord(workspace.listRows[0]);
+    http
+      .expectOne(base + '/users/api-user-id')
+      .flush({ ...account, clientId: 'keep-client', eventIds: [101], cityIds: [1] });
+    await fixture.whenStable();
+    expect(workspace.wizard.values.Event).toEqual([event.values[0]]);
+    expect(workspace.wizard.values.City).toEqual([city.values[0]]);
+    workspace.wizard.values.Event = [];
+    workspace.wizard.values.City = [];
+    workspace.save();
+    http
+      .expectOne(base + '/users/api-user-id')
+      .flush({ ...account, clientId: 'keep-client', eventIds: [101], cityIds: [1] });
+    await Promise.resolve();
+    await Promise.resolve();
+    const request = http.expectOne(base + '/users/api-user-id');
+    expect(request.request.body.clientId).toBe('keep-client');
+    expect(request.request.body.eventIds).toEqual([]);
+    expect(request.request.body.cityIds).toEqual([]);
+    request.flush(null);
+    await reloadPage();
+    await fixture.whenStable();
+  });
+
+  it('reports missing numeric event IDs instead of silently omitting selected assignments', async () => {
+    const fixture = TestBed.createComponent(UsersPage);
+    fixture.detectChanges();
+    load();
+    await fixture.whenStable();
+    workspace.openTask('Admin');
+    await fixture.whenStable();
+    Object.assign(workspace.wizard.values, {
+      Name: 'Assigned User',
+      Email: 'assigned@example.com',
+      Roles: ['API Role'],
+      Event: ['Unmapped event'],
+    });
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    workspace.save();
+    await fixture.whenStable();
+    expect(workspace.error).toContain('numeric API ID');
+    expect(workspace.wizard).not.toBeNull();
+    http.expectNone(base + '/users');
+  });
+  it('backfills numeric IDs in previously saved static catalogs without resetting records', () => {
+    const rows = structuredClone(workspace.rows);
+    for (const row of rows.Events) delete row.eventId;
+    for (const row of rows.Cities) delete row.cityId;
+    rows.Events[0].details.Remarks = 'Keep my existing edits';
+    localStorage.setItem('ngage-demo-data', JSON.stringify({ rows }));
+    const restored = TestBed.runInInjectionContext(() => new WorkspaceService());
+    expect(restored.rows.Events[0].eventId).toBe(101);
+    expect(restored.rows.Cities[0].cityId).toBe(1);
+    expect(restored.rows.Events[0].id).toBe(rows.Events[0].id);
+    expect(restored.rows.Events[0].details.Remarks).toBe('Keep my existing edits');
+  });
+
 });

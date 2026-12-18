@@ -18,6 +18,7 @@
       "seed": [
         {
           "id": "Events-1",
+          "eventId": 101,
           "values": ["Northstar Roadshow", "Northstar", "Mumbai", "Confirmed", "Ongoing"],
           "created": "2026-11-07",
           "details": {
@@ -78,6 +79,7 @@
         },
         {
           "id": "Events-2",
+          "eventId": 102,
           "values": ["Digital Forum 2", "Northstar", "Mumbai", "Confirmed", "Upcoming"],
           "created": "2026-11-07",
           "details": {
@@ -138,6 +140,7 @@
         },
         {
           "id": "Events-3",
+          "eventId": 103,
           "values": ["Data Forum 3", "Northstar", "Mumbai", "Confirmed", "On Hold"],
           "created": "2026-11-07",
           "details": {
@@ -198,6 +201,7 @@
         },
         {
           "id": "Events-4",
+          "eventId": 104,
           "values": ["Innovation Forum 4", "Northstar", "Mumbai", "Confirmed", "Ongoing"],
           "created": "2026-11-07",
           "details": {
@@ -258,6 +262,7 @@
         },
         {
           "id": "Events-5",
+          "eventId": 105,
           "values": ["Cloud Forum 5", "Northstar", "Mumbai", "Confirmed", "Upcoming"],
           "created": "2026-11-07",
           "details": {
@@ -318,6 +323,7 @@
         },
         {
           "id": "Events-6",
+          "eventId": 106,
           "values": ["Digital Forum 6", "Northstar", "Mumbai", "Confirmed", "On Hold"],
           "created": "2026-11-07",
           "details": {
@@ -378,6 +384,7 @@
         },
         {
           "id": "Events-7",
+          "eventId": 107,
           "values": ["Data Forum 7", "Northstar", "Mumbai", "Confirmed", "Ongoing"],
           "created": "2026-11-07",
           "details": {
@@ -438,6 +445,7 @@
         },
         {
           "id": "Events-8",
+          "eventId": 108,
           "values": ["Innovation Forum 8", "Northstar", "Mumbai", "Confirmed", "Upcoming"],
           "created": "2026-11-07",
           "details": {
@@ -498,6 +506,7 @@
         },
         {
           "id": "Events-9",
+          "eventId": 109,
           "values": ["Cloud Forum 9", "Northstar", "Mumbai", "Confirmed", "On Hold"],
           "created": "2026-11-07",
           "details": {
@@ -558,6 +567,7 @@
         },
         {
           "id": "Events-10",
+          "eventId": 110,
           "values": ["Digital Forum 10", "Northstar", "Mumbai", "Confirmed", "Ongoing"],
           "created": "2026-11-07",
           "details": {
@@ -618,6 +628,7 @@
         },
         {
           "id": "Events-11",
+          "eventId": 111,
           "values": ["Data Forum 11", "Northstar", "Mumbai", "Confirmed", "Upcoming"],
           "created": "2026-11-07",
           "details": {
@@ -678,6 +689,7 @@
         },
         {
           "id": "Events-12",
+          "eventId": 112,
           "values": ["Innovation Forum 12", "Northstar", "Mumbai", "Confirmed", "On Hold"],
           "created": "2026-11-07",
           "details": {
@@ -738,6 +750,7 @@
         },
         {
           "id": "Events-13",
+          "eventId": 113,
           "values": ["Cloud Forum 13", "Northstar", "Mumbai", "Confirmed", "Ongoing"],
           "created": "2026-11-07",
           "details": {
@@ -798,6 +811,7 @@
         },
         {
           "id": "Events-14",
+          "eventId": 114,
           "values": ["Digital Forum 14", "Northstar", "Mumbai", "Confirmed", "Upcoming"],
           "created": "2026-11-07",
           "details": {
@@ -858,6 +872,7 @@
         },
         {
           "id": "Events-15",
+          "eventId": 115,
           "values": ["Data Forum 15", "Northstar", "Mumbai", "Confirmed", "On Hold"],
           "created": "2026-11-07",
           "details": {
@@ -918,6 +933,7 @@
         },
         {
           "id": "Events-16",
+          "eventId": 116,
           "values": ["Innovation Forum 16", "Northstar", "Mumbai", "Confirmed", "Ongoing"],
           "created": "2026-11-07",
           "details": {
@@ -978,6 +994,7 @@
         },
         {
           "id": "Events-17",
+          "eventId": 117,
           "values": ["Cloud Forum 17", "Northstar", "Mumbai", "Confirmed", "Upcoming"],
           "created": "2026-11-07",
           "details": {
@@ -1038,6 +1055,7 @@
         },
         {
           "id": "review-demo-event-1",
+          "eventId": 118,
           "values": [
             "Demo Leadership Forum",
             "Northstar Technologies",
@@ -1104,6 +1122,7 @@
         },
         {
           "id": "review-demo-event-2",
+          "eventId": 119,
           "values": ["Demo Product Summit", "Data Systems 3", "Mumbai", "Confirmed", "Upcoming"],
           "created": "2026-11-07",
           "details": {
@@ -1164,6 +1183,7 @@
         },
         {
           "id": "review-demo-event-3",
+          "eventId": 120,
           "values": [
             "Demo Regional Roadshow",
             "Northstar Technologies",
@@ -1230,6 +1250,7 @@
         },
         {
           "id": "review-demo-event-4",
+          "eventId": 121,
           "values": ["Demo Client Briefing", "Data Systems 3", "Mumbai", "Pitch", "On Hold"],
           "created": "2026-11-07",
           "details": {

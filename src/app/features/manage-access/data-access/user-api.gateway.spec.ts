@@ -103,7 +103,11 @@ describe('Users API gateway', () => {
     await Promise.resolve();
     const request = http.expectOne(base + '/users/user-id');
     expect(request.request.method).toBe('PUT');
-    expect(request.request.body).toEqual({ name: 'Updated', roleIds: ['role-id', 'platform-id'] });
+    expect(request.request.body).toEqual({
+      name: 'Updated',
+      roleIds: ['role-id', 'platform-id'],
+      clientId: 'keep-client',
+    });
     request.flush(null);
     expect((await promise).details['Mapped client IDs']).toEqual(['keep-client']);
   });
@@ -140,6 +144,30 @@ describe('Users API gateway', () => {
       gateway.save(undefined, { Name: 'New', Roles: ['DB Head'] }, { clientIds: ['one', 'two'] }),
     ).rejects.toThrow('Only one client');
     http.expectNone(base + '/users');
+  });
+
+  it('sends edited event/city assignments and preserves the client on the current PUT contract', async () => {
+    await load();
+    const saving = gateway.save(
+      'user-id',
+      { Name: 'Updated', Roles: ['DB Head'] },
+      { eventIds: [202, 202], cityIds: [] },
+    );
+    http.expectOne(base + '/users/user-id').flush({ ...user, eventIds: [101], cityIds: [1] });
+    await Promise.resolve();
+    await Promise.resolve();
+    const request = http.expectOne(base + '/users/user-id');
+    expect(request.request.body).toEqual({
+      name: 'Updated',
+      roleIds: ['role-id'],
+      clientId: 'list-client',
+      eventIds: [202],
+      cityIds: [],
+    });
+    request.flush(null);
+    const saved = await saving;
+    expect(saved.details['Mapped event IDs']).toEqual([202]);
+    expect(saved.details['Mapped city IDs']).toEqual([]);
   });
 
   it('uses the latest role-assignment name rather than overwriting it with a cached value', async () => {

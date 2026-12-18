@@ -17,15 +17,19 @@ export interface UserSearchParams {
 export interface CreateUserRequest {
   readonly email: string;
   readonly name: string;
-  /** Omit to keep the assignment on update; an empty string clears it. */
+  /** Client reference; omitted or empty on update clears the assignment. */
   readonly clientId?: string;
   readonly eventIds?: readonly number[];
+  readonly cityIds?: readonly number[];
   readonly roleIds: readonly string[];
 }
 
 export interface UpdateUserRequest {
   readonly name: string;
-  /** Omit to keep the assignment on update; an empty string clears it. */
+  /** Omit to preserve; [] clears the event/city assignments. */
+  readonly eventIds?: readonly number[];
+  readonly cityIds?: readonly number[];
+  /** Client reference; omitted or empty on update clears the assignment. */
   readonly clientId?: string;
   /** Replaces the platform roles; PLATFORM_ADMIN remains unchanged. */
   readonly roleIds: readonly string[];
@@ -66,6 +70,8 @@ export interface UserSearchItem {
 
 export interface UserSecurityResponse extends UserSearchItem {
   readonly platformAdmin?: boolean;
+  readonly eventIds?: readonly number[];
+  readonly cityIds?: readonly number[];
 }
 
 export interface UserSearchResponse {
