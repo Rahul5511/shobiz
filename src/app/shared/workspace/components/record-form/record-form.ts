@@ -2,6 +2,7 @@ import { EventFieldsComponent } from '../event-fields/event-fields';
 import { PermissionOptions } from '../../../components/permission-options/permission-options';
 import {
   NgageIcon,
+  NgageTag,
   NgagePopover,
   NgageButton,
   NgageNav,
@@ -35,6 +36,7 @@ import { RoleScopesComponent } from '../role-scopes/role-scopes';
   imports: [
     EventFieldsComponent,
     NgageIcon,
+    NgageTag,
     NgagePopover,
     NgageButton,
     NgageRevealFeedback,
@@ -86,6 +88,8 @@ export class RecordFormComponent {
     });
   }
 
+  audienceOpen = false;
+  audienceExpanded = false;
   canAddOpen = false;
   canAddSearch = '';
   private focusCanAdd = false;
@@ -115,7 +119,22 @@ export class RecordFormComponent {
       checked ? [...new Set([...selected, option])] : selected.filter((value) => value !== option),
     );
   }
-  async upload(field: unknown, event: Event) {
+  async upload(field: any, event: Event) {
+    if (field.label === 'Event attachment') {
+      const input = event.target as HTMLInputElement;
+      const file = input.files?.[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024 || !/\.(pdf|docx?|png|jpe?g|webp)$/i.test(file.name)) {
+        this.s.invalidField = field.label;
+        this.s.error = 'Choose a PDF, Word document or image up to 2 MB.';
+        input.value = '';
+        return;
+      }
+      if (this.s.invalidField === field.label) {
+        this.s.error = '';
+        this.s.invalidField = '';
+      }
+    }
     await this.actions.upload(field, event);
   }
 }

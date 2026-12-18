@@ -179,3 +179,10 @@
   color: var(--ngage-content-negative);
   margin: var(--ngage-space-2) 0 0;
 }
+
+.audience-trigger { width: 100%; justify-content: space-between; min-height: 48px; text-align: left; }
+.audience-selections { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.event-attachment-field { border: 1px solid var(--line); padding: 20px; gap: 12px; display: flex; flex-direction: column; min-width: 0; }
+.event-attachment-field p { margin: 0; }
+.event-attachment-field input { max-width: 100%; min-width: 0; }
+.event-attachment-field .muted { overflow-wrap: anywhere; }

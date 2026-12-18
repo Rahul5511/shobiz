@@ -53,7 +53,7 @@ describe('Role access form', () => {
     const fixture = TestBed.createComponent(RecordFormComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
-    const group = root.querySelector('[aria-label="Target Audience"]')!;
+    const group = root.querySelector('[aria-label="Target Audience options"]')!;
     const checkbox = (name: string) =>
       Array.from(group.querySelectorAll('label'))
         .find((label) => label.textContent?.trim() === name)!

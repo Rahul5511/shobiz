@@ -65,9 +65,9 @@
                 [ngageFieldError]="s.error && s.invalidField === f.label ? s.error : ''"
                 #feedback="ngageFieldError"
                 [class.cs-managers-field]="f.kind === 'managers'"
+                [class.event-attachment-field]="w.key === 'Events' && f.label === 'Event attachment'"
                 [class.event-upload-field]="w.key === 'Events' && f.kind === 'image'"
                 [class.full-width]="
-                  (w.key === 'Events' && f.label === 'Target Audience') ||
                   [
                     'permissions',
                     'modulescopes',
@@ -510,11 +510,16 @@
                     /><span class="muted">{{ w.values[f.label] }}</span>
                   }
                   @case ('file') {
+                    @if (f.label === 'Event attachment') {
+                      <p id="event-attachment-hint" class="muted">Attach a PDF, Word document or image, up to 2 MB.</p>
+                    }
                     <input
                       type="file"
-                      accept=".pdf,.docx,.png,.jpg"
+                      [id]="f.label"
+                      accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp"
+                      [attr.aria-describedby]="f.label === 'Event attachment' ? 'event-attachment-hint' : null"
                       (change)="upload(f, $event)"
-                    /><span class="muted">{{ w.values[f.label] }}</span>
+                    /><span class="muted" aria-live="polite">{{ w.values[f.label] || 'No file attached' }}</span>
                   }
                   @case ('qr') {
                     <div class="alert info">
@@ -524,22 +529,37 @@
                   }
                   @default {
                     @if (w.key === 'Events' && f.label === 'Target Audience') {
-                      <div
-                        class="card padded audience-options"
-                        role="group"
-                        aria-label="Target Audience"
-                      >
-                        @for (option of s.options(f); track option) {
-                          <label class="audience-option">
-                            <input
-                              type="checkbox"
-                              ngageChoice="checkbox"
-                              [checked]="w.values[f.label]?.includes(option)"
-                              [disabled]="s.locked(f)"
-                              (change)="toggleTargetAudience(option, $any($event.target).checked)"
-                            />
-                            <span>{{ option }}</span>
-                          </label>
+                      <div #audienceAnchor>
+                        <button id="target-audience-trigger" type="button" ngageButton variant="border"
+                          class="audience-trigger" aria-label="Target Audience" aria-haspopup="dialog"
+                          [attr.aria-expanded]="audienceOpen" [disabled]="s.locked(f)"
+                          (click)="audienceOpen = !audienceOpen">
+                          <span>{{ w.values[f.label]?.length ? w.values[f.label].length + ' selected' : 'Please select' }}</span>
+                          <ngage-icon name="chevron-down" />
+                        </button>
+                      </div>
+                      <ngage-popover [isOpen]="audienceOpen" [anchor]="audienceAnchor"
+                        heading="Target Audience" (dismissed)="audienceOpen = false">
+                        <div class="audience-options" role="group" aria-label="Target Audience options">
+                          @for (option of s.options(f); track option) {
+                            <label class="audience-option">
+                              <input type="checkbox" ngageChoice="checkbox"
+                                [checked]="w.values[f.label]?.includes(option)" [disabled]="s.locked(f)"
+                                (change)="toggleTargetAudience(option, $any($event.target).checked)" />
+                              <span>{{ option }}</span>
+                            </label>
+                          }
+                        </div>
+                      </ngage-popover>
+                      <div class="audience-selections">
+                        @for (option of (audienceExpanded ? w.values[f.label] : w.values[f.label]?.slice(0, 5)); track option) {
+                          <ngage-tag [removable]="!s.locked(f)" [removeLabel]="'Remove ' + option"
+                            (removed)="toggleTargetAudience(option, false)">{{ option }}</ngage-tag>
+                        }
+                        @if (w.values[f.label]?.length > 5) {
+                          <button type="button" ngageButton variant="ghost" (click)="audienceExpanded = !audienceExpanded">
+                            {{ audienceExpanded ? 'Show less' : 'Show more' }}
+                          </button>
                         }
                       </div>
                     } @else if (f.label === 'Account Manager') {
