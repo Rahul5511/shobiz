@@ -49,6 +49,30 @@ describe('Users API UI', () => {
     workspace.nav('Admin');
   });
   afterEach(() => http.verify());
+  it('selects and removes roles through the assignment dropdown without saving', async () => {
+    const fixture = TestBed.createComponent(UsersPage);
+    fixture.detectChanges();
+    load();
+    await fixture.whenStable();
+    workspace.openTask('Admin');
+    workspace.wizard.step = workspace.wizard.flow.steps.findIndex((step: any) => step.label === 'Roles & Assignment');
+    fixture.detectChanges();
+    const trigger = fixture.nativeElement.querySelector('button[id="Roles"]') as HTMLButtonElement;
+    expect(trigger.textContent).toContain('Please select');
+    trigger.click();
+    fixture.detectChanges();
+    const option = fixture.nativeElement.querySelector('.assignment-options input') as HTMLInputElement;
+    option.click();
+    fixture.detectChanges();
+    expect(workspace.wizard.values.Roles).toEqual(['API Role']);
+    expect(trigger.textContent).toContain('1 selected');
+    const remove = fixture.nativeElement.querySelector('button[aria-label="Remove API Role"]') as HTMLButtonElement;
+    expect(remove).not.toBeNull();
+    remove.click();
+    fixture.detectChanges();
+    expect(workspace.wizard.values.Roles).toEqual([]);
+    expect(trigger.textContent).toContain('Please select');
+  });
   function load() {
     http.expectOne(base + '/users?page=0&size=10').flush({ items: [account], totalPages: 1 });
     http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });

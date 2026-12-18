@@ -89,6 +89,12 @@ export class RecordFormComponent {
   }
 
   audienceOpen = false;
+  assignmentOpen: string | null = null;
+  toggleAssignment(field: any, option: string, checked: boolean) {
+    if (this.s.locked(field) || (field.label === 'Roles' && this.s.userRoleLocked(option))) return;
+    const selected: string[] = this.s.wizard.values[field.label] || [];
+    this.s.setField(field, checked ? [...new Set([...selected, option])] : selected.filter(value => value !== option));
+  }
   audienceExpanded = false;
   canAddOpen = false;
   canAddSearch = '';

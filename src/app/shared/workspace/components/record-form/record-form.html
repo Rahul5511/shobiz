@@ -40,7 +40,8 @@
         {{ s.step.label === 'Review' ? 'Review all details before saving' : s.step.label }}
       </h2>
       @if (s.step.label !== 'Review') {
-        <div class="form-grid" [class.event-form-grid]="w.key === 'Events'">
+        <div class="form-grid" [class.event-form-grid]="w.key === 'Events'"
+          [class.assignment-grid]="w.key === 'Admin' && s.step.label === 'Roles & Assignment'">
           @for (f of s.step.fields; track f) {
             @if (s.fieldVisible(f) && !(w.key === 'RoleBuilder' && ['piiaccess', 'modulescopes'].includes(f.kind))) {
               @if (w.key === 'Clients' && f.label === 'Client logo') {
@@ -578,7 +579,45 @@
                         }
                       </datalist>
                     } @else if (f.options?.length) {
-                      @if (f.multi) {
+                      @if (f.multi && w.key === 'Admin' && s.step.label === 'Roles & Assignment') {
+                        <button #assignmentTrigger type="button"
+                          class="assignment-trigger" [id]="f.label" aria-haspopup="dialog"
+                          [attr.aria-expanded]="assignmentOpen === f.label" [disabled]="s.locked(f)"
+                          (click)="assignmentOpen = assignmentOpen === f.label ? null : f.label">
+                          <span>{{ w.values[f.label]?.length ? w.values[f.label].length + ' selected' : 'Please select' }}</span>
+                          <ngage-icon name="chevron-down" />
+                        </button>
+                        <ngage-popover [isOpen]="assignmentOpen === f.label" [anchor]="assignmentTrigger"
+                          [heading]="f.label" (dismissed)="assignmentOpen = null">
+                          <div class="assignment-options" role="group" [attr.aria-label]="f.label + ' options'">
+                            @for (option of s.options(f); track option) {
+                              <label class="audience-option">
+                                <input type="checkbox" ngageChoice="checkbox"
+                                  [checked]="w.values[f.label]?.includes(option)"
+                                  [disabled]="s.locked(f) || (f.label === 'Roles' && s.userRoleLocked(option))"
+                                  (change)="toggleAssignment(f, option, $any($event.target).checked)" />
+                                <span>{{ s.optionLabel(f, option) }}</span>
+                              </label>
+                            } @empty {
+                              <p class="muted">{{ s.optionHint(f) || 'No options available.' }}</p>
+                            }
+                          </div>
+                        </ngage-popover>
+                        <div class="assignment-selections">
+                          @for (option of w.values[f.label] || []; track option) {
+                            <span class="assignment-chip">
+                              <span>{{ s.optionLabel(f, option) }}</span>
+                              @if (!s.locked(f) && !(f.label === 'Roles' && s.userRoleLocked(option))) {
+                                <button type="button" ngageButton variant="ghost"
+                                  [attr.aria-label]="'Remove ' + s.optionLabel(f, option)"
+                                  (click)="toggleAssignment(f, option, false)">
+                                  <ngage-icon name="close" />
+                                </button>
+                              }
+                            </span>
+                          }
+                        </div>
+                      } @else if (f.multi) {
                         <select
                           ngageInput
                           multiple
