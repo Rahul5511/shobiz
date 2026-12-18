@@ -1,3 +1,4 @@
+import { ListPage, ListQuery } from './list-pagination';
 import { InjectionToken } from '@angular/core';
 
 export interface WorkspaceUserRecord {
@@ -15,6 +16,7 @@ export interface UserAssignmentIds {
 }
 export interface UserApiGateway {
   load(): Promise<WorkspaceUserRecord[]>;
+  loadPage?(query: ListQuery): Promise<ListPage<WorkspaceUserRecord>>;
   roleOptions(): string[];
   get(id: string): Promise<WorkspaceUserRecord>;
   save(

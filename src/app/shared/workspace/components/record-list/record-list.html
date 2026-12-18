@@ -27,6 +27,8 @@
     [exportReason]="s.exportReason(s.key)"
     [columns]="s.m.entities[s.key].columns"
     [records]="s.listRows"
+    [pagination]="s.listPagination"
+    (paginationChange)="s.changeListPage($event)"
     [editable]="s.key === 'Events' ? s.can('Events') : s.tasks().length > 0"
     [requirements]="
       s.key === 'Events' && s.effectiveAccess.permissions['client-requirements-log'] !== 'N'

@@ -1,3 +1,4 @@
+import { ListQuery, ListPagination } from '../models/list-pagination';
 import {
   nextEventCity,
   blankPerson,
@@ -61,6 +62,29 @@ export class WorkspaceService {
   private readonly roleApi = inject(ROLE_API_GATEWAY, { optional: true });
   private readonly pendingTasks = inject(PendingTasks);
   private readonly userApi = inject(USER_API_GATEWAY, { optional: true });
+  userPagination: ListPagination = { page: 0, size: 10, totalElements: 0, totalPages: 0 };
+  rolePagination: ListPagination = { page: 0, size: 10, totalElements: 0, totalPages: 0 };
+  private roleListRecords: WorkspaceRoleRecord[] = [];
+  get listPagination(): ListPagination | null {
+    return this.key === 'Admin' && this.userApi?.loadPage ? this.userPagination
+      : this.key === 'RoleBuilder' && this.roleApi?.loadPage ? this.rolePagination : null;
+  }
+  private userListLoading = false;
+  private roleListLoading = false;
+  get initialUserLoading() { return this.userReadState() === 'loading' && (!this.usersLoaded || !this.userListLoading); }
+  get initialRoleLoading() { return this.roleReadState() === 'loading' && (!this.rolesLoaded || !this.roleListLoading); }
+  private pageKey(query: ListQuery): string { return JSON.stringify([query.page, query.size, query.search || '', query.keyword || '', query.status || '']); }
+  changeListPage(query: ListQuery): void {
+    if (this.key === 'Admin') {
+      if (this.userSaving()) return;
+      this.userPagination = { ...this.userPagination, ...query };
+      void this.loadApiUsers();
+    } else if (this.key === 'RoleBuilder') {
+      if (this.roleSaving()) return;
+      this.rolePagination = { ...this.rolePagination, ...query };
+      void this.loadApiRoles();
+    }
+  }
   get usersApiEnabled(): boolean { return this.userApi !== null; }
   private usersLoaded = false;
   private userRequestPending = false;
@@ -1881,7 +1905,7 @@ export class WorkspaceService {
               (!this.eventClientFilter || r.details?.Client === this.eventClientFilter) &&
               (!this.eventStageFilter || r.values[3] === this.eventStageFilter),
           )
-        : this.rows[this.key];
+        : this.key === 'RoleBuilder' && this.roleApi?.loadPage ? this.roleListRecords : this.rows[this.key];
     if (this.key === 'Events' && this.eventDateSort)
       rows = [...rows].sort((a: any, b: any) =>
         String(a.details?.['Event Start Date'] || '').localeCompare(
@@ -2773,6 +2797,8 @@ export class WorkspaceService {
     }
   }
   get lastActiveAdmin(): boolean {
+    // A paginated directory cannot establish the global admin count; the API enforces it.
+    if (this.userApi?.loadPage) return false;
     return (
       this.rows.Admin.filter(
         (r: any) => r.values[4] === 'Active' && hasPlatformAdmin(r.details?.Roles || []),
@@ -3423,15 +3449,30 @@ export class WorkspaceService {
 
   async loadApiUsers() {
     if (!this.userApi || this.userRequestPending || this.userSaving()) return;
+    const requestedQuery = { ...this.userPagination };
+    this.userListLoading = true;
     const done = this.pendingTasks.add();
     this.userRequestPending = true;
     this.userReadState.set('loading');
     this.userReadError.set('');
     this.error = '';
     for (const row of this.rows.Admin || []) this.localUserDetails.set(row.id, copy(row.details || {}));
-    this.rows.Admin = [];
+    if (!this.usersLoaded) this.rows.Admin = [];
     try {
-      const [users, roles] = await Promise.all([this.userApi.load(), this.roleApi?.load()]);
+      const [result, roles] = await Promise.all([
+        this.userApi.loadPage ? this.userApi.loadPage(requestedQuery) : this.userApi.load(),
+        this.roleApi?.load(),
+      ]);
+      if (this.pageKey(requestedQuery) !== this.pageKey(this.userPagination)) return;
+      const users = Array.isArray(result) ? result : result.items;
+      if (!Array.isArray(result)) this.userPagination = { ...this.userPagination, totalElements: result.totalElements, totalPages: result.totalPages };
+      if (!Array.isArray(result) && !users.length && this.userPagination.page > 0 && this.userPagination.page >= result.totalPages) {
+        this.userPagination.page = Math.max(0, result.totalPages - 1);
+        requestedQuery.page = this.userPagination.page;
+        this.userRequestPending = false;
+        await this.loadApiUsers();
+        return;
+      }
       if (roles) {
         this.rows.RoleBuilder = roles.map(row => this.withLocalPii(row));
         this.rolesLoaded = true;
@@ -3445,7 +3486,9 @@ export class WorkspaceService {
       this.userReadState.set('error');
     } finally {
       this.userRequestPending = false;
+      this.userListLoading = false;
       done();
+      if (this.pageKey(requestedQuery) !== this.pageKey(this.userPagination)) void this.loadApiUsers();
     }
   }
 
@@ -3556,6 +3599,11 @@ export class WorkspaceService {
       if (this.wizard === w) { this.wizard = null; this.key = 'Admin'; this.view = 'list'; }
       this.userReadState.set('ready');
       this.userSuccess.set(existing ? 'User successfully updated.' : 'User created. Activation invitation requested.');
+      if (this.userApi.loadPage) {
+        this.userSaving.set(false);
+        this.userRequestPending = false;
+        await this.loadApiUsers();
+      }
       this.notice = '';
       this.error = persisted ? '' : 'The account was saved, but additional profile details could not be stored in this browser.';
     } catch (error) {
@@ -3583,6 +3631,7 @@ export class WorkspaceService {
       this.disableTarget = null;
       this.persist();
       this.userSuccess.set(status === 'SUSPENDED' ? 'User successfully disabled.' : saved.values[4] === 'Pending' ? 'User reactivated. Activation invitation requested.' : 'User successfully enabled.');
+      if (this.userApi.loadPage) { this.userSaving.set(false); await this.loadApiUsers(); }
       if (status === 'SUSPENDED' && row.values[1] === this.auth.session?.email) this.auth.logout();
     } catch (error) {
       this.error = this.userApiError(error);
@@ -3607,6 +3656,8 @@ export class WorkspaceService {
 
   async loadApiRoles() {
     if (!this.roleApi || this.roleRequestPending) return;
+    const requestedQuery = { ...this.rolePagination };
+    this.roleListLoading = true;
     const done = this.pendingTasks.add();
     this.roleRequestPending = true;
     this.roleReadState.set('loading');
@@ -3616,9 +3667,21 @@ export class WorkspaceService {
       if (row.details?.['Contact details access'])
         this.localRolePii.set(row.id, row.details['Contact details access']);
     }
-    this.rows.RoleBuilder = [];
+    if (!this.rolesLoaded) this.rows.RoleBuilder = [];
     try {
-      const records = await this.roleApi.load();
+      const result = this.roleApi.loadPage
+        ? await this.roleApi.loadPage(requestedQuery) : await this.roleApi.load();
+      if (this.pageKey(requestedQuery) !== this.pageKey(this.rolePagination)) return;
+      const records = Array.isArray(result) ? result : result.items;
+      if (!Array.isArray(result)) this.rolePagination = { ...this.rolePagination, totalElements: result.totalElements, totalPages: result.totalPages };
+      if (!Array.isArray(result) && !records.length && this.rolePagination.page > 0 && this.rolePagination.page >= result.totalPages) {
+        this.rolePagination.page = Math.max(0, result.totalPages - 1);
+        requestedQuery.page = this.rolePagination.page;
+        this.roleRequestPending = false;
+        await this.loadApiRoles();
+        return;
+      }
+      this.roleListRecords = records;
       this.rows.RoleBuilder = records.map((row) => this.withLocalPii(row, previous));
       this.rolesLoaded = true;
       this.error = '';
@@ -3630,7 +3693,9 @@ export class WorkspaceService {
       this.roleReadState.set('error');
     } finally {
       this.roleRequestPending = false;
+      this.roleListLoading = false;
       done();
+      if (this.pageKey(requestedQuery) !== this.pageKey(this.rolePagination)) void this.loadApiRoles();
     }
   }
 
@@ -3680,6 +3745,7 @@ export class WorkspaceService {
     this.roleReadState.set('loading');
     this.roleReadError.set('');
     try {
+      if (this.roleApi.loadPage) this.rows.RoleBuilder = (await this.roleApi.load()).map(role => this.withLocalPii(role));
       const fresh = row ? this.withLocalPii(await this.roleApi.get(row.id)) : null;
       this.openTask('RoleBuilder', fresh, true);
       this.roleReadState.set('ready');
@@ -3720,6 +3786,7 @@ export class WorkspaceService {
         : 'Role saved, but local PII selections could not be stored in this browser.';
       this.notice = '';
       this.roleSaveSuccess.set(w.row ? 'Role successfully updated.' : 'Role successfully created.');
+      if (this.roleApi!.loadPage) { this.roleRequestPending = false; await this.loadApiRoles(); }
     } catch (error) {
       this.error = this.roleApiError(error);
     } finally {
@@ -3738,6 +3805,7 @@ export class WorkspaceService {
       this.persist();
       this.error = '';
       this.notice = 'Role deleted.';
+      if (this.roleApi!.loadPage) { this.roleRequestPending = false; await this.loadApiRoles(); }
     } catch (error) {
       this.error = this.roleApiError(error);
     } finally {

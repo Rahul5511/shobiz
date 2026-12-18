@@ -50,7 +50,20 @@ describe('Users API UI', () => {
   });
   afterEach(() => http.verify());
   function load() {
-    http.expectOne(base + '/users?page=0&size=100').flush({ items: [account], totalPages: 1 });
+    http.expectOne(base + '/users?page=0&size=10').flush({ items: [account], totalPages: 1 });
+    http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });
+  }
+  async function reloadPage(
+    user: Omit<typeof account, 'roles'> & {
+      clientId?: string;
+      roles: { id: string; code: string; name: string; status?: string }[];
+    } = account,
+  ) {
+    await vi.waitFor(() => {
+      const requests = http.match(base + '/users?page=0&size=10');
+      expect(requests).toHaveLength(1);
+      requests[0].flush({ items: [user], totalElements: 1, totalPages: 1 });
+    });
     http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });
   }
   it('shows the initial loader, replaces demo users, and fetches fresh View details', async () => {
@@ -103,6 +116,7 @@ describe('Users API UI', () => {
     await Promise.resolve();
     await Promise.resolve();
     http.expectOne(base + '/users/api-user-id').flush(null);
+    await reloadPage({ ...account, name: 'Updated API name' });
     await fixture.whenStable();
     expect(workspace.wizard).toBeNull();
     expect(workspace.view).toBe('list');
@@ -127,6 +141,7 @@ describe('Users API UI', () => {
     expect(request.request.body.roleIds).toEqual(['api-role-id']);
     expect(workspace.userSaving()).toBe(true);
     request.flush({ userId: 'new-user', status: 'PENDING', roles: [role] });
+    await reloadPage({ ...account, id: 'new-user', status: 'PENDING' });
     await fixture.whenStable();
     expect(workspace.wizard).toBeNull();
     expect(workspace.rows.Admin[0].values[4]).toBe('Pending');
@@ -138,7 +153,7 @@ describe('Users API UI', () => {
     const fixture = TestBed.createComponent(UsersPage);
     fixture.detectChanges();
     http
-      .expectOne(base + '/users?page=0&size=100')
+      .expectOne(base + '/users?page=0&size=10')
       .flush({}, { status: 500, statusText: 'Server Error' });
     http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });
     await fixture.whenStable();
@@ -173,6 +188,7 @@ describe('Users API UI', () => {
     await Promise.resolve();
     await Promise.resolve();
     http.expectOne(base + '/users/api-user-id').flush({ ...account, status: 'SUSPENDED' });
+    await reloadPage({ ...account, status: 'SUSPENDED' });
     await fixture.whenStable();
     expect(workspace.disableTarget).toBeNull();
     expect(workspace.rows.Admin[0].values[4]).toBe('Disabled');
@@ -181,7 +197,7 @@ describe('Users API UI', () => {
     const fixture = TestBed.createComponent(UsersPage);
     fixture.detectChanges();
     http
-      .expectOne(base + '/users?page=0&size=100')
+      .expectOne(base + '/users?page=0&size=10')
       .flush({ items: [{ ...account, status: 'SUSPENDED' }], totalPages: 1 });
     http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });
     await fixture.whenStable();
@@ -198,6 +214,7 @@ describe('Users API UI', () => {
     await Promise.resolve();
     await Promise.resolve();
     http.expectOne(base + '/users/api-user-id').flush({ ...account, status: 'PENDING' });
+    await reloadPage({ ...account, status: 'PENDING' });
     await fixture.whenStable();
     expect(workspace.rows.Admin[0].values[4]).toBe('Pending');
     expect(fixture.nativeElement.querySelector('.user-success-snackbar')?.textContent).toContain(
@@ -208,7 +225,7 @@ describe('Users API UI', () => {
   it('shows an empty API list without restoring demo accounts', async () => {
     const fixture = TestBed.createComponent(UsersPage);
     fixture.detectChanges();
-    http.expectOne(base + '/users?page=0&size=100').flush({ items: [], totalPages: 0 });
+    http.expectOne(base + '/users?page=0&size=10').flush({ items: [], totalPages: 0 });
     http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });
     await fixture.whenStable();
     expect(workspace.rows.Admin).toEqual([]);
@@ -235,6 +252,7 @@ describe('Users API UI', () => {
     expect(request.request.method).toBe('PUT');
     expect(request.request.body.clientId).toBeUndefined();
     request.flush(null);
+    await reloadPage({ ...account, clientId: String(client.id) });
     await fixture.whenStable();
     expect(workspace.rows.Admin[0].details['Mapped client IDs']).toEqual([String(client.id)]);
   });
@@ -260,7 +278,63 @@ describe('Users API UI', () => {
     const request = http.expectOne(base + '/users/api-user-id');
     expect(request.request.body.roleIds).toEqual(['api-role-id', 'platform-id']);
     request.flush(null);
+    await reloadPage({ ...account, roles: protectedRoles });
     await fixture.whenStable();
     expect(workspace.wizard).toBeNull();
+  });
+  it('requests only the selected user page and resets to page zero when size changes', async () => {
+    const fixture = TestBed.createComponent(UsersPage);
+    fixture.detectChanges();
+    http
+      .expectOne(base + '/users?page=0&size=10')
+      .flush({ items: [account], totalElements: 30, totalPages: 3 });
+    http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });
+    await fixture.whenStable();
+    fixture.nativeElement.querySelector('[aria-label="Next page"]').click();
+    http
+      .expectOne(base + '/users?page=1&size=10')
+      .flush({
+        items: [{ ...account, id: 'second', name: 'Second page user' }],
+        totalElements: 30,
+        totalPages: 3,
+      });
+    http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('tbody').textContent).toContain('Second page user');
+    const sizes = fixture.nativeElement.querySelector('.pagination select') as HTMLSelectElement;
+    sizes.selectedIndex = 2;
+    sizes.dispatchEvent(new Event('change', { bubbles: true }));
+    http
+      .expectOne(base + '/users?page=0&size=20')
+      .flush({ items: [account], totalElements: 30, totalPages: 2 });
+    http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });
+    await fixture.whenStable();
+    expect(workspace.userPagination.size).toBe(20);
+    expect(workspace.userPagination.page).toBe(0);
+  });
+
+  it('ignores an obsolete page response and loads the latest selected page size', async () => {
+    const fixture = TestBed.createComponent(UsersPage);
+    fixture.detectChanges();
+    load();
+    await fixture.whenStable();
+    workspace.changeListPage({ page: 1, size: 10 });
+    workspace.changeListPage({ page: 0, size: 20 });
+    http
+      .expectOne(base + '/users?page=1&size=10')
+      .flush({ items: [{ ...account, name: 'Obsolete user' }], totalElements: 30, totalPages: 3 });
+    http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });
+    await vi.waitFor(() => {
+      const request = http.expectOne(base + '/users?page=0&size=20');
+      request.flush({
+        items: [{ ...account, name: 'Latest user' }],
+        totalElements: 30,
+        totalPages: 2,
+      });
+    });
+    http.expectOne(base + '/roles?page=0&size=100').flush({ items: [role], totalPages: 1 });
+    await fixture.whenStable();
+    expect(workspace.rows.Admin[0].values[0]).toBe('Latest user');
+    expect(workspace.userPagination.size).toBe(20);
   });
 });

@@ -1,3 +1,4 @@
+import { ListPagination, ListQuery } from '../../workspace/models/list-pagination';
 import { formatPortalTimestamp } from '../../utils/portal-date-time';
 import { NgageButton, NgageInput, NgageTag, NgageNav } from '../../design-system/index';
 import { ExportContext } from '../../workspace/models/review.models';
@@ -227,13 +228,19 @@ export class DataTableComponent {
         </div>
         <div class="record-top-actions">
           <span class="count-pill"
-            >Total records <b>{{ records.length }}</b></span
+            >Total records <b>{{ totalRecords }}</b></span
           >
           <div class="export-controls">
             <button
               class="export-trigger"
               [disabled]="!exportAllowed || !filtered.length"
-              [title]="exportAllowed ? 'Export all matching records across pages' : exportReason"
+              [title]="
+                exportAllowed
+                  ? pagination
+                    ? 'Export this page'
+                    : 'Export all matching records across pages'
+                  : exportReason
+              "
               (click)="exportOpen = !exportOpen"
               [attr.aria-expanded]="exportOpen"
               ngageButton
@@ -247,7 +254,10 @@ export class DataTableComponent {
                   Excel (.xlsx)</button
                 ><button (click)="doExport('csv')" ngageButton variant="border">CSV (.csv)</button
                 ><button (click)="doExport('pdf')" ngageButton variant="border">PDF / Print</button
-                ><small>{{ filtered.length }} matching records, all pages</small>
+                ><small
+                  >{{ filtered.length }} matching records,
+                  {{ pagination ? 'this page' : 'all pages' }}</small
+                >
               </div>
             }
           </div>
@@ -362,7 +372,14 @@ export class DataTableComponent {
                         {{ v }}
                       </button>
                     } @else if (event && i === 0) {
-                      <button [disabled]="actionsPending" (click)="view.emit(r)" ngageButton variant="border">{{ v }}</button>
+                      <button
+                        [disabled]="actionsPending"
+                        (click)="view.emit(r)"
+                        ngageButton
+                        variant="border"
+                      >
+                        {{ v }}
+                      </button>
                     } @else if (event && i === 2 && r.cities?.length > 1) {
                       <span>{{ r.cities[0] }}</span>
                       <button
@@ -391,7 +408,8 @@ export class DataTableComponent {
                     class="icon-btn"
                     title="View full record"
                     aria-label="View full record"
-                    [disabled]="actionsPending" (click)="view.emit(r)"
+                    [disabled]="actionsPending"
+                    (click)="view.emit(r)"
                     ngageButton
                     variant="border"
                   >
@@ -399,7 +417,12 @@ export class DataTableComponent {
                   </button>
                   @if (userManagement) {
                     @if (r.values[4] === 'Disabled') {
-                      <button [disabled]="actionsPending" (click)="enableUser.emit(r)" ngageButton variant="border">
+                      <button
+                        [disabled]="actionsPending"
+                        (click)="enableUser.emit(r)"
+                        ngageButton
+                        variant="border"
+                      >
                         {{ r.id === pendingUserId ? 'Enabling...' : 'Enable' }}
                       </button>
                     } @else {
@@ -438,7 +461,8 @@ export class DataTableComponent {
                       class="icon-btn"
                       title="Edit record"
                       aria-label="Edit record"
-                      [disabled]="actionsPending" (click)="edit.emit(r)"
+                      [disabled]="actionsPending"
+                      (click)="edit.emit(r)"
                       ngageButton
                       variant="border"
                     >
@@ -498,7 +522,8 @@ export class DataTableComponent {
                       class="icon-btn"
                       title="View history"
                       aria-label="View history"
-                      [disabled]="actionsPending" (click)="view.emit(r)"
+                      [disabled]="actionsPending"
+                      (click)="view.emit(r)"
                       ngageButton
                       variant="border"
                     >
@@ -593,8 +618,8 @@ export class DataTableComponent {
     <footer class="record-footer">
       <div class="record-count">
         Showing <b>{{ filtered.length ? (page - 1) * size + 1 : 0 }}–{{ last }}</b> of
-        <b>{{ filtered.length }}</b> matching records
-        <span class="muted">({{ records.length }} total)</span>
+        <b>{{ matchingRecords }}</b> matching records
+        <span class="muted">({{ totalRecords }} total)</span>
       </div>
       <div class="pagination">
         <label
@@ -605,7 +630,7 @@ export class DataTableComponent {
           </select></label
         ><button
           [disabled]="page === 1"
-          (click)="page = page - 1"
+          (click)="goToPage(page - 1)"
           aria-label="Previous page"
           ngageButton
           variant="border"
@@ -615,7 +640,7 @@ export class DataTableComponent {
         @for (n of pages; track n) {
           <button
             [class.current]="n === page"
-            (click)="page = n"
+            (click)="goToPage(n)"
             [attr.aria-label]="'Page ' + n"
             ngageNav
             [selected]="n === page"
@@ -625,7 +650,7 @@ export class DataTableComponent {
         }
         <button
           [disabled]="page === max"
-          (click)="page = page + 1"
+          (click)="goToPage(page + 1)"
           aria-label="Next page"
           ngageButton
           variant="border"
@@ -637,6 +662,38 @@ export class DataTableComponent {
   </section>`,
 })
 export class RecordCardComponent {
+  private remotePagination: ListPagination | null = null;
+  @Input() set pagination(value: ListPagination | null) {
+    this.remotePagination = value;
+    if (value) {
+      this.page = value.page + 1;
+      this.size = value.size;
+      this.query = value.search || '';
+      this.secondary = value.keyword || '';
+      this.status = value.status || 'All';
+    }
+  }
+  get pagination(): ListPagination | null {
+    return this.remotePagination;
+  }
+  @Output() paginationChange = new EventEmitter<ListQuery>();
+  get totalRecords() {
+    return this.pagination?.totalElements ?? this.records.length;
+  }
+  get matchingRecords() {
+    return this.pagination?.totalElements ?? this.filtered.length;
+  }
+  goToPage(page: number) {
+    this.page = Math.min(Math.max(1, page), this.max);
+    if (this.pagination)
+      this.paginationChange.emit({
+        page: this.page - 1,
+        size: this.size,
+        search: this.query,
+        keyword: this.secondary,
+        status: this.status === 'All' ? undefined : this.status,
+      });
+  }
   @Input() exportContext?: ExportContext;
   @Input() userManagement = false;
   @Input() actionsPending = false;
@@ -679,9 +736,19 @@ export class RecordCardComponent {
   @Input() sortIndex = 0;
   direction = 1;
   get statuses() {
+    if (this.pagination)
+      return this.userManagement
+        ? ['Pending', 'Active', 'Disabled', 'Locked']
+        : ['Draft', 'Active'];
     return [...new Set(this.records.map((r) => r.values[4]))];
   }
   get filtered() {
+    if (this.pagination)
+      return [...this.records].sort(
+        (a, b) =>
+          String(a.values[this.sortIndex]).localeCompare(String(b.values[this.sortIndex])) *
+          this.direction,
+      );
     return this.records
       .filter(
         (r) =>
@@ -696,14 +763,17 @@ export class RecordCardComponent {
       );
   }
   get max() {
-    return Math.max(1, Math.ceil(this.filtered.length / this.size));
+    return this.pagination
+      ? Math.max(1, this.pagination.totalPages)
+      : Math.max(1, Math.ceil(this.filtered.length / this.size));
   }
   get visible() {
+    if (this.pagination) return this.filtered;
     this.page = Math.min(this.page, this.max);
     return this.filtered.slice((this.page - 1) * this.size, this.page * this.size);
   }
   get last() {
-    return Math.min(this.page * this.size, this.filtered.length);
+    return Math.min(this.page * this.size, this.matchingRecords);
   }
   get pages() {
     const from = Math.max(1, this.page - 2);
@@ -736,14 +806,14 @@ export class RecordCardComponent {
     }
   }
   resetPage() {
-    this.page = 1;
+    this.goToPage(1);
     this.exportOpen = false;
   }
   clear() {
     this.query = '';
     this.secondary = '';
     this.status = 'All';
-    this.page = 1;
+    this.resetPage();
   }
   sort(i: number) {
     this.direction = this.sortIndex === i ? -this.direction : 1;

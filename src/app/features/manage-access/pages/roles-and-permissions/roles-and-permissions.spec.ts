@@ -58,7 +58,7 @@ describe('API roles table', () => {
     const fixture = TestBed.createComponent(RolesAndPermissionsPage);
     fixture.detectChanges();
     http
-      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=10')
       .flush({ items: roles, totalPages: 1 });
     http.expectOne('https://api.example.com/api/v1/permissions').flush(permissions);
     await fixture.whenStable();
@@ -74,7 +74,7 @@ describe('API roles table', () => {
     expect(fixture.nativeElement.querySelector('[aria-busy="true"]')).not.toBeNull();
     void TestBed.inject(WorkspaceService).loadApiRoles();
     http
-      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=10')
       .flush({ items: roles, totalPages: 1 });
     const catalog = http.expectOne('https://api.example.com/api/v1/permissions');
     await Promise.resolve();
@@ -90,7 +90,7 @@ describe('API roles table', () => {
     const fixture = TestBed.createComponent(RolesAndPermissionsPage);
     fixture.detectChanges();
     http
-      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=10')
       .flush({ items: roles, totalPages: 1 });
     http
       .expectOne('https://api.example.com/api/v1/permissions')
@@ -100,7 +100,7 @@ describe('API roles table', () => {
     expect(fixture.nativeElement.querySelector('app-record-card')).toBeNull();
     fixture.nativeElement.querySelector('button').click();
     http
-      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=10')
       .flush({ items: roles, totalPages: 1 });
     http.expectOne('https://api.example.com/api/v1/permissions').flush(permissions);
     await fixture.whenStable();
@@ -112,7 +112,7 @@ describe('API roles table', () => {
     const fixture = TestBed.createComponent(RolesAndPermissionsPage);
     fixture.detectChanges();
     http
-      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=10')
       .flush({ items: [], totalPages: 0 });
     http.expectOne('https://api.example.com/api/v1/permissions').flush(permissions);
     await fixture.whenStable();
@@ -124,7 +124,7 @@ describe('API roles table', () => {
     const fixture = TestBed.createComponent(RolesAndPermissionsPage);
     fixture.detectChanges();
     http
-      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=10')
       .flush({ items: roles, totalPages: 1 });
     http.expectOne('https://api.example.com/api/v1/permissions').flush([
       {
@@ -137,6 +137,19 @@ describe('API roles table', () => {
     await fixture.whenStable();
     const workspace = TestBed.inject(WorkspaceService);
     workspace.openTask('RoleBuilder');
+    http
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .flush({ items: roles, totalPages: 1 });
+    http
+      .expectOne('https://api.example.com/api/v1/permissions')
+      .flush([
+        {
+          code: 'new_feature.view',
+          featureName: 'API feature',
+          helpText: 'API view help',
+          module: { code: 'new', name: 'API module' },
+        },
+      ]);
     await fixture.whenStable();
     expect(workspace.roleFeatures.map((feature) => feature.name)).toEqual(['API feature']);
     expect(workspace.roleFeatureGroups.map((group) => group.module)).toEqual(['API module']);
@@ -158,7 +171,7 @@ describe('API roles table', () => {
     const fixture = TestBed.createComponent(RolesAndPermissionsPage);
     fixture.detectChanges();
     http
-      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=10')
       .flush({ items: roles, totalPages: 1 });
     http.expectOne('https://api.example.com/api/v1/permissions').flush(permissions);
     await fixture.whenStable();
@@ -176,7 +189,7 @@ describe('API roles table', () => {
     const fixture = TestBed.createComponent(RolesAndPermissionsPage);
     fixture.detectChanges();
     http
-      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=10')
       .flush({ items: roles, totalPages: 1 });
     http.expectOne('https://api.example.com/api/v1/permissions').flush(permissions);
     await fixture.whenStable();
@@ -211,7 +224,7 @@ describe('API roles table', () => {
     const fixture = TestBed.createComponent(RolesAndPermissionsPage);
     fixture.detectChanges();
     http
-      .expectOne('https://api.example.com/api/v1/roles?page=0&size=100')
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=10')
       .flush({ items: roles, totalPages: 1 });
     http.expectOne('https://api.example.com/api/v1/permissions').flush(permissions);
     await fixture.whenStable();
@@ -226,5 +239,36 @@ describe('API roles table', () => {
       'permission',
     );
     expect(fixture.nativeElement.querySelector('app-workspace-record-detail')).toBeNull();
+  });
+  it('sends page and size from the table controls and displays the server total', async () => {
+    const fixture = TestBed.createComponent(RolesAndPermissionsPage);
+    fixture.detectChanges();
+    http
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=10')
+      .flush({ items: roles, totalElements: 25, totalPages: 3 });
+    http.expectOne('https://api.example.com/api/v1/permissions').flush(permissions);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.record-count').textContent).toContain('25');
+    fixture.nativeElement.querySelector('[aria-label="Next page"]').click();
+    http
+      .expectOne('https://api.example.com/api/v1/roles?page=1&size=10')
+      .flush({
+        items: [{ ...roles[0], id: 'second', name: 'Second page role' }],
+        totalElements: 25,
+        totalPages: 3,
+      });
+    http.expectOne('https://api.example.com/api/v1/permissions').flush(permissions);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('tbody').textContent).toContain('Second page role');
+    const sizes = fixture.nativeElement.querySelector('.pagination select') as HTMLSelectElement;
+    sizes.selectedIndex = 2;
+    sizes.dispatchEvent(new Event('change', { bubbles: true }));
+    http
+      .expectOne('https://api.example.com/api/v1/roles?page=0&size=20')
+      .flush({ items: roles, totalElements: 25, totalPages: 2 });
+    http.expectOne('https://api.example.com/api/v1/permissions').flush(permissions);
+    await fixture.whenStable();
+    expect(TestBed.inject(WorkspaceService).rolePagination.page).toBe(0);
+    expect(TestBed.inject(WorkspaceService).rolePagination.size).toBe(20);
   });
 });

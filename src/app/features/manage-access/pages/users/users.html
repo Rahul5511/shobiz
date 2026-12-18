@@ -3,7 +3,7 @@
   [attr.aria-busy]="s.userReadState() === 'loading'"
   aria-label="Users"
 >
-  @if (s.userReadState() === 'loading') {
+  @if (s.initialUserLoading) {
     <section class="users-state" role="status" aria-live="polite">
       <span class="users-spinner" aria-hidden="true"></span>
       <h2>Loading users</h2>

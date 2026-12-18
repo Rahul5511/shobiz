@@ -1,3 +1,4 @@
+import { ListPage, ListQuery } from '../../../shared/workspace/models/list-pagination';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { SessionTokens } from '../../../core/services/login/session-tokens.service';
@@ -7,7 +8,12 @@ import {
   UserAssignmentIds,
   WorkspaceUserRecord,
 } from '../../../shared/workspace/models/user-api-gateway';
-import { RoleView, UserSecurityResponse, PlatformRoleView } from '../models/access-api.models';
+import {
+  RoleView,
+  UserSecurityResponse,
+  PlatformRoleView,
+  UserStatus,
+} from '../models/access-api.models';
 import { UsersService } from '../services/users.service';
 import { RolesService } from '../services/roles.service';
 
@@ -36,6 +42,36 @@ export class ApiUserGateway implements UserApiGateway {
       more = (response.items?.length || 0) === 100;
     }
     return items.map((user) => this.record(user));
+  }
+
+  async loadPage(query: ListQuery): Promise<ListPage<WorkspaceUserRecord>> {
+    const token = this.tokens.requireAccessToken();
+    const search = [query.search, query.keyword].filter(Boolean).join(' ').trim();
+    const [response, catalog] = await Promise.all([
+      firstValueFrom(
+        this.users.search(
+          {
+            page: query.page,
+            size: query.size,
+            q: search.length >= 3 ? search : undefined,
+            status:
+              query.status === 'Disabled'
+                ? 'SUSPENDED'
+                : (query.status?.toUpperCase() as UserStatus) || undefined,
+          },
+          token,
+        ),
+      ),
+      firstValueFrom(this.roles.list(token)),
+    ]);
+    this.catalog = catalog;
+    return {
+      items: (response.items ?? []).map((user) => this.record(user)),
+      totalElements: response.totalElements ?? response.items?.length ?? 0,
+      totalPages:
+        response.totalPages ??
+        Math.ceil((response.totalElements ?? response.items?.length ?? 0) / query.size),
+    };
   }
 
   roleOptions(): string[] {

@@ -1,3 +1,4 @@
+import { ListPage, ListQuery } from '../../../shared/workspace/models/list-pagination';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { SessionTokens } from '../../../core/services/login/session-tokens.service';
@@ -17,6 +18,7 @@ import {
   RoleView,
   UpdateRoleRequest,
   ModuleScope,
+  RoleStatus,
 } from '../models/access-api.models';
 import { PermissionsService } from '../services/permissions.service';
 import { RolesService } from '../services/roles.service';
@@ -45,6 +47,36 @@ export class ApiRoleGateway implements RoleApiGateway {
     this.baseline.clear();
     for (const role of roles) if (role.id) this.baseline.set(role.id, role);
     return roles.map((role) => this.record(role));
+  }
+
+  async loadPage(query: ListQuery): Promise<ListPage<WorkspaceRoleRecord>> {
+    const token = this.tokens.requireAccessToken();
+    const [response, catalog] = await Promise.all([
+      firstValueFrom(
+        this.rolesApi.listPage(
+          {
+            page: query.page,
+            size: query.size,
+            search: query.search || undefined,
+            keyword: query.keyword || undefined,
+            status: (query.status?.toUpperCase() as RoleStatus) || undefined,
+          },
+          token,
+        ),
+      ),
+      firstValueFrom(this.permissionsApi.list(token)),
+    ]);
+    this.roles = response.items ?? [];
+    this.catalog = catalog;
+    this.baseline.clear();
+    for (const role of this.roles) if (role.id) this.baseline.set(role.id, role);
+    return {
+      items: this.roles.map((role) => this.record(role)),
+      totalElements: response.totalElements ?? this.roles.length,
+      totalPages:
+        response.totalPages ??
+        Math.ceil((response.totalElements ?? this.roles.length) / query.size),
+    };
   }
 
   private mapping(code: string): [string, PermissionLevel] | undefined {

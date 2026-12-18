@@ -1,3 +1,4 @@
+import { ListPage, ListQuery } from './list-pagination';
 import { InjectionToken } from '@angular/core';
 import {
   PermissionChange,
@@ -19,6 +20,7 @@ export interface WorkspaceRoleRecord {
 export interface RoleApiGateway {
   permissionFeatures(): PermissionFeature[];
   load(): Promise<WorkspaceRoleRecord[]>;
+  loadPage?(query: ListQuery): Promise<ListPage<WorkspaceRoleRecord>>;
   get(id: string): Promise<WorkspaceRoleRecord>;
   save(id: string | undefined, values: Record<string, any>): Promise<WorkspaceRoleRecord>;
   delete(id: string): Promise<void>;
