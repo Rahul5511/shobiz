@@ -86,6 +86,7 @@ export class ReportsPage {
     return this.catalog.find((report) => report.key === this.reportKey)?.title || 'Reports';
   }
   get recordAvailable() {
+    if (this.s.isAgHead) return false;
     return ['reconciliation', 'attendance'].includes(this.reportKey);
   }
   selectReport() {
@@ -246,6 +247,10 @@ export class ReportsPage {
     ];
   }
   download() {
+    if (this.s.isAgHead) {
+      this.error = 'Only report summaries can be exported.';
+      return;
+    }
     if (!this.facts.length || !this.indexes.length || this.invalidRange) return;
     try {
       exportTable(
@@ -265,6 +270,7 @@ export class ReportsPage {
     }
   }
   get history() {
+    if (this.s.isAgHead) return [];
     return exportHistory();
   }
   get activeClient() {

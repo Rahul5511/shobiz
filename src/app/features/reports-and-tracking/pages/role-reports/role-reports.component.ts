@@ -203,6 +203,10 @@ export class RoleReportsComponent {
     this.clear();
   }
   download(all: boolean) {
+    if (!this.s.summaryExportAllowed) {
+      this.error = 'Summary export is not permitted.';
+      return;
+    }
     const rows = all ? this.groups() : this.pageRows();
     if (this.invalidRange() || !rows.length || !this.columnIndexes.length) return;
     this.error = '';
@@ -214,6 +218,7 @@ export class RoleReportsComponent {
         rows.map((row) => this.columnIndexes.map((index) => this.rowValues(row)[index])),
         {
           user: this.s.auth.session?.email || 'Unrecorded',
+          transient: this.s.isAgHead,
           scope: this.scopeTitle,
           filters: { ...this.filters(), period: this.grain(), breakdown: this.breakdown() },
         },
@@ -223,6 +228,7 @@ export class RoleReportsComponent {
     }
   }
   private buildFacts(key: string): ReportFact[] {
+    if (this.s.isAgHead && !this.s.accessible('Reports')) return [];
     const eventRows: any[] = this.s.scopedEvents;
     const events = new Map(eventRows.map((row) => [String(row.values[0]), row.details || {}]));
     const locations: any[] = this.s.rows.Cities || [];
@@ -265,6 +271,7 @@ export class RoleReportsComponent {
       return this.s.regs
         .filter(
           (row) =>
+            this.s.recordInScope(row) &&
             (!isClient || (!!clientScope && row.client === clientScope)) &&
             (!isExecutive || events.has(row.event)) &&
             (!this.s.onlyCallingRole || (!!assignedCaller && row.telecaller === assignedCaller)) &&
@@ -321,7 +328,8 @@ export class RoleReportsComponent {
     if (!this.s.accessible(key) || !entityReports[key]) return [];
     const entity = this.s.m.entities[key],
       dateField = entityReports[key][1];
-    return (this.s.rows[key] || [])
+    return this.s
+      .scopedRows(key)
       .map((row: any) => {
         const column = (label: string) => String(row.values[entity.columns.indexOf(label)] || '');
         const detail = row.details || {};

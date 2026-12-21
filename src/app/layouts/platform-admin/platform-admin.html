@@ -61,7 +61,9 @@
                       ? 'Users'
                       : key === 'RolePermissions'
                         ? 'Role Permissions'
-                        : 'Role & Permission'
+                        : s.isAgHead
+                          ? s.m.entities[key]?.label
+                          : 'Role & Permission'
                   }}</span>
                 </button>
               }
@@ -307,6 +309,13 @@
             }
             @case ('Alerts') {
               <app-notifications-page />
+            }
+            @default {
+              @if (s.isAgHead && s.accessible(s.key)) {
+                <app-workspace-record-list />
+                <app-workspace-record-form />
+                <app-workspace-record-detail />
+              }
             }
           }
         }

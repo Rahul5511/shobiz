@@ -1,0 +1,160 @@
+{
+  "key": "SampleFeedback",
+  "entity": "Sample",
+  "title": "Record sample decision",
+  "steps": [
+    {
+      "label": "Version",
+      "sources": [],
+      "fields": [
+        {
+          "label": "Country",
+          "value": "India",
+          "source": "FRD M05/M06/M11",
+          "required": true,
+          "options": [
+            "India",
+            "United Arab Emirates"
+          ],
+          "kind": "select",
+          "multi": false
+        },
+        {
+          "label": "State",
+          "value": "Maharashtra",
+          "source": "FRD M05/M06/M11",
+          "required": true,
+          "options": [
+            "Maharashtra",
+            "Delhi",
+            "Uttar Pradesh"
+          ],
+          "kind": "select",
+          "multi": false
+        },
+        {
+          "label": "City",
+          "value": "Mumbai",
+          "source": "FRD M05/M06/M10/M11",
+          "required": true,
+          "options": [
+            "Mumbai",
+            "Pune",
+            "Ghaziabad",
+            "New Delhi"
+          ],
+          "kind": "select",
+          "multi": false
+        },
+        {
+          "label": "Sample version",
+          "value": "Sample 2",
+          "source": "FRD M14",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Snapshot",
+          "value": "SN02",
+          "source": "FRD M14",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Current status",
+          "value": "Shared / Pending decision",
+          "source": "Not specified in FRD - proposed based on analysis",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        }
+      ]
+    },
+    {
+      "label": "Decision",
+      "sources": [
+        "Sample response draft",
+        "Offline sample feedback"
+      ],
+      "fields": [
+        {
+          "label": "Overall decision",
+          "value": "Approve",
+          "source": "Not specified in FRD - proposed based on analysis",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Row decision",
+          "value": "Request changes",
+          "source": "Not specified in FRD - proposed based on analysis",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Remarks",
+          "value": "Need a senior profile",
+          "source": "FRD M14",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Outcome",
+          "value": "Changes requested",
+          "source": "FRD M14",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Decision date",
+          "value": "07 Nov 2026",
+          "source": "Not specified in FRD - proposed based on analysis",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Approver",
+          "value": "Rahul Nair",
+          "source": "FRD M14",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Evidence",
+          "value": "feedback.pdf",
+          "source": "Not specified in FRD - proposed based on analysis",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        }
+      ]
+    },
+    {
+      "label": "Review",
+      "sources": [
+        "Submit sample decision"
+      ],
+      "fields": []
+    }
+  ],
+  "source": "FRD M14",
+  "identity": "Sample version"
+}

@@ -1,0 +1,782 @@
+{
+  "key": "Clients",
+  "label": "Clients",
+  "module": "M05",
+  "columns": [
+    "Client",
+    "Official name",
+    "Owner",
+    "City",
+    "Status"
+  ],
+  "seed": [
+    {
+      "id": "Clients-1",
+      "values": [
+        "Northstar Technologies",
+        "Northstar Technologies",
+        "Vivek Roy",
+        "Mumbai",
+        "Active"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Company Name": "Northstar Technologies",
+        "Known as": "Northstar",
+        "Also Known As 1": "Northstar Tech",
+        "Also Known As 2": "NST",
+        "Also Known As 3": "Northstar India",
+        "Also Known As 4": "Northstar Group",
+        "Website": "https://northstar.example",
+        "Client logo": "Client logo placeholder",
+        "Client banner": "Client banner placeholder",
+        "Company Address": "Business Park, Andheri",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Postal code": "400069",
+        "Primary Contact": "Meera Rao",
+        "Designation": "Marketing Director",
+        "Email": "meera@example.com",
+        "Phone 1": "+91 9000000001",
+        "Phone 2": "",
+        "Give Portal Access": "Yes",
+        "Account Manager": "Rahul Sharma",
+        "CS Managers": [
+          "Anita Rao"
+        ]
+      },
+      "flow": "Clients",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Clients-2",
+      "values": [
+        "Digital Systems 2",
+        "Northstar Technologies",
+        "Vivek Roy",
+        "Mumbai",
+        "Inactive"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Company Name": "Digital Systems 2",
+        "Known as": "Northstar",
+        "Also Known As 1": "Northstar Tech",
+        "Also Known As 2": "NST",
+        "Also Known As 3": "Northstar India",
+        "Also Known As 4": "Northstar Group",
+        "Website": "https://northstar.example",
+        "Client logo": "Client logo placeholder",
+        "Client banner": "Client banner placeholder",
+        "Company Address": "Business Park, Andheri",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Postal code": "400069",
+        "Primary Contact": "Meera Rao",
+        "Designation": "Marketing Director",
+        "Email": "meera@example.com",
+        "Phone 1": "+91 9000000001",
+        "Phone 2": "",
+        "Give Portal Access": "Yes",
+        "Account Manager": "Rahul Sharma",
+        "CS Managers": [
+          "Anita Rao"
+        ]
+      },
+      "flow": "Clients",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Clients-3",
+      "values": [
+        "Data Systems 3",
+        "Northstar Technologies",
+        "Vivek Roy",
+        "Mumbai",
+        "Active"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Company Name": "Data Systems 3",
+        "Known as": "Northstar",
+        "Also Known As 1": "Northstar Tech",
+        "Also Known As 2": "NST",
+        "Also Known As 3": "Northstar India",
+        "Also Known As 4": "Northstar Group",
+        "Website": "https://northstar.example",
+        "Client logo": "Client logo placeholder",
+        "Client banner": "Client banner placeholder",
+        "Company Address": "Business Park, Andheri",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Postal code": "400069",
+        "Primary Contact": "Meera Rao",
+        "Designation": "Marketing Director",
+        "Email": "meera@example.com",
+        "Phone 1": "+91 9000000001",
+        "Phone 2": "",
+        "Give Portal Access": "Yes",
+        "Account Manager": "Rahul Sharma",
+        "CS Managers": [
+          "Anita Rao"
+        ]
+      },
+      "flow": "Clients",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Clients-4",
+      "values": [
+        "Innovation Systems 4",
+        "Northstar Technologies",
+        "Vivek Roy",
+        "Mumbai",
+        "Inactive"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Company Name": "Innovation Systems 4",
+        "Known as": "Northstar",
+        "Also Known As 1": "Northstar Tech",
+        "Also Known As 2": "NST",
+        "Also Known As 3": "Northstar India",
+        "Also Known As 4": "Northstar Group",
+        "Website": "https://northstar.example",
+        "Client logo": "Client logo placeholder",
+        "Client banner": "Client banner placeholder",
+        "Company Address": "Business Park, Andheri",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Postal code": "400069",
+        "Primary Contact": "Meera Rao",
+        "Designation": "Marketing Director",
+        "Email": "meera@example.com",
+        "Phone 1": "+91 9000000001",
+        "Phone 2": "",
+        "Give Portal Access": "Yes",
+        "Account Manager": "Rahul Sharma",
+        "CS Managers": [
+          "Anita Rao"
+        ]
+      },
+      "flow": "Clients",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Clients-5",
+      "values": [
+        "Cloud Systems 5",
+        "Northstar Technologies",
+        "Vivek Roy",
+        "Mumbai",
+        "Active"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Company Name": "Cloud Systems 5",
+        "Known as": "Northstar",
+        "Also Known As 1": "Northstar Tech",
+        "Also Known As 2": "NST",
+        "Also Known As 3": "Northstar India",
+        "Also Known As 4": "Northstar Group",
+        "Website": "https://northstar.example",
+        "Client logo": "Client logo placeholder",
+        "Client banner": "Client banner placeholder",
+        "Company Address": "Business Park, Andheri",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Postal code": "400069",
+        "Primary Contact": "Meera Rao",
+        "Designation": "Marketing Director",
+        "Email": "meera@example.com",
+        "Phone 1": "+91 9000000001",
+        "Phone 2": "",
+        "Give Portal Access": "Yes",
+        "Account Manager": "Rahul Sharma",
+        "CS Managers": [
+          "Anita Rao"
+        ]
+      },
+      "flow": "Clients",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Clients-6",
+      "values": [
+        "Digital Systems 6",
+        "Northstar Technologies",
+        "Vivek Roy",
+        "Mumbai",
+        "Inactive"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Company Name": "Digital Systems 6",
+        "Known as": "Northstar",
+        "Also Known As 1": "Northstar Tech",
+        "Also Known As 2": "NST",
+        "Also Known As 3": "Northstar India",
+        "Also Known As 4": "Northstar Group",
+        "Website": "https://northstar.example",
+        "Client logo": "Client logo placeholder",
+        "Client banner": "Client banner placeholder",
+        "Company Address": "Business Park, Andheri",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Postal code": "400069",
+        "Primary Contact": "Meera Rao",
+        "Designation": "Marketing Director",
+        "Email": "meera@example.com",
+        "Phone 1": "+91 9000000001",
+        "Phone 2": "",
+        "Give Portal Access": "Yes",
+        "Account Manager": "Rahul Sharma",
+        "CS Managers": [
+          "Anita Rao"
+        ]
+      },
+      "flow": "Clients",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Clients-7",
+      "values": [
+        "Data Systems 7",
+        "Northstar Technologies",
+        "Vivek Roy",
+        "Mumbai",
+        "Active"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Company Name": "Data Systems 7",
+        "Known as": "Northstar",
+        "Also Known As 1": "Northstar Tech",
+        "Also Known As 2": "NST",
+        "Also Known As 3": "Northstar India",
+        "Also Known As 4": "Northstar Group",
+        "Website": "https://northstar.example",
+        "Client logo": "Client logo placeholder",
+        "Client banner": "Client banner placeholder",
+        "Company Address": "Business Park, Andheri",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Postal code": "400069",
+        "Primary Contact": "Meera Rao",
+        "Designation": "Marketing Director",
+        "Email": "meera@example.com",
+        "Phone 1": "+91 9000000001",
+        "Phone 2": "",
+        "Give Portal Access": "Yes",
+        "Account Manager": "Rahul Sharma",
+        "CS Managers": [
+          "Anita Rao"
+        ]
+      },
+      "flow": "Clients",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Clients-8",
+      "values": [
+        "Innovation Systems 8",
+        "Northstar Technologies",
+        "Vivek Roy",
+        "Mumbai",
+        "Inactive"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Company Name": "Innovation Systems 8",
+        "Known as": "Northstar",
+        "Also Known As 1": "Northstar Tech",
+        "Also Known As 2": "NST",
+        "Also Known As 3": "Northstar India",
+        "Also Known As 4": "Northstar Group",
+        "Website": "https://northstar.example",
+        "Client logo": "Client logo placeholder",
+        "Client banner": "Client banner placeholder",
+        "Company Address": "Business Park, Andheri",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Postal code": "400069",
+        "Primary Contact": "Meera Rao",
+        "Designation": "Marketing Director",
+        "Email": "meera@example.com",
+        "Phone 1": "+91 9000000001",
+        "Phone 2": "",
+        "Give Portal Access": "Yes",
+        "Account Manager": "Rahul Sharma",
+        "CS Managers": [
+          "Anita Rao"
+        ]
+      },
+      "flow": "Clients",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Clients-9",
+      "values": [
+        "Cloud Systems 9",
+        "Northstar Technologies",
+        "Vivek Roy",
+        "Mumbai",
+        "Active"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Company Name": "Cloud Systems 9",
+        "Known as": "Northstar",
+        "Also Known As 1": "Northstar Tech",
+        "Also Known As 2": "NST",
+        "Also Known As 3": "Northstar India",
+        "Also Known As 4": "Northstar Group",
+        "Website": "https://northstar.example",
+        "Client logo": "Client logo placeholder",
+        "Client banner": "Client banner placeholder",
+        "Company Address": "Business Park, Andheri",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Postal code": "400069",
+        "Primary Contact": "Meera Rao",
+        "Designation": "Marketing Director",
+        "Email": "meera@example.com",
+        "Phone 1": "+91 9000000001",
+        "Phone 2": "",
+        "Give Portal Access": "Yes",
+        "Account Manager": "Rahul Sharma",
+        "CS Managers": [
+          "Anita Rao"
+        ]
+      },
+      "flow": "Clients",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Clients-10",
+      "values": [
+        "Digital Systems 10",
+        "Northstar Technologies",
+        "Vivek Roy",
+        "Mumbai",
+        "Inactive"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Company Name": "Digital Systems 10",
+        "Known as": "Northstar",
+        "Also Known As 1": "Northstar Tech",
+        "Also Known As 2": "NST",
+        "Also Known As 3": "Northstar India",
+        "Also Known As 4": "Northstar Group",
+        "Website": "https://northstar.example",
+        "Client logo": "Client logo placeholder",
+        "Client banner": "Client banner placeholder",
+        "Company Address": "Business Park, Andheri",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Postal code": "400069",
+        "Primary Contact": "Meera Rao",
+        "Designation": "Marketing Director",
+        "Email": "meera@example.com",
+        "Phone 1": "+91 9000000001",
+        "Phone 2": "",
+        "Give Portal Access": "Yes",
+        "Account Manager": "Rahul Sharma",
+        "CS Managers": [
+          "Anita Rao"
+        ]
+      },
+      "flow": "Clients",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Clients-11",
+      "values": [
+        "Data Systems 11",
+        "Northstar Technologies",
+        "Vivek Roy",
+        "Mumbai",
+        "Active"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Company Name": "Data Systems 11",
+        "Known as": "Northstar",
+        "Also Known As 1": "Northstar Tech",
+        "Also Known As 2": "NST",
+        "Also Known As 3": "Northstar India",
+        "Also Known As 4": "Northstar Group",
+        "Website": "https://northstar.example",
+        "Client logo": "Client logo placeholder",
+        "Client banner": "Client banner placeholder",
+        "Company Address": "Business Park, Andheri",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Postal code": "400069",
+        "Primary Contact": "Meera Rao",
+        "Designation": "Marketing Director",
+        "Email": "meera@example.com",
+        "Phone 1": "+91 9000000001",
+        "Phone 2": "",
+        "Give Portal Access": "Yes",
+        "Account Manager": "Rahul Sharma",
+        "CS Managers": [
+          "Anita Rao"
+        ]
+      },
+      "flow": "Clients",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Clients-12",
+      "values": [
+        "Innovation Systems 12",
+        "Northstar Technologies",
+        "Vivek Roy",
+        "Mumbai",
+        "Inactive"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Company Name": "Innovation Systems 12",
+        "Known as": "Northstar",
+        "Also Known As 1": "Northstar Tech",
+        "Also Known As 2": "NST",
+        "Also Known As 3": "Northstar India",
+        "Also Known As 4": "Northstar Group",
+        "Website": "https://northstar.example",
+        "Client logo": "Client logo placeholder",
+        "Client banner": "Client banner placeholder",
+        "Company Address": "Business Park, Andheri",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Postal code": "400069",
+        "Primary Contact": "Meera Rao",
+        "Designation": "Marketing Director",
+        "Email": "meera@example.com",
+        "Phone 1": "+91 9000000001",
+        "Phone 2": "",
+        "Give Portal Access": "Yes",
+        "Account Manager": "Rahul Sharma",
+        "CS Managers": [
+          "Anita Rao"
+        ]
+      },
+      "flow": "Clients",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Clients-13",
+      "values": [
+        "Cloud Systems 13",
+        "Northstar Technologies",
+        "Vivek Roy",
+        "Mumbai",
+        "Active"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Company Name": "Cloud Systems 13",
+        "Known as": "Northstar",
+        "Also Known As 1": "Northstar Tech",
+        "Also Known As 2": "NST",
+        "Also Known As 3": "Northstar India",
+        "Also Known As 4": "Northstar Group",
+        "Website": "https://northstar.example",
+        "Client logo": "Client logo placeholder",
+        "Client banner": "Client banner placeholder",
+        "Company Address": "Business Park, Andheri",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Postal code": "400069",
+        "Primary Contact": "Meera Rao",
+        "Designation": "Marketing Director",
+        "Email": "meera@example.com",
+        "Phone 1": "+91 9000000001",
+        "Phone 2": "",
+        "Give Portal Access": "Yes",
+        "Account Manager": "Rahul Sharma",
+        "CS Managers": [
+          "Anita Rao"
+        ]
+      },
+      "flow": "Clients",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Clients-14",
+      "values": [
+        "Digital Systems 14",
+        "Northstar Technologies",
+        "Vivek Roy",
+        "Mumbai",
+        "Inactive"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Company Name": "Digital Systems 14",
+        "Known as": "Northstar",
+        "Also Known As 1": "Northstar Tech",
+        "Also Known As 2": "NST",
+        "Also Known As 3": "Northstar India",
+        "Also Known As 4": "Northstar Group",
+        "Website": "https://northstar.example",
+        "Client logo": "Client logo placeholder",
+        "Client banner": "Client banner placeholder",
+        "Company Address": "Business Park, Andheri",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Postal code": "400069",
+        "Primary Contact": "Meera Rao",
+        "Designation": "Marketing Director",
+        "Email": "meera@example.com",
+        "Phone 1": "+91 9000000001",
+        "Phone 2": "",
+        "Give Portal Access": "Yes",
+        "Account Manager": "Rahul Sharma",
+        "CS Managers": [
+          "Anita Rao"
+        ]
+      },
+      "flow": "Clients",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Clients-15",
+      "values": [
+        "Data Systems 15",
+        "Northstar Technologies",
+        "Vivek Roy",
+        "Mumbai",
+        "Active"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Company Name": "Data Systems 15",
+        "Known as": "Northstar",
+        "Also Known As 1": "Northstar Tech",
+        "Also Known As 2": "NST",
+        "Also Known As 3": "Northstar India",
+        "Also Known As 4": "Northstar Group",
+        "Website": "https://northstar.example",
+        "Client logo": "Client logo placeholder",
+        "Client banner": "Client banner placeholder",
+        "Company Address": "Business Park, Andheri",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Postal code": "400069",
+        "Primary Contact": "Meera Rao",
+        "Designation": "Marketing Director",
+        "Email": "meera@example.com",
+        "Phone 1": "+91 9000000001",
+        "Phone 2": "",
+        "Give Portal Access": "Yes",
+        "Account Manager": "Rahul Sharma",
+        "CS Managers": [
+          "Anita Rao"
+        ]
+      },
+      "flow": "Clients",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Clients-16",
+      "values": [
+        "Innovation Systems 16",
+        "Northstar Technologies",
+        "Vivek Roy",
+        "Mumbai",
+        "Inactive"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Company Name": "Innovation Systems 16",
+        "Known as": "Northstar",
+        "Also Known As 1": "Northstar Tech",
+        "Also Known As 2": "NST",
+        "Also Known As 3": "Northstar India",
+        "Also Known As 4": "Northstar Group",
+        "Website": "https://northstar.example",
+        "Client logo": "Client logo placeholder",
+        "Client banner": "Client banner placeholder",
+        "Company Address": "Business Park, Andheri",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Postal code": "400069",
+        "Primary Contact": "Meera Rao",
+        "Designation": "Marketing Director",
+        "Email": "meera@example.com",
+        "Phone 1": "+91 9000000001",
+        "Phone 2": "",
+        "Give Portal Access": "Yes",
+        "Account Manager": "Rahul Sharma",
+        "CS Managers": [
+          "Anita Rao"
+        ]
+      },
+      "flow": "Clients",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Clients-17",
+      "values": [
+        "Cloud Systems 17",
+        "Northstar Technologies",
+        "Vivek Roy",
+        "Mumbai",
+        "Active"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Company Name": "Cloud Systems 17",
+        "Known as": "Northstar",
+        "Also Known As 1": "Northstar Tech",
+        "Also Known As 2": "NST",
+        "Also Known As 3": "Northstar India",
+        "Also Known As 4": "Northstar Group",
+        "Website": "https://northstar.example",
+        "Client logo": "Client logo placeholder",
+        "Client banner": "Client banner placeholder",
+        "Company Address": "Business Park, Andheri",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Postal code": "400069",
+        "Primary Contact": "Meera Rao",
+        "Designation": "Marketing Director",
+        "Email": "meera@example.com",
+        "Phone 1": "+91 9000000001",
+        "Phone 2": "",
+        "Give Portal Access": "Yes",
+        "Account Manager": "Rahul Sharma",
+        "CS Managers": [
+          "Anita Rao"
+        ]
+      },
+      "flow": "Clients",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    }
+  ],
+  "create": "Create client",
+  "view": "Client details",
+  "kind": "mutable"
+}

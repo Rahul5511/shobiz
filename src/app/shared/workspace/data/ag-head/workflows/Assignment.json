@@ -1,0 +1,144 @@
+{
+  "title": "Assign Event or City Manager",
+  "entity": "Assignment",
+  "steps": [
+    {
+      "label": "Event & Locations",
+      "fields": [
+        {
+          "label": "Event",
+          "value": "Northstar Roadshow",
+          "source": "FRD M10",
+          "required": true,
+          "options": [
+            "Northstar Roadshow",
+            "Cloud Leadership Summit"
+          ],
+          "kind": "select",
+          "multi": false
+        },
+        {
+          "label": "Assignment coverage",
+          "value": "Selected cities",
+          "source": "FRD M10",
+          "required": true,
+          "options": [
+            "Whole event - all cities",
+            "Selected cities"
+          ],
+          "kind": "select",
+          "multi": false
+        },
+        {
+          "label": "Country",
+          "value": "India",
+          "source": "FRD M05/M06/M11",
+          "required": true,
+          "options": [
+            "India",
+            "United Arab Emirates"
+          ],
+          "kind": "select",
+          "multi": false
+        },
+        {
+          "label": "State",
+          "value": "Maharashtra",
+          "source": "FRD M05/M06/M11",
+          "required": true,
+          "options": [
+            "Maharashtra",
+            "Delhi",
+            "Uttar Pradesh"
+          ],
+          "kind": "select",
+          "multi": false
+        },
+        {
+          "label": "District",
+          "value": [
+            "Mumbai Suburban"
+          ],
+          "source": "Not specified in FRD - proposed based on user feedback",
+          "required": false,
+          "options": [
+            "Mumbai Suburban",
+            "Pune",
+            "Ghaziabad",
+            "Central Delhi"
+          ],
+          "kind": "select",
+          "multi": true
+        },
+        {
+          "label": "City",
+          "value": [
+            "Mumbai"
+          ],
+          "source": "FRD M05/M06/M10/M11",
+          "required": true,
+          "options": [
+            "Mumbai",
+            "Pune",
+            "Ghaziabad",
+            "New Delhi"
+          ],
+          "kind": "select",
+          "multi": true
+        }
+      ]
+    },
+    {
+      "label": "Managers",
+      "fields": [
+        {
+          "label": "Manager role",
+          "value": "DB Manager",
+          "source": "FRD M10",
+          "required": true,
+          "options": [
+            "DB Manager",
+            "Response Manager",
+            "AG Manager"
+          ],
+          "kind": "select",
+          "multi": false
+        },
+        {
+          "label": "Managers",
+          "value": [
+            "Priya Shah"
+          ],
+          "source": "FRD M10",
+          "required": true,
+          "options": [
+            "Priya Shah",
+            "Rahul Sharma"
+          ],
+          "kind": "select",
+          "multi": true
+        }
+      ]
+    },
+    {
+      "label": "Instructions",
+      "fields": [
+        {
+          "label": "Remarks",
+          "value": "Prioritise enterprise technology accounts",
+          "source": "FRD M10",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        }
+      ]
+    },
+    {
+      "label": "Review",
+      "fields": []
+    }
+  ],
+  "source": "FRD M10 + proposed district selection",
+  "identity": "Event"
+}

@@ -3,6 +3,9 @@
     <h1>Reports - {{ reportName }}</h1>
     <p>Select a report, scope and columns.</p>
   </div>
+  @if (s.isAgHead && s.can('Reports')) {
+    <button (click)="s.openTask('Reports')" ngageButton variant="border">Prepare report</button>
+  }
 </div>
 <section class="card padded">
   <label

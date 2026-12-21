@@ -45,31 +45,65 @@ describe('LoginService dummy login', () => {
     await invalid;
   });
 
-  it('keeps disabled built-in users disabled when another account is updated and after reload', async () => {
+  it('does not restore or authenticate accounts for roles that are not currently enabled', async () => {
     localStorage.clear();
+    localStorage.setItem(
+      'ngage-demo-users',
+      JSON.stringify([
+        {
+          email: 'accountmanager@demo.local',
+          name: 'Account Manager',
+          roles: ['Account Manager'],
+          method: 'Email & Password',
+        },
+      ]),
+    );
     const api = new LoginService();
-    api.upsertDemoUser('dbhead@demo.local', 'DB Head', ['DB Head'], 'Email & Password', 'Disabled');
+    expect(api.users.map((user) => user.email)).toEqual([
+      'superadmin@demo.local',
+      'aghead@demo.local',
+    ]);
     api.upsertDemoUser(
       'accountmanager@demo.local',
       'Account Manager',
       ['Account Manager'],
       'Email & Password',
     );
-    const restored = new LoginService();
-    expect(restored.users.find((user) => user.email === 'dbhead@demo.local')?.status).toBe(
-      'Disabled',
-    );
     const rejected = expect(
-      firstValueFrom(restored.login({ email: 'dbhead@demo.local', password: 'Demo@123' })),
+      firstValueFrom(
+        api.login({ email: 'accountmanager@demo.local', password: DEMO_CREDENTIALS.password }),
+      ),
     ).rejects.toEqual(new AuthApiError('invalid-credentials'));
     await vi.advanceTimersByTimeAsync(650);
     await rejected;
-    restored.setUserStatus('dbhead@demo.local', 'Active');
+    localStorage.clear();
+  });
+
+  it('keeps disabled built-in users disabled when another account is updated and after reload', async () => {
+    localStorage.clear();
+    const api = new LoginService();
+    api.upsertDemoUser('aghead@demo.local', 'AG Head', ['AG Head'], 'Email & Password', 'Disabled');
+    api.upsertDemoUser(
+      'superadmin@demo.local',
+      'Platform Admin',
+      ['Super User'],
+      'Email & Password',
+    );
+    const restored = new LoginService();
+    expect(restored.users.find((user) => user.email === 'aghead@demo.local')?.status).toBe(
+      'Disabled',
+    );
+    const rejected = expect(
+      firstValueFrom(restored.login({ email: 'aghead@demo.local', password: 'Demo@123' })),
+    ).rejects.toEqual(new AuthApiError('invalid-credentials'));
+    await vi.advanceTimersByTimeAsync(650);
+    await rejected;
+    restored.setUserStatus('aghead@demo.local', 'Active');
     const accepted = firstValueFrom(
-      restored.login({ email: 'dbhead@demo.local', password: 'Demo@123' }),
+      restored.login({ email: 'aghead@demo.local', password: 'Demo@123' }),
     );
     await vi.advanceTimersByTimeAsync(650);
-    expect((await accepted).role).toBe('DB Head');
+    expect((await accepted).role).toBe('AG Head');
     localStorage.clear();
   });
 

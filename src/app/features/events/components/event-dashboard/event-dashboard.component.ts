@@ -58,6 +58,7 @@ export class EventDashboardComponent {
   storage: Record<string, EventData> = this.read();
 
   private read() {
+    if (this.s.isAgHead) return {};
     try {
       return JSON.parse(localStorage.getItem('ngage-event-dashboard') || '{}');
     } catch {
@@ -120,7 +121,7 @@ export class EventDashboardComponent {
   }
   get canReadLog() {
     return (
-      this.s.effectiveAccess.permissions['client-requirements-log'] !== 'N' &&
+      ['V', 'M'].includes(this.s.effectiveAccess.permissions['client-requirements-log']) &&
       !!this.eventRow &&
       this.events.some((row) => row.id === this.eventRow.id)
     );
@@ -162,6 +163,7 @@ export class EventDashboardComponent {
   get registrations() {
     return this.s.regs.filter(
       (row) =>
+        this.s.recordInScope(row) &&
         row.event === this.eventName &&
         row.registered &&
         (!this.city || row.city === this.city) &&
@@ -298,6 +300,14 @@ export class EventDashboardComponent {
   }
   private save(id: string, data: EventData) {
     const event = this.s.rows.Events.find((row: any) => row.id === id);
+    if (this.s.isAgHead) {
+      if (!event || !this.s.recordInScope(event) || !this.canWriteLog) return false;
+      event.details = { ...event.details, 'Client Requirements Log': data.log };
+      event.version = (event.version || 0) + 1;
+      this.storage = { ...this.storage, [id]: data };
+      if (this.s.selected?.id === id) this.s.selected.details = event.details;
+      return true;
+    }
     const previous = event ? { ...event.details } : null;
     const stored = localStorage.getItem('ngage-event-dashboard');
     try {
@@ -381,8 +391,20 @@ export class EventDashboardComponent {
     const id = this.eventRow.id,
       remarks = this.remarks.trim(),
       city = this.logCity;
+    const actor = this.s.auth.session?.id;
+    if (city && !this.cities.includes(city)) {
+      this.error = 'Choose a city in this event.';
+      return;
+    }
     if (!remarks && !this.files.length) {
       this.error = 'Enter a remark or attach a file.';
+      return;
+    }
+    if (
+      this.s.isAgHead &&
+      this.files.some((file) => !/\.(pdf|png|jpe?g|txt|csv)$/i.test(file.name))
+    ) {
+      this.error = 'Use PDF, PNG, JPEG, TXT or CSV attachments.';
       return;
     }
     if (this.files.reduce((size, file) => size + file.size, 0) > 1024 * 1024) {
@@ -403,6 +425,10 @@ export class EventDashboardComponent {
         ),
       );
       const savedEvent = this.s.rows.Events.find((row: any) => row.id === id);
+      if (!this.canWriteLog || this.eventRow?.id !== id || actor !== this.s.auth.session?.id) {
+        this.error = 'Your session or event scope changed. Reopen the requirements log.';
+        return;
+      }
       const storedState = this.read()[id] || this.state;
       const state = {
         ...storedState,

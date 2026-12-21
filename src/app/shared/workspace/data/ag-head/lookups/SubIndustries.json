@@ -1,0 +1,41 @@
+{
+  "key": "SubIndustries",
+  "label": "Sub Industries",
+  "module": "Proposed",
+  "columns": [
+    "Name",
+    "Client / Parent",
+    "Event / Type",
+    "City",
+    "Status"
+  ],
+  "seed": [
+    {
+      "id": "SubIndustries-1",
+      "values": [
+        "Cloud Services",
+        "Technology",
+        "",
+        "",
+        "Active"
+      ],
+      "details": {
+        "Industry": "Technology",
+        "Sub-industry code": "CLOUD",
+        "Sub-industry name": "Cloud Services",
+        "Active": "Yes"
+      },
+      "flow": "SubIndustries",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Super Admin",
+          "Date": "2026-11-07"
+        }
+      ]
+    }
+  ],
+  "create": "Manage Sub Industries",
+  "view": "View Sub Industries",
+  "kind": "record"
+}

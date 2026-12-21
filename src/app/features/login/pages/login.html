@@ -20,7 +20,9 @@
     placeholder="name@company.com"
     [readOnly]="submitting()"
     [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
-    [attr.aria-describedby]="form.controls.email.touched && form.controls.email.invalid ? 'email-error' : null"
+    [attr.aria-describedby]="
+      form.controls.email.touched && form.controls.email.invalid ? 'email-error' : null
+    "
     ngageInput
   />
   @if (form.controls.email.touched && form.controls.email.invalid) {
@@ -42,7 +44,9 @@
       autocomplete="current-password"
       [readOnly]="submitting()"
       [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
-      [attr.aria-describedby]="form.controls.password.touched && form.controls.password.invalid ? 'password-error' : null"
+      [attr.aria-describedby]="
+        form.controls.password.touched && form.controls.password.invalid ? 'password-error' : null
+      "
       ngageInput
     /><button
       class="password-toggle"
@@ -68,33 +72,32 @@
   </button>
 </form>
 <a routerLink="/forgot-password" class="my-4 block">Forgot password?</a>
-<button
-  type="button"
-  class="wide sso"
-  style="width: 100%"
-  (click)="ssoDemo()"
-  [disabled]="submitting()"
-  ngageButton
-  variant="border"
->
-  Try Shobiz SSO demo
-</button>
-<details class="demo-accounts">
-  <summary>Platform Admin demo account</summary>
-  <p>{{ demoCredentials.email }}</p>
+<details class="demo-accounts" open>
+  <summary>Demo accounts</summary>
   <p>
     Password: <code>{{ demoCredentials.password }}</code>
   </p>
-  <button
-    type="button"
-    class="demo-button"
-    (click)="useDemoAccount()"
-    [disabled]="submitting()"
-    ngageButton
-    variant="border"
-  >
-    Use demo account
-  </button>
+  <ul class="demo-account-list" aria-label="Demo login accounts">
+    @for (account of demoAccounts; track account.email) {
+      <li class="demo-account-row">
+        <div class="demo-account-details">
+          <strong>{{ account.name }}</strong>
+          <span>{{ account.email }}</span>
+        </div>
+        <button
+          type="button"
+          class="demo-button"
+          [attr.aria-label]="'Use ' + account.name + ' demo account'"
+          (click)="useDemoAccount(account.email)"
+          [disabled]="submitting()"
+          ngageButton
+          variant="border"
+        >
+          Use
+        </button>
+      </li>
+    }
+  </ul>
 </details>
 <p class="auth-note">
   Local design prototype. Authentication and password reset are simulated. Do not enter real

@@ -1,0 +1,86 @@
+{
+  "key": "Industries",
+  "label": "Industries",
+  "module": "Proposed",
+  "columns": [
+    "Name",
+    "Client / Parent",
+    "Event / Type",
+    "City",
+    "Status"
+  ],
+  "seed": [
+    {
+      "id": "Industries-1",
+      "values": [
+        "Technology",
+        "Master",
+        "",
+        "",
+        "Active"
+      ],
+      "details": {
+        "Industry code": "TECH",
+        "Industry name": "Technology",
+        "Active": "Yes"
+      },
+      "flow": "Industries",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Super Admin",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Industries-2",
+      "values": [
+        "Manufacturing",
+        "Master",
+        "",
+        "",
+        "Active"
+      ],
+      "details": {
+        "Industry code": "MFG",
+        "Industry name": "Manufacturing",
+        "Active": "Yes"
+      },
+      "flow": "Industries",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Super Admin",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Industries-3",
+      "values": [
+        "Financial Services",
+        "Master",
+        "",
+        "",
+        "Active"
+      ],
+      "details": {
+        "Industry code": "FIN",
+        "Industry name": "Financial Services",
+        "Active": "Yes"
+      },
+      "flow": "Industries",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Super Admin",
+          "Date": "2026-11-07"
+        }
+      ]
+    }
+  ],
+  "create": "Manage Industries",
+  "view": "View Industries",
+  "kind": "record"
+}

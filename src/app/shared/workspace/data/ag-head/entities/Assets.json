@@ -1,0 +1,782 @@
+{
+  "key": "Assets",
+  "label": "Campaign assets",
+  "module": "M17",
+  "columns": [
+    "Asset",
+    "Version",
+    "Channel",
+    "Phase",
+    "Status"
+  ],
+  "seed": [
+    {
+      "id": "Assets-1",
+      "values": [
+        "Cloud invite",
+        "2",
+        "Email",
+        "Invite",
+        "Approved"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Asset name": "Cloud invite",
+        "Type": "WhatsApp",
+        "Phase": "Invite",
+        "Audience": "Customers",
+        "Language": "English",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "HTML": "Upload HTML",
+        "Subject": "Cloud Roadshow invite",
+        "Sender": "Approved sender",
+        "Text version": "Required follow-up text",
+        "Unsubscribe": "Present",
+        "Meta template": "cloud_invite",
+        "Category": "Marketing",
+        "Variables": "Name and event",
+        "Version": "2",
+        "Client approver": "Rahul Nair",
+        "Date": "07 Nov 2026",
+        "Evidence": "email.pdf",
+        "Approved version": "2",
+        "Option": "Default",
+        "Expiry": "20 Nov 2026",
+        "Previous version": "1"
+      },
+      "flow": "Assets",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Assets-2",
+      "values": [
+        "Cloud invite 2",
+        "2",
+        "Email",
+        "Invite",
+        "Approved"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Asset name": "Cloud invite 2",
+        "Type": "WhatsApp",
+        "Phase": "Invite",
+        "Audience": "Customers",
+        "Language": "English",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "HTML": "Upload HTML",
+        "Subject": "Cloud Roadshow invite",
+        "Sender": "Approved sender",
+        "Text version": "Required follow-up text",
+        "Unsubscribe": "Present",
+        "Meta template": "cloud_invite",
+        "Category": "Marketing",
+        "Variables": "Name and event",
+        "Version": "2",
+        "Client approver": "Rahul Nair",
+        "Date": "07 Nov 2026",
+        "Evidence": "email.pdf",
+        "Approved version": "2",
+        "Option": "Default",
+        "Expiry": "20 Nov 2026",
+        "Previous version": "1"
+      },
+      "flow": "Assets",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Assets-3",
+      "values": [
+        "Cloud invite 3",
+        "2",
+        "Email",
+        "Invite",
+        "Retired"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Asset name": "Cloud invite 3",
+        "Type": "WhatsApp",
+        "Phase": "Invite",
+        "Audience": "Customers",
+        "Language": "English",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "HTML": "Upload HTML",
+        "Subject": "Cloud Roadshow invite",
+        "Sender": "Approved sender",
+        "Text version": "Required follow-up text",
+        "Unsubscribe": "Present",
+        "Meta template": "cloud_invite",
+        "Category": "Marketing",
+        "Variables": "Name and event",
+        "Version": "2",
+        "Client approver": "Rahul Nair",
+        "Date": "07 Nov 2026",
+        "Evidence": "email.pdf",
+        "Approved version": "2",
+        "Option": "Default",
+        "Expiry": "20 Nov 2026",
+        "Previous version": "1"
+      },
+      "flow": "Assets",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Assets-4",
+      "values": [
+        "Cloud invite 4",
+        "2",
+        "Email",
+        "Invite",
+        "Draft"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Asset name": "Cloud invite 4",
+        "Type": "WhatsApp",
+        "Phase": "Invite",
+        "Audience": "Customers",
+        "Language": "English",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "HTML": "Upload HTML",
+        "Subject": "Cloud Roadshow invite",
+        "Sender": "Approved sender",
+        "Text version": "Required follow-up text",
+        "Unsubscribe": "Present",
+        "Meta template": "cloud_invite",
+        "Category": "Marketing",
+        "Variables": "Name and event",
+        "Version": "2",
+        "Client approver": "Rahul Nair",
+        "Date": "07 Nov 2026",
+        "Evidence": "email.pdf",
+        "Approved version": "2",
+        "Option": "Default",
+        "Expiry": "20 Nov 2026",
+        "Previous version": "1"
+      },
+      "flow": "Assets",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Assets-5",
+      "values": [
+        "Cloud invite 5",
+        "2",
+        "Email",
+        "Invite",
+        "Approved"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Asset name": "Cloud invite 5",
+        "Type": "WhatsApp",
+        "Phase": "Invite",
+        "Audience": "Customers",
+        "Language": "English",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "HTML": "Upload HTML",
+        "Subject": "Cloud Roadshow invite",
+        "Sender": "Approved sender",
+        "Text version": "Required follow-up text",
+        "Unsubscribe": "Present",
+        "Meta template": "cloud_invite",
+        "Category": "Marketing",
+        "Variables": "Name and event",
+        "Version": "2",
+        "Client approver": "Rahul Nair",
+        "Date": "07 Nov 2026",
+        "Evidence": "email.pdf",
+        "Approved version": "2",
+        "Option": "Default",
+        "Expiry": "20 Nov 2026",
+        "Previous version": "1"
+      },
+      "flow": "Assets",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Assets-6",
+      "values": [
+        "Cloud invite 6",
+        "2",
+        "Email",
+        "Invite",
+        "Retired"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Asset name": "Cloud invite 6",
+        "Type": "WhatsApp",
+        "Phase": "Invite",
+        "Audience": "Customers",
+        "Language": "English",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "HTML": "Upload HTML",
+        "Subject": "Cloud Roadshow invite",
+        "Sender": "Approved sender",
+        "Text version": "Required follow-up text",
+        "Unsubscribe": "Present",
+        "Meta template": "cloud_invite",
+        "Category": "Marketing",
+        "Variables": "Name and event",
+        "Version": "2",
+        "Client approver": "Rahul Nair",
+        "Date": "07 Nov 2026",
+        "Evidence": "email.pdf",
+        "Approved version": "2",
+        "Option": "Default",
+        "Expiry": "20 Nov 2026",
+        "Previous version": "1"
+      },
+      "flow": "Assets",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Assets-7",
+      "values": [
+        "Cloud invite 7",
+        "2",
+        "Email",
+        "Invite",
+        "Draft"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Asset name": "Cloud invite 7",
+        "Type": "WhatsApp",
+        "Phase": "Invite",
+        "Audience": "Customers",
+        "Language": "English",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "HTML": "Upload HTML",
+        "Subject": "Cloud Roadshow invite",
+        "Sender": "Approved sender",
+        "Text version": "Required follow-up text",
+        "Unsubscribe": "Present",
+        "Meta template": "cloud_invite",
+        "Category": "Marketing",
+        "Variables": "Name and event",
+        "Version": "2",
+        "Client approver": "Rahul Nair",
+        "Date": "07 Nov 2026",
+        "Evidence": "email.pdf",
+        "Approved version": "2",
+        "Option": "Default",
+        "Expiry": "20 Nov 2026",
+        "Previous version": "1"
+      },
+      "flow": "Assets",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Assets-8",
+      "values": [
+        "Cloud invite 8",
+        "2",
+        "Email",
+        "Invite",
+        "Approved"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Asset name": "Cloud invite 8",
+        "Type": "WhatsApp",
+        "Phase": "Invite",
+        "Audience": "Customers",
+        "Language": "English",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "HTML": "Upload HTML",
+        "Subject": "Cloud Roadshow invite",
+        "Sender": "Approved sender",
+        "Text version": "Required follow-up text",
+        "Unsubscribe": "Present",
+        "Meta template": "cloud_invite",
+        "Category": "Marketing",
+        "Variables": "Name and event",
+        "Version": "2",
+        "Client approver": "Rahul Nair",
+        "Date": "07 Nov 2026",
+        "Evidence": "email.pdf",
+        "Approved version": "2",
+        "Option": "Default",
+        "Expiry": "20 Nov 2026",
+        "Previous version": "1"
+      },
+      "flow": "Assets",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Assets-9",
+      "values": [
+        "Cloud invite 9",
+        "2",
+        "Email",
+        "Invite",
+        "Retired"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Asset name": "Cloud invite 9",
+        "Type": "WhatsApp",
+        "Phase": "Invite",
+        "Audience": "Customers",
+        "Language": "English",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "HTML": "Upload HTML",
+        "Subject": "Cloud Roadshow invite",
+        "Sender": "Approved sender",
+        "Text version": "Required follow-up text",
+        "Unsubscribe": "Present",
+        "Meta template": "cloud_invite",
+        "Category": "Marketing",
+        "Variables": "Name and event",
+        "Version": "2",
+        "Client approver": "Rahul Nair",
+        "Date": "07 Nov 2026",
+        "Evidence": "email.pdf",
+        "Approved version": "2",
+        "Option": "Default",
+        "Expiry": "20 Nov 2026",
+        "Previous version": "1"
+      },
+      "flow": "Assets",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Assets-10",
+      "values": [
+        "Cloud invite 10",
+        "2",
+        "Email",
+        "Invite",
+        "Draft"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Asset name": "Cloud invite 10",
+        "Type": "WhatsApp",
+        "Phase": "Invite",
+        "Audience": "Customers",
+        "Language": "English",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "HTML": "Upload HTML",
+        "Subject": "Cloud Roadshow invite",
+        "Sender": "Approved sender",
+        "Text version": "Required follow-up text",
+        "Unsubscribe": "Present",
+        "Meta template": "cloud_invite",
+        "Category": "Marketing",
+        "Variables": "Name and event",
+        "Version": "2",
+        "Client approver": "Rahul Nair",
+        "Date": "07 Nov 2026",
+        "Evidence": "email.pdf",
+        "Approved version": "2",
+        "Option": "Default",
+        "Expiry": "20 Nov 2026",
+        "Previous version": "1"
+      },
+      "flow": "Assets",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Assets-11",
+      "values": [
+        "Cloud invite 11",
+        "2",
+        "Email",
+        "Invite",
+        "Approved"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Asset name": "Cloud invite 11",
+        "Type": "WhatsApp",
+        "Phase": "Invite",
+        "Audience": "Customers",
+        "Language": "English",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "HTML": "Upload HTML",
+        "Subject": "Cloud Roadshow invite",
+        "Sender": "Approved sender",
+        "Text version": "Required follow-up text",
+        "Unsubscribe": "Present",
+        "Meta template": "cloud_invite",
+        "Category": "Marketing",
+        "Variables": "Name and event",
+        "Version": "2",
+        "Client approver": "Rahul Nair",
+        "Date": "07 Nov 2026",
+        "Evidence": "email.pdf",
+        "Approved version": "2",
+        "Option": "Default",
+        "Expiry": "20 Nov 2026",
+        "Previous version": "1"
+      },
+      "flow": "Assets",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Assets-12",
+      "values": [
+        "Cloud invite 12",
+        "2",
+        "Email",
+        "Invite",
+        "Retired"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Asset name": "Cloud invite 12",
+        "Type": "WhatsApp",
+        "Phase": "Invite",
+        "Audience": "Customers",
+        "Language": "English",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "HTML": "Upload HTML",
+        "Subject": "Cloud Roadshow invite",
+        "Sender": "Approved sender",
+        "Text version": "Required follow-up text",
+        "Unsubscribe": "Present",
+        "Meta template": "cloud_invite",
+        "Category": "Marketing",
+        "Variables": "Name and event",
+        "Version": "2",
+        "Client approver": "Rahul Nair",
+        "Date": "07 Nov 2026",
+        "Evidence": "email.pdf",
+        "Approved version": "2",
+        "Option": "Default",
+        "Expiry": "20 Nov 2026",
+        "Previous version": "1"
+      },
+      "flow": "Assets",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Assets-13",
+      "values": [
+        "Cloud invite 13",
+        "2",
+        "Email",
+        "Invite",
+        "Draft"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Asset name": "Cloud invite 13",
+        "Type": "WhatsApp",
+        "Phase": "Invite",
+        "Audience": "Customers",
+        "Language": "English",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "HTML": "Upload HTML",
+        "Subject": "Cloud Roadshow invite",
+        "Sender": "Approved sender",
+        "Text version": "Required follow-up text",
+        "Unsubscribe": "Present",
+        "Meta template": "cloud_invite",
+        "Category": "Marketing",
+        "Variables": "Name and event",
+        "Version": "2",
+        "Client approver": "Rahul Nair",
+        "Date": "07 Nov 2026",
+        "Evidence": "email.pdf",
+        "Approved version": "2",
+        "Option": "Default",
+        "Expiry": "20 Nov 2026",
+        "Previous version": "1"
+      },
+      "flow": "Assets",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Assets-14",
+      "values": [
+        "Cloud invite 14",
+        "2",
+        "Email",
+        "Invite",
+        "Approved"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Asset name": "Cloud invite 14",
+        "Type": "WhatsApp",
+        "Phase": "Invite",
+        "Audience": "Customers",
+        "Language": "English",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "HTML": "Upload HTML",
+        "Subject": "Cloud Roadshow invite",
+        "Sender": "Approved sender",
+        "Text version": "Required follow-up text",
+        "Unsubscribe": "Present",
+        "Meta template": "cloud_invite",
+        "Category": "Marketing",
+        "Variables": "Name and event",
+        "Version": "2",
+        "Client approver": "Rahul Nair",
+        "Date": "07 Nov 2026",
+        "Evidence": "email.pdf",
+        "Approved version": "2",
+        "Option": "Default",
+        "Expiry": "20 Nov 2026",
+        "Previous version": "1"
+      },
+      "flow": "Assets",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Assets-15",
+      "values": [
+        "Cloud invite 15",
+        "2",
+        "Email",
+        "Invite",
+        "Retired"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Asset name": "Cloud invite 15",
+        "Type": "WhatsApp",
+        "Phase": "Invite",
+        "Audience": "Customers",
+        "Language": "English",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "HTML": "Upload HTML",
+        "Subject": "Cloud Roadshow invite",
+        "Sender": "Approved sender",
+        "Text version": "Required follow-up text",
+        "Unsubscribe": "Present",
+        "Meta template": "cloud_invite",
+        "Category": "Marketing",
+        "Variables": "Name and event",
+        "Version": "2",
+        "Client approver": "Rahul Nair",
+        "Date": "07 Nov 2026",
+        "Evidence": "email.pdf",
+        "Approved version": "2",
+        "Option": "Default",
+        "Expiry": "20 Nov 2026",
+        "Previous version": "1"
+      },
+      "flow": "Assets",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Assets-16",
+      "values": [
+        "Cloud invite 16",
+        "2",
+        "Email",
+        "Invite",
+        "Draft"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Asset name": "Cloud invite 16",
+        "Type": "WhatsApp",
+        "Phase": "Invite",
+        "Audience": "Customers",
+        "Language": "English",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "HTML": "Upload HTML",
+        "Subject": "Cloud Roadshow invite",
+        "Sender": "Approved sender",
+        "Text version": "Required follow-up text",
+        "Unsubscribe": "Present",
+        "Meta template": "cloud_invite",
+        "Category": "Marketing",
+        "Variables": "Name and event",
+        "Version": "2",
+        "Client approver": "Rahul Nair",
+        "Date": "07 Nov 2026",
+        "Evidence": "email.pdf",
+        "Approved version": "2",
+        "Option": "Default",
+        "Expiry": "20 Nov 2026",
+        "Previous version": "1"
+      },
+      "flow": "Assets",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Assets-17",
+      "values": [
+        "Cloud invite 17",
+        "2",
+        "Email",
+        "Invite",
+        "Approved"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Asset name": "Cloud invite 17",
+        "Type": "WhatsApp",
+        "Phase": "Invite",
+        "Audience": "Customers",
+        "Language": "English",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "HTML": "Upload HTML",
+        "Subject": "Cloud Roadshow invite",
+        "Sender": "Approved sender",
+        "Text version": "Required follow-up text",
+        "Unsubscribe": "Present",
+        "Meta template": "cloud_invite",
+        "Category": "Marketing",
+        "Variables": "Name and event",
+        "Version": "2",
+        "Client approver": "Rahul Nair",
+        "Date": "07 Nov 2026",
+        "Evidence": "email.pdf",
+        "Approved version": "2",
+        "Option": "Default",
+        "Expiry": "20 Nov 2026",
+        "Previous version": "1"
+      },
+      "flow": "Assets",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    }
+  ],
+  "create": "Emailer asset editor",
+  "view": "Asset library",
+  "kind": "asset"
+}

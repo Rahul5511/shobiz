@@ -1,0 +1,211 @@
+{
+  "key": "ResponseBrief",
+  "entity": "Assets",
+  "title": "Prepare response handover brief",
+  "steps": [
+    {
+      "label": "Context",
+      "sources": [
+        "Response brief overview"
+      ],
+      "fields": [
+        {
+          "label": "Country",
+          "value": "India",
+          "source": "FRD M05/M06/M11",
+          "required": true,
+          "options": [
+            "India",
+            "United Arab Emirates"
+          ],
+          "kind": "select",
+          "multi": false
+        },
+        {
+          "label": "State",
+          "value": "Maharashtra",
+          "source": "FRD M05/M06/M11",
+          "required": true,
+          "options": [
+            "Maharashtra",
+            "Delhi",
+            "Uttar Pradesh"
+          ],
+          "kind": "select",
+          "multi": false
+        },
+        {
+          "label": "City",
+          "value": "Mumbai",
+          "source": "FRD M05/M06/M10/M11",
+          "required": true,
+          "options": [
+            "Mumbai",
+            "Pune",
+            "Ghaziabad",
+            "New Delhi"
+          ],
+          "kind": "select",
+          "multi": false
+        },
+        {
+          "label": "Target",
+          "value": "50 registrations",
+          "source": "FRD M17",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Plan",
+          "value": "Draft",
+          "source": "FRD M17",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Readiness",
+          "value": "4 of 6 ready",
+          "source": "FRD M17",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        }
+      ]
+    },
+    {
+      "label": "Targets",
+      "sources": [
+        "Weekly target plan"
+      ],
+      "fields": [
+        {
+          "label": "Week",
+          "value": "09 to 15 Nov",
+          "source": "FRD M17",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Registration target",
+          "value": "25",
+          "source": "FRD M17",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Attendance target",
+          "value": "20",
+          "source": "FRD M17",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        }
+      ]
+    },
+    {
+      "label": "Communication",
+      "sources": [
+        "Communication plan"
+      ],
+      "fields": [
+        {
+          "label": "Phase",
+          "value": "Invite",
+          "source": "FRD M17",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Channel",
+          "value": "Email",
+          "source": "FRD M17",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Date",
+          "value": "10 Nov 2026",
+          "source": "FRD M17",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Asset",
+          "value": "Emailer version 2",
+          "source": "FRD M17",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        }
+      ]
+    },
+    {
+      "label": "Registration",
+      "sources": [
+        "Response handover settings"
+      ],
+      "fields": [
+        {
+          "label": "Registration URL",
+          "value": "https://register.example.com",
+          "source": "Not specified in FRD - proposed based on analysis",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Host",
+          "value": "Client",
+          "source": "FRD M17",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "UTM",
+          "value": "Client values",
+          "source": "FRD M17",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Approval owner",
+          "value": "Client contact",
+          "source": "Not specified in FRD - proposed based on analysis",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        }
+      ]
+    },
+    {
+      "label": "Review",
+      "sources": [],
+      "fields": []
+    }
+  ],
+  "source": "FRD M17",
+  "identity": "Event"
+}

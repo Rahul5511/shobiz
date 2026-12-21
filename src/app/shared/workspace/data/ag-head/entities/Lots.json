@@ -1,0 +1,850 @@
+{
+  "key": "Lots",
+  "label": "Lots & handovers",
+  "module": "M15",
+  "columns": [
+    "Lot",
+    "City",
+    "Channel",
+    "Records",
+    "Status"
+  ],
+  "seed": [
+    {
+      "id": "Lots-1",
+      "values": [
+        "Lot 1",
+        "Mumbai",
+        "Calling",
+        "450",
+        "Finalized"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Type": "Calling",
+        "Maximum": "500",
+        "Per company": "5",
+        "Department": "IT",
+        "Channel": "Email",
+        "Contact": "Sam Patel",
+        "Score": "92",
+        "Reason": "Hard bounce",
+        "Inputs": "Brief and past engagement",
+        "Valid": "450",
+        "Needs review": "35",
+        "Invalid": "15",
+        "Rule version": "Current",
+        "Issue": "Phone not verified",
+        "Correction": "Updated number",
+        "Removal reason": "Required if removed",
+        "Company": "Meridian Systems",
+        "Flag": "Potential competitor",
+        "Decision": "Keep after approval",
+        "Evidence": "Client approval",
+        "Source": "Provider event",
+        "Other live project": "Regional Summit",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Lot": "Lot 1",
+        "Approved sample": "Sample 2",
+        "Response Manager": "Neha Thomas"
+      },
+      "flow": "Lots",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Lots-2",
+      "values": [
+        "Lot 1 2",
+        "Mumbai",
+        "Calling",
+        "450",
+        "Finalized"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Type": "Calling",
+        "Maximum": "500",
+        "Per company": "5",
+        "Department": "IT",
+        "Channel": "Email",
+        "Contact": "Sam Patel",
+        "Score": "92",
+        "Reason": "Hard bounce",
+        "Inputs": "Brief and past engagement",
+        "Valid": "450",
+        "Needs review": "35",
+        "Invalid": "15",
+        "Rule version": "Current",
+        "Issue": "Phone not verified",
+        "Correction": "Updated number",
+        "Removal reason": "Required if removed",
+        "Company": "Meridian Systems",
+        "Flag": "Potential competitor",
+        "Decision": "Keep after approval",
+        "Evidence": "Client approval",
+        "Source": "Provider event",
+        "Other live project": "Regional Summit",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Lot": "Lot 1 2",
+        "Approved sample": "Sample 2",
+        "Response Manager": "Neha Thomas"
+      },
+      "flow": "Lots",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Lots-3",
+      "values": [
+        "Lot 1 3",
+        "Mumbai",
+        "Calling",
+        "450",
+        "Handed Over"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Type": "Calling",
+        "Maximum": "500",
+        "Per company": "5",
+        "Department": "IT",
+        "Channel": "Email",
+        "Contact": "Sam Patel",
+        "Score": "92",
+        "Reason": "Hard bounce",
+        "Inputs": "Brief and past engagement",
+        "Valid": "450",
+        "Needs review": "35",
+        "Invalid": "15",
+        "Rule version": "Current",
+        "Issue": "Phone not verified",
+        "Correction": "Updated number",
+        "Removal reason": "Required if removed",
+        "Company": "Meridian Systems",
+        "Flag": "Potential competitor",
+        "Decision": "Keep after approval",
+        "Evidence": "Client approval",
+        "Source": "Provider event",
+        "Other live project": "Regional Summit",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Lot": "Lot 1 3",
+        "Approved sample": "Sample 2",
+        "Response Manager": "Neha Thomas"
+      },
+      "flow": "Lots",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Lots-4",
+      "values": [
+        "Lot 1 4",
+        "Mumbai",
+        "Calling",
+        "450",
+        "Draft"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Type": "Calling",
+        "Maximum": "500",
+        "Per company": "5",
+        "Department": "IT",
+        "Channel": "Email",
+        "Contact": "Sam Patel",
+        "Score": "92",
+        "Reason": "Hard bounce",
+        "Inputs": "Brief and past engagement",
+        "Valid": "450",
+        "Needs review": "35",
+        "Invalid": "15",
+        "Rule version": "Current",
+        "Issue": "Phone not verified",
+        "Correction": "Updated number",
+        "Removal reason": "Required if removed",
+        "Company": "Meridian Systems",
+        "Flag": "Potential competitor",
+        "Decision": "Keep after approval",
+        "Evidence": "Client approval",
+        "Source": "Provider event",
+        "Other live project": "Regional Summit",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Lot": "Lot 1 4",
+        "Approved sample": "Sample 2",
+        "Response Manager": "Neha Thomas"
+      },
+      "flow": "Lots",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Lots-5",
+      "values": [
+        "Lot 1 5",
+        "Mumbai",
+        "Calling",
+        "450",
+        "Finalized"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Type": "Calling",
+        "Maximum": "500",
+        "Per company": "5",
+        "Department": "IT",
+        "Channel": "Email",
+        "Contact": "Sam Patel",
+        "Score": "92",
+        "Reason": "Hard bounce",
+        "Inputs": "Brief and past engagement",
+        "Valid": "450",
+        "Needs review": "35",
+        "Invalid": "15",
+        "Rule version": "Current",
+        "Issue": "Phone not verified",
+        "Correction": "Updated number",
+        "Removal reason": "Required if removed",
+        "Company": "Meridian Systems",
+        "Flag": "Potential competitor",
+        "Decision": "Keep after approval",
+        "Evidence": "Client approval",
+        "Source": "Provider event",
+        "Other live project": "Regional Summit",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Lot": "Lot 1 5",
+        "Approved sample": "Sample 2",
+        "Response Manager": "Neha Thomas"
+      },
+      "flow": "Lots",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Lots-6",
+      "values": [
+        "Lot 1 6",
+        "Mumbai",
+        "Calling",
+        "450",
+        "Handed Over"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Type": "Calling",
+        "Maximum": "500",
+        "Per company": "5",
+        "Department": "IT",
+        "Channel": "Email",
+        "Contact": "Sam Patel",
+        "Score": "92",
+        "Reason": "Hard bounce",
+        "Inputs": "Brief and past engagement",
+        "Valid": "450",
+        "Needs review": "35",
+        "Invalid": "15",
+        "Rule version": "Current",
+        "Issue": "Phone not verified",
+        "Correction": "Updated number",
+        "Removal reason": "Required if removed",
+        "Company": "Meridian Systems",
+        "Flag": "Potential competitor",
+        "Decision": "Keep after approval",
+        "Evidence": "Client approval",
+        "Source": "Provider event",
+        "Other live project": "Regional Summit",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Lot": "Lot 1 6",
+        "Approved sample": "Sample 2",
+        "Response Manager": "Neha Thomas"
+      },
+      "flow": "Lots",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Lots-7",
+      "values": [
+        "Lot 1 7",
+        "Mumbai",
+        "Calling",
+        "450",
+        "Draft"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Type": "Calling",
+        "Maximum": "500",
+        "Per company": "5",
+        "Department": "IT",
+        "Channel": "Email",
+        "Contact": "Sam Patel",
+        "Score": "92",
+        "Reason": "Hard bounce",
+        "Inputs": "Brief and past engagement",
+        "Valid": "450",
+        "Needs review": "35",
+        "Invalid": "15",
+        "Rule version": "Current",
+        "Issue": "Phone not verified",
+        "Correction": "Updated number",
+        "Removal reason": "Required if removed",
+        "Company": "Meridian Systems",
+        "Flag": "Potential competitor",
+        "Decision": "Keep after approval",
+        "Evidence": "Client approval",
+        "Source": "Provider event",
+        "Other live project": "Regional Summit",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Lot": "Lot 1 7",
+        "Approved sample": "Sample 2",
+        "Response Manager": "Neha Thomas"
+      },
+      "flow": "Lots",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Lots-8",
+      "values": [
+        "Lot 1 8",
+        "Mumbai",
+        "Calling",
+        "450",
+        "Finalized"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Type": "Calling",
+        "Maximum": "500",
+        "Per company": "5",
+        "Department": "IT",
+        "Channel": "Email",
+        "Contact": "Sam Patel",
+        "Score": "92",
+        "Reason": "Hard bounce",
+        "Inputs": "Brief and past engagement",
+        "Valid": "450",
+        "Needs review": "35",
+        "Invalid": "15",
+        "Rule version": "Current",
+        "Issue": "Phone not verified",
+        "Correction": "Updated number",
+        "Removal reason": "Required if removed",
+        "Company": "Meridian Systems",
+        "Flag": "Potential competitor",
+        "Decision": "Keep after approval",
+        "Evidence": "Client approval",
+        "Source": "Provider event",
+        "Other live project": "Regional Summit",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Lot": "Lot 1 8",
+        "Approved sample": "Sample 2",
+        "Response Manager": "Neha Thomas"
+      },
+      "flow": "Lots",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Lots-9",
+      "values": [
+        "Lot 1 9",
+        "Mumbai",
+        "Calling",
+        "450",
+        "Handed Over"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Type": "Calling",
+        "Maximum": "500",
+        "Per company": "5",
+        "Department": "IT",
+        "Channel": "Email",
+        "Contact": "Sam Patel",
+        "Score": "92",
+        "Reason": "Hard bounce",
+        "Inputs": "Brief and past engagement",
+        "Valid": "450",
+        "Needs review": "35",
+        "Invalid": "15",
+        "Rule version": "Current",
+        "Issue": "Phone not verified",
+        "Correction": "Updated number",
+        "Removal reason": "Required if removed",
+        "Company": "Meridian Systems",
+        "Flag": "Potential competitor",
+        "Decision": "Keep after approval",
+        "Evidence": "Client approval",
+        "Source": "Provider event",
+        "Other live project": "Regional Summit",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Lot": "Lot 1 9",
+        "Approved sample": "Sample 2",
+        "Response Manager": "Neha Thomas"
+      },
+      "flow": "Lots",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Lots-10",
+      "values": [
+        "Lot 1 10",
+        "Mumbai",
+        "Calling",
+        "450",
+        "Draft"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Type": "Calling",
+        "Maximum": "500",
+        "Per company": "5",
+        "Department": "IT",
+        "Channel": "Email",
+        "Contact": "Sam Patel",
+        "Score": "92",
+        "Reason": "Hard bounce",
+        "Inputs": "Brief and past engagement",
+        "Valid": "450",
+        "Needs review": "35",
+        "Invalid": "15",
+        "Rule version": "Current",
+        "Issue": "Phone not verified",
+        "Correction": "Updated number",
+        "Removal reason": "Required if removed",
+        "Company": "Meridian Systems",
+        "Flag": "Potential competitor",
+        "Decision": "Keep after approval",
+        "Evidence": "Client approval",
+        "Source": "Provider event",
+        "Other live project": "Regional Summit",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Lot": "Lot 1 10",
+        "Approved sample": "Sample 2",
+        "Response Manager": "Neha Thomas"
+      },
+      "flow": "Lots",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Lots-11",
+      "values": [
+        "Lot 1 11",
+        "Mumbai",
+        "Calling",
+        "450",
+        "Finalized"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Type": "Calling",
+        "Maximum": "500",
+        "Per company": "5",
+        "Department": "IT",
+        "Channel": "Email",
+        "Contact": "Sam Patel",
+        "Score": "92",
+        "Reason": "Hard bounce",
+        "Inputs": "Brief and past engagement",
+        "Valid": "450",
+        "Needs review": "35",
+        "Invalid": "15",
+        "Rule version": "Current",
+        "Issue": "Phone not verified",
+        "Correction": "Updated number",
+        "Removal reason": "Required if removed",
+        "Company": "Meridian Systems",
+        "Flag": "Potential competitor",
+        "Decision": "Keep after approval",
+        "Evidence": "Client approval",
+        "Source": "Provider event",
+        "Other live project": "Regional Summit",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Lot": "Lot 1 11",
+        "Approved sample": "Sample 2",
+        "Response Manager": "Neha Thomas"
+      },
+      "flow": "Lots",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Lots-12",
+      "values": [
+        "Lot 1 12",
+        "Mumbai",
+        "Calling",
+        "450",
+        "Handed Over"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Type": "Calling",
+        "Maximum": "500",
+        "Per company": "5",
+        "Department": "IT",
+        "Channel": "Email",
+        "Contact": "Sam Patel",
+        "Score": "92",
+        "Reason": "Hard bounce",
+        "Inputs": "Brief and past engagement",
+        "Valid": "450",
+        "Needs review": "35",
+        "Invalid": "15",
+        "Rule version": "Current",
+        "Issue": "Phone not verified",
+        "Correction": "Updated number",
+        "Removal reason": "Required if removed",
+        "Company": "Meridian Systems",
+        "Flag": "Potential competitor",
+        "Decision": "Keep after approval",
+        "Evidence": "Client approval",
+        "Source": "Provider event",
+        "Other live project": "Regional Summit",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Lot": "Lot 1 12",
+        "Approved sample": "Sample 2",
+        "Response Manager": "Neha Thomas"
+      },
+      "flow": "Lots",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Lots-13",
+      "values": [
+        "Lot 1 13",
+        "Mumbai",
+        "Calling",
+        "450",
+        "Draft"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Type": "Calling",
+        "Maximum": "500",
+        "Per company": "5",
+        "Department": "IT",
+        "Channel": "Email",
+        "Contact": "Sam Patel",
+        "Score": "92",
+        "Reason": "Hard bounce",
+        "Inputs": "Brief and past engagement",
+        "Valid": "450",
+        "Needs review": "35",
+        "Invalid": "15",
+        "Rule version": "Current",
+        "Issue": "Phone not verified",
+        "Correction": "Updated number",
+        "Removal reason": "Required if removed",
+        "Company": "Meridian Systems",
+        "Flag": "Potential competitor",
+        "Decision": "Keep after approval",
+        "Evidence": "Client approval",
+        "Source": "Provider event",
+        "Other live project": "Regional Summit",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Lot": "Lot 1 13",
+        "Approved sample": "Sample 2",
+        "Response Manager": "Neha Thomas"
+      },
+      "flow": "Lots",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Lots-14",
+      "values": [
+        "Lot 1 14",
+        "Mumbai",
+        "Calling",
+        "450",
+        "Finalized"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Type": "Calling",
+        "Maximum": "500",
+        "Per company": "5",
+        "Department": "IT",
+        "Channel": "Email",
+        "Contact": "Sam Patel",
+        "Score": "92",
+        "Reason": "Hard bounce",
+        "Inputs": "Brief and past engagement",
+        "Valid": "450",
+        "Needs review": "35",
+        "Invalid": "15",
+        "Rule version": "Current",
+        "Issue": "Phone not verified",
+        "Correction": "Updated number",
+        "Removal reason": "Required if removed",
+        "Company": "Meridian Systems",
+        "Flag": "Potential competitor",
+        "Decision": "Keep after approval",
+        "Evidence": "Client approval",
+        "Source": "Provider event",
+        "Other live project": "Regional Summit",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Lot": "Lot 1 14",
+        "Approved sample": "Sample 2",
+        "Response Manager": "Neha Thomas"
+      },
+      "flow": "Lots",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Lots-15",
+      "values": [
+        "Lot 1 15",
+        "Mumbai",
+        "Calling",
+        "450",
+        "Handed Over"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Type": "Calling",
+        "Maximum": "500",
+        "Per company": "5",
+        "Department": "IT",
+        "Channel": "Email",
+        "Contact": "Sam Patel",
+        "Score": "92",
+        "Reason": "Hard bounce",
+        "Inputs": "Brief and past engagement",
+        "Valid": "450",
+        "Needs review": "35",
+        "Invalid": "15",
+        "Rule version": "Current",
+        "Issue": "Phone not verified",
+        "Correction": "Updated number",
+        "Removal reason": "Required if removed",
+        "Company": "Meridian Systems",
+        "Flag": "Potential competitor",
+        "Decision": "Keep after approval",
+        "Evidence": "Client approval",
+        "Source": "Provider event",
+        "Other live project": "Regional Summit",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Lot": "Lot 1 15",
+        "Approved sample": "Sample 2",
+        "Response Manager": "Neha Thomas"
+      },
+      "flow": "Lots",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Lots-16",
+      "values": [
+        "Lot 1 16",
+        "Mumbai",
+        "Calling",
+        "450",
+        "Draft"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Type": "Calling",
+        "Maximum": "500",
+        "Per company": "5",
+        "Department": "IT",
+        "Channel": "Email",
+        "Contact": "Sam Patel",
+        "Score": "92",
+        "Reason": "Hard bounce",
+        "Inputs": "Brief and past engagement",
+        "Valid": "450",
+        "Needs review": "35",
+        "Invalid": "15",
+        "Rule version": "Current",
+        "Issue": "Phone not verified",
+        "Correction": "Updated number",
+        "Removal reason": "Required if removed",
+        "Company": "Meridian Systems",
+        "Flag": "Potential competitor",
+        "Decision": "Keep after approval",
+        "Evidence": "Client approval",
+        "Source": "Provider event",
+        "Other live project": "Regional Summit",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Lot": "Lot 1 16",
+        "Approved sample": "Sample 2",
+        "Response Manager": "Neha Thomas"
+      },
+      "flow": "Lots",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Lots-17",
+      "values": [
+        "Lot 1 17",
+        "Mumbai",
+        "Calling",
+        "450",
+        "Finalized"
+      ],
+      "created": "2026-11-07",
+      "details": {
+        "Type": "Calling",
+        "Maximum": "500",
+        "Per company": "5",
+        "Department": "IT",
+        "Channel": "Email",
+        "Contact": "Sam Patel",
+        "Score": "92",
+        "Reason": "Hard bounce",
+        "Inputs": "Brief and past engagement",
+        "Valid": "450",
+        "Needs review": "35",
+        "Invalid": "15",
+        "Rule version": "Current",
+        "Issue": "Phone not verified",
+        "Correction": "Updated number",
+        "Removal reason": "Required if removed",
+        "Company": "Meridian Systems",
+        "Flag": "Potential competitor",
+        "Decision": "Keep after approval",
+        "Evidence": "Client approval",
+        "Source": "Provider event",
+        "Other live project": "Regional Summit",
+        "Country": "India",
+        "State": "Maharashtra",
+        "City": "Mumbai",
+        "Lot": "Lot 1 17",
+        "Approved sample": "Sample 2",
+        "Response Manager": "Neha Thomas"
+      },
+      "flow": "Lots",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    }
+  ],
+  "create": "Create lot limits",
+  "view": "Handover history",
+  "kind": "lot"
+}

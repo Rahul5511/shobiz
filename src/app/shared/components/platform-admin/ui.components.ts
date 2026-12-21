@@ -218,7 +218,7 @@ export class DataTableComponent {
   `,
   standalone: true,
   imports: [NgageButton, NgageInput, NgageTag, NgageNav, FormsModule, IconComponent],
-  template: ` <section class="record-card">
+  template: ` <section class="record-card" [class.simple-event-directory]="simpleEventDirectory">
     <header class="record-header">
       <div class="record-title">
         <div>
@@ -259,7 +259,7 @@ export class DataTableComponent {
         </div>
       </div>
       <ng-content select="[recordFilters]" />
-      <div class="search-grid" [class.event-search-grid]="event">
+      <div class="search-grid" [class.event-search-grid]="event && !simpleEventDirectory">
         <label
           >Search all fields<input
             [(ngModel)]="query"
@@ -273,7 +273,7 @@ export class DataTableComponent {
             placeholder="Combine another keyword"
             ngageInput
         /></label>
-        @if (!event) {
+        @if (!event || simpleEventDirectory) {
           <label
             >Status<select [(ngModel)]="status" (ngModelChange)="resetPage()" ngageInput>
               <option>All</option>
@@ -317,7 +317,11 @@ export class DataTableComponent {
       [attr.role]="event ? 'region' : null"
       [attr.aria-label]="event ? 'Events table, scroll horizontally for more columns' : null"
     >
-      <table [class.event-table]="event" [class.event-table--directory]="event">
+      <table
+        [class.event-table]="event"
+        [class.event-table--directory]="event"
+        [class.event-table--simple]="simpleEventDirectory"
+      >
         <thead>
           <tr>
             @for (h of columns; track h; let i = $index) {
@@ -361,7 +365,7 @@ export class DataTableComponent {
                       >
                         {{ v }}
                       </button>
-                    } @else if (event && i === 0) {
+                    } @else if (event && !simpleEventDirectory && i === 0) {
                       <button (click)="view.emit(r)" ngageButton variant="border">{{ v }}</button>
                     } @else if (event && i === 2 && r.cities?.length > 1) {
                       <span>{{ r.cities[0] }}</span>
@@ -590,7 +594,7 @@ export class DataTableComponent {
                 }
                 <h3>{{ userManagement ? 'No matching users' : 'No matching records' }}</h3>
                 <p>Adjust the search fields or clear the filters.</p>
-                @if (!event) {
+                @if (!event || simpleEventDirectory) {
                   <button (click)="clear()" ngageButton variant="border">Clear filters</button>
                 }
               </td>
@@ -663,6 +667,7 @@ export class RecordCardComponent {
   @Output() requirement = new EventEmitter<any>();
   @Input() editable = false;
   @Input() event = false;
+  @Input() simpleEventDirectory = false;
   @Input() sample = false;
   @Input() master = false;
   @Input() tasks: any[] = [];

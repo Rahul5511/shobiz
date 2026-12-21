@@ -1,0 +1,556 @@
+{
+  "key": "RegistrationForm",
+  "label": "Registration Forms",
+  "module": "Proposed",
+  "columns": [
+    "Name",
+    "Client / Parent",
+    "Event / Type",
+    "City",
+    "Status"
+  ],
+  "seed": [
+    {
+      "id": "RegistrationForm-1",
+      "values": [
+        "Northstar Public Registration",
+        "Northstar Technologies",
+        "Northstar Roadshow",
+        "Mumbai",
+        "Draft"
+      ],
+      "details": {
+        "Client": "Northstar Technologies",
+        "Event": "Northstar Roadshow",
+        "Form name": "Northstar Public Registration",
+        "Override client defaults": "Yes",
+        "Field rules": [
+          {
+            "Field": "First name",
+            "Visible": true,
+            "Required": true,
+            "Order": 1
+          },
+          {
+            "Field": "Last name",
+            "Visible": true,
+            "Required": false,
+            "Order": 2
+          },
+          {
+            "Field": "Email",
+            "Visible": true,
+            "Required": true,
+            "Order": 3
+          },
+          {
+            "Field": "Mobile",
+            "Visible": true,
+            "Required": false,
+            "Order": 4
+          },
+          {
+            "Field": "Employer",
+            "Visible": true,
+            "Required": true,
+            "Order": 5
+          },
+          {
+            "Field": "Designation",
+            "Visible": true,
+            "Required": false,
+            "Order": 6
+          },
+          {
+            "Field": "Dietary preference",
+            "Visible": false,
+            "Required": false,
+            "Order": 7
+          }
+        ],
+        "Client logo": "Northstar logo",
+        "Banner": "Northstar banner",
+        "Consent text": "I agree to the stated event communication and privacy terms.",
+        "Opening date": "2026-11-07",
+        "Closing date": "2026-11-19",
+        "Thank-you message": "Your registration has been received.",
+        "Public registration path": "/northstar/northstar-roadshow/registration",
+        "Form status": "Published",
+        "Registration QR": "Generated from the event registration URL"
+      },
+      "flow": "RegistrationForm",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "RegistrationForm-2",
+      "values": [
+        "Northstar Public Registration 2",
+        "Northstar Technologies",
+        "Northstar Roadshow",
+        "Mumbai",
+        "Draft"
+      ],
+      "details": {
+        "Client": "Northstar Technologies",
+        "Event": "Northstar Roadshow",
+        "Form name": "Northstar Public Registration 2",
+        "Override client defaults": "Yes",
+        "Field rules": [
+          {
+            "Field": "First name",
+            "Visible": true,
+            "Required": true,
+            "Order": 1
+          },
+          {
+            "Field": "Last name",
+            "Visible": true,
+            "Required": false,
+            "Order": 2
+          },
+          {
+            "Field": "Email",
+            "Visible": true,
+            "Required": true,
+            "Order": 3
+          },
+          {
+            "Field": "Mobile",
+            "Visible": true,
+            "Required": false,
+            "Order": 4
+          },
+          {
+            "Field": "Employer",
+            "Visible": true,
+            "Required": true,
+            "Order": 5
+          },
+          {
+            "Field": "Designation",
+            "Visible": true,
+            "Required": false,
+            "Order": 6
+          },
+          {
+            "Field": "Dietary preference",
+            "Visible": false,
+            "Required": false,
+            "Order": 7
+          }
+        ],
+        "Client logo": "Northstar logo",
+        "Banner": "Northstar banner",
+        "Consent text": "I agree to the stated event communication and privacy terms.",
+        "Opening date": "2026-11-07",
+        "Closing date": "2026-11-19",
+        "Thank-you message": "Your registration has been received.",
+        "Public registration path": "/northstar/northstar-roadshow/registration",
+        "Form status": "Published",
+        "Registration QR": "Generated from the event registration URL"
+      },
+      "flow": "RegistrationForm",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "RegistrationForm-3",
+      "values": [
+        "Northstar Public Registration 3",
+        "Northstar Technologies",
+        "Northstar Roadshow",
+        "Mumbai",
+        "Draft"
+      ],
+      "details": {
+        "Client": "Northstar Technologies",
+        "Event": "Northstar Roadshow",
+        "Form name": "Northstar Public Registration 3",
+        "Override client defaults": "Yes",
+        "Field rules": [
+          {
+            "Field": "First name",
+            "Visible": true,
+            "Required": true,
+            "Order": 1
+          },
+          {
+            "Field": "Last name",
+            "Visible": true,
+            "Required": false,
+            "Order": 2
+          },
+          {
+            "Field": "Email",
+            "Visible": true,
+            "Required": true,
+            "Order": 3
+          },
+          {
+            "Field": "Mobile",
+            "Visible": true,
+            "Required": false,
+            "Order": 4
+          },
+          {
+            "Field": "Employer",
+            "Visible": true,
+            "Required": true,
+            "Order": 5
+          },
+          {
+            "Field": "Designation",
+            "Visible": true,
+            "Required": false,
+            "Order": 6
+          },
+          {
+            "Field": "Dietary preference",
+            "Visible": false,
+            "Required": false,
+            "Order": 7
+          }
+        ],
+        "Client logo": "Northstar logo",
+        "Banner": "Northstar banner",
+        "Consent text": "I agree to the stated event communication and privacy terms.",
+        "Opening date": "2026-11-07",
+        "Closing date": "2026-11-19",
+        "Thank-you message": "Your registration has been received.",
+        "Public registration path": "/northstar/northstar-roadshow/registration",
+        "Form status": "Published",
+        "Registration QR": "Generated from the event registration URL"
+      },
+      "flow": "RegistrationForm",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "RegistrationForm-4",
+      "values": [
+        "Northstar Public Registration 4",
+        "Northstar Technologies",
+        "Northstar Roadshow",
+        "Mumbai",
+        "Draft"
+      ],
+      "details": {
+        "Client": "Northstar Technologies",
+        "Event": "Northstar Roadshow",
+        "Form name": "Northstar Public Registration 4",
+        "Override client defaults": "Yes",
+        "Field rules": [
+          {
+            "Field": "First name",
+            "Visible": true,
+            "Required": true,
+            "Order": 1
+          },
+          {
+            "Field": "Last name",
+            "Visible": true,
+            "Required": false,
+            "Order": 2
+          },
+          {
+            "Field": "Email",
+            "Visible": true,
+            "Required": true,
+            "Order": 3
+          },
+          {
+            "Field": "Mobile",
+            "Visible": true,
+            "Required": false,
+            "Order": 4
+          },
+          {
+            "Field": "Employer",
+            "Visible": true,
+            "Required": true,
+            "Order": 5
+          },
+          {
+            "Field": "Designation",
+            "Visible": true,
+            "Required": false,
+            "Order": 6
+          },
+          {
+            "Field": "Dietary preference",
+            "Visible": false,
+            "Required": false,
+            "Order": 7
+          }
+        ],
+        "Client logo": "Northstar logo",
+        "Banner": "Northstar banner",
+        "Consent text": "I agree to the stated event communication and privacy terms.",
+        "Opening date": "2026-11-07",
+        "Closing date": "2026-11-19",
+        "Thank-you message": "Your registration has been received.",
+        "Public registration path": "/northstar/northstar-roadshow/registration",
+        "Form status": "Published",
+        "Registration QR": "Generated from the event registration URL"
+      },
+      "flow": "RegistrationForm",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "RegistrationForm-5",
+      "values": [
+        "Northstar Public Registration 5",
+        "Northstar Technologies",
+        "Northstar Roadshow",
+        "Mumbai",
+        "Draft"
+      ],
+      "details": {
+        "Client": "Northstar Technologies",
+        "Event": "Northstar Roadshow",
+        "Form name": "Northstar Public Registration 5",
+        "Override client defaults": "Yes",
+        "Field rules": [
+          {
+            "Field": "First name",
+            "Visible": true,
+            "Required": true,
+            "Order": 1
+          },
+          {
+            "Field": "Last name",
+            "Visible": true,
+            "Required": false,
+            "Order": 2
+          },
+          {
+            "Field": "Email",
+            "Visible": true,
+            "Required": true,
+            "Order": 3
+          },
+          {
+            "Field": "Mobile",
+            "Visible": true,
+            "Required": false,
+            "Order": 4
+          },
+          {
+            "Field": "Employer",
+            "Visible": true,
+            "Required": true,
+            "Order": 5
+          },
+          {
+            "Field": "Designation",
+            "Visible": true,
+            "Required": false,
+            "Order": 6
+          },
+          {
+            "Field": "Dietary preference",
+            "Visible": false,
+            "Required": false,
+            "Order": 7
+          }
+        ],
+        "Client logo": "Northstar logo",
+        "Banner": "Northstar banner",
+        "Consent text": "I agree to the stated event communication and privacy terms.",
+        "Opening date": "2026-11-07",
+        "Closing date": "2026-11-19",
+        "Thank-you message": "Your registration has been received.",
+        "Public registration path": "/northstar/northstar-roadshow/registration",
+        "Form status": "Published",
+        "Registration QR": "Generated from the event registration URL"
+      },
+      "flow": "RegistrationForm",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "RegistrationForm-6",
+      "values": [
+        "Northstar Public Registration 6",
+        "Northstar Technologies",
+        "Northstar Roadshow",
+        "Mumbai",
+        "Draft"
+      ],
+      "details": {
+        "Client": "Northstar Technologies",
+        "Event": "Northstar Roadshow",
+        "Form name": "Northstar Public Registration 6",
+        "Override client defaults": "Yes",
+        "Field rules": [
+          {
+            "Field": "First name",
+            "Visible": true,
+            "Required": true,
+            "Order": 1
+          },
+          {
+            "Field": "Last name",
+            "Visible": true,
+            "Required": false,
+            "Order": 2
+          },
+          {
+            "Field": "Email",
+            "Visible": true,
+            "Required": true,
+            "Order": 3
+          },
+          {
+            "Field": "Mobile",
+            "Visible": true,
+            "Required": false,
+            "Order": 4
+          },
+          {
+            "Field": "Employer",
+            "Visible": true,
+            "Required": true,
+            "Order": 5
+          },
+          {
+            "Field": "Designation",
+            "Visible": true,
+            "Required": false,
+            "Order": 6
+          },
+          {
+            "Field": "Dietary preference",
+            "Visible": false,
+            "Required": false,
+            "Order": 7
+          }
+        ],
+        "Client logo": "Northstar logo",
+        "Banner": "Northstar banner",
+        "Consent text": "I agree to the stated event communication and privacy terms.",
+        "Opening date": "2026-11-07",
+        "Closing date": "2026-11-19",
+        "Thank-you message": "Your registration has been received.",
+        "Public registration path": "/northstar/northstar-roadshow/registration",
+        "Form status": "Published",
+        "Registration QR": "Generated from the event registration URL"
+      },
+      "flow": "RegistrationForm",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "RegistrationForm-7",
+      "values": [
+        "Northstar Public Registration 7",
+        "Northstar Technologies",
+        "Northstar Roadshow",
+        "Mumbai",
+        "Draft"
+      ],
+      "details": {
+        "Client": "Northstar Technologies",
+        "Event": "Northstar Roadshow",
+        "Form name": "Northstar Public Registration 7",
+        "Override client defaults": "Yes",
+        "Field rules": [
+          {
+            "Field": "First name",
+            "Visible": true,
+            "Required": true,
+            "Order": 1
+          },
+          {
+            "Field": "Last name",
+            "Visible": true,
+            "Required": false,
+            "Order": 2
+          },
+          {
+            "Field": "Email",
+            "Visible": true,
+            "Required": true,
+            "Order": 3
+          },
+          {
+            "Field": "Mobile",
+            "Visible": true,
+            "Required": false,
+            "Order": 4
+          },
+          {
+            "Field": "Employer",
+            "Visible": true,
+            "Required": true,
+            "Order": 5
+          },
+          {
+            "Field": "Designation",
+            "Visible": true,
+            "Required": false,
+            "Order": 6
+          },
+          {
+            "Field": "Dietary preference",
+            "Visible": false,
+            "Required": false,
+            "Order": 7
+          }
+        ],
+        "Client logo": "Northstar logo",
+        "Banner": "Northstar banner",
+        "Consent text": "I agree to the stated event communication and privacy terms.",
+        "Opening date": "2026-11-07",
+        "Closing date": "2026-11-19",
+        "Thank-you message": "Your registration has been received.",
+        "Public registration path": "/northstar/northstar-roadshow/registration",
+        "Form status": "Published",
+        "Registration QR": "Generated from the event registration URL"
+      },
+      "flow": "RegistrationForm",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Demo User",
+          "Date": "2026-11-07"
+        }
+      ]
+    }
+  ],
+  "create": "Client / Event Registration Form",
+  "view": "View Client / Event Registration Form",
+  "kind": "record"
+}

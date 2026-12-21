@@ -1,0 +1,98 @@
+[
+  {
+    "id": "demo-user-1",
+    "name": "Platform Admin",
+    "roles": [
+      "Super User"
+    ],
+    "status": "Active"
+  },
+  {
+    "id": "demo-user-2",
+    "name": "Account Manager",
+    "roles": [
+      "Account Manager"
+    ],
+    "status": "Active"
+  },
+  {
+    "id": "demo-user-3",
+    "name": "Client Servicing Manager",
+    "roles": [
+      "Client Servicing Manager"
+    ],
+    "status": "Active"
+  },
+  {
+    "id": "demo-user-4",
+    "name": "DB Head",
+    "roles": [
+      "DB Head"
+    ],
+    "status": "Active"
+  },
+  {
+    "id": "demo-user-5",
+    "name": "DB Manager",
+    "roles": [
+      "DB Manager"
+    ],
+    "status": "Active"
+  },
+  {
+    "id": "demo-user-6",
+    "name": "Response Head",
+    "roles": [
+      "Response Head"
+    ],
+    "status": "Active"
+  },
+  {
+    "id": "demo-user-7",
+    "name": "Response Manager",
+    "roles": [
+      "Response Manager"
+    ],
+    "status": "Active"
+  },
+  {
+    "id": "demo-user-8",
+    "name": "AG Head",
+    "roles": [
+      "AG Head"
+    ],
+    "status": "Active"
+  },
+  {
+    "id": "demo-user-9",
+    "name": "AG Manager",
+    "roles": [
+      "AG Manager"
+    ],
+    "status": "Active"
+  },
+  {
+    "id": "demo-user-10",
+    "name": "Event Executive",
+    "roles": [
+      "Event Executive"
+    ],
+    "status": "Active"
+  },
+  {
+    "id": "demo-user-11",
+    "name": "Client Contact",
+    "roles": [
+      "Client Contact"
+    ],
+    "status": "Active"
+  },
+  {
+    "id": "demo-user-12",
+    "name": "Telecaller",
+    "roles": [
+      "Telecaller"
+    ],
+    "status": "Active"
+  }
+]

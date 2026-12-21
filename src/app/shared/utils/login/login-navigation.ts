@@ -5,7 +5,7 @@ export function loginDestination(router: Router, returnUrl: string | null): UrlT
   const fallback = router.createUrlTree(['/app']);
   if (
     !returnUrl ||
-    !/^\/(app|events)(?:[?#]|$)/.test(returnUrl || '') ||
+    !/^\/(app|events|ag-head)(?:[?#]|$)/.test(returnUrl || '') ||
     /[\\\u0000-\u001f]/.test(returnUrl)
   ) {
     return fallback;
@@ -17,7 +17,7 @@ export function loginDestination(router: Router, returnUrl: string | null): UrlT
     if (
       Object.keys(tree.root.children).length !== 1 ||
       primary?.segments.length !== 1 ||
-      !['app', 'events'].includes(primary.segments[0].path) ||
+      !['app', 'events', 'ag-head'].includes(primary.segments[0].path) ||
       Object.keys(primary.children).length !== 0
     ) {
       return fallback;

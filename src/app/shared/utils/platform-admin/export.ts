@@ -191,12 +191,14 @@ export function exportTable(
   } catch (error) {
     entry.outcome = 'Failed';
     try {
-      localStorage.setItem('ngage-export-history', JSON.stringify([entry, ...exportHistory()]));
+      if (!context?.transient)
+        localStorage.setItem('ngage-export-history', JSON.stringify([entry, ...exportHistory()]));
     } catch {}
     throw error;
   }
   try {
-    localStorage.setItem('ngage-export-history', JSON.stringify([entry, ...exportHistory()]));
+    if (!context?.transient)
+      localStorage.setItem('ngage-export-history', JSON.stringify([entry, ...exportHistory()]));
   } catch {
     throw new Error('The export was prepared, but browser storage could not save its history.');
   }

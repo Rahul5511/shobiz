@@ -1,0 +1,117 @@
+{
+  "key": "States",
+  "label": "States",
+  "module": "Proposed",
+  "columns": [
+    "Name",
+    "Client / Parent",
+    "Event / Type",
+    "City",
+    "Status"
+  ],
+  "seed": [
+    {
+      "id": "States-1",
+      "values": [
+        "Maharashtra",
+        "India",
+        "",
+        "",
+        "Active"
+      ],
+      "details": {
+        "Country": "India",
+        "State code": "MH",
+        "State name": "Maharashtra",
+        "State type": "State",
+        "Active": "Yes"
+      },
+      "flow": "States",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Super Admin",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "States-2",
+      "values": [
+        "Uttar Pradesh",
+        "India",
+        "",
+        "",
+        "Active"
+      ],
+      "details": {
+        "Country": "India",
+        "State code": "UP",
+        "State name": "Uttar Pradesh",
+        "State type": "State",
+        "Active": "Yes"
+      },
+      "flow": "States",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Super Admin",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "States-3",
+      "values": [
+        "Delhi",
+        "India",
+        "",
+        "",
+        "Active"
+      ],
+      "details": {
+        "Country": "India",
+        "State code": "DL",
+        "State name": "Delhi",
+        "State type": "Territory",
+        "Active": "Yes"
+      },
+      "flow": "States",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Super Admin",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "States-4",
+      "values": [
+        "Dubai",
+        "United Arab Emirates",
+        "",
+        "",
+        "Active"
+      ],
+      "details": {
+        "Country": "United Arab Emirates",
+        "State code": "DU",
+        "State name": "Dubai",
+        "State type": "Emirate",
+        "Active": "Yes"
+      },
+      "flow": "States",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Super Admin",
+          "Date": "2026-11-07"
+        }
+      ]
+    }
+  ],
+  "create": "Manage States",
+  "view": "View States",
+  "kind": "record"
+}

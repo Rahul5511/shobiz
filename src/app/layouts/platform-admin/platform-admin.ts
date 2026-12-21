@@ -7,6 +7,11 @@ import {
   // NgageThemeToggle,
 } from '../../shared/design-system/index';
 import { WORKSPACE_UI_ACTIONS } from '../../shared/workspace/models/workspace-ui-actions';
+import { WORKSPACE_COMMAND_HANDLER } from '../../shared/workspace/models/workspace-command-handler';
+import { AgHeadCommands } from '../../features/ag-head/data-access/ag-head-commands';
+import { RecordListComponent } from '../../shared/workspace/components/record-list/record-list';
+import { RecordFormComponent } from '../../shared/workspace/components/record-form/record-form';
+import { RecordDetailComponent } from '../../shared/workspace/components/record-detail/record-detail';
 import { ClientsPage } from '../../features/clients/clients';
 import { EventsPage, RegistrationQrPage } from '../../features/events/events';
 import {
@@ -37,7 +42,8 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { WorkspaceService } from '../../shared/workspace/data-access/workspace.service';
 import { AuthService } from '../../core/services/login/platform-admin-session';
 import { IconComponent } from '../../shared/components/platform-admin/ui.components';
@@ -46,6 +52,9 @@ import { IconComponent } from '../../shared/components/platform-admin/ui.compone
   selector: 'app-workspace',
   standalone: true,
   imports: [
+    RecordListComponent,
+    RecordFormComponent,
+    RecordDetailComponent,
     // NgageThemeToggle,
     NgageAvatar,
     NgageButton,
@@ -76,6 +85,7 @@ import { IconComponent } from '../../shared/components/platform-admin/ui.compone
   host: { class: 'platform-admin' },
   providers: [
     WorkspaceService,
+    { provide: WORKSPACE_COMMAND_HANDLER, useClass: AgHeadCommands },
     { provide: WORKSPACE_UI_ACTIONS, useExisting: forwardRef(() => WorkspaceComponent) },
   ],
 })
@@ -83,11 +93,13 @@ export class WorkspaceComponent {
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   focusInvalidField() {
     const field = this.host.nativeElement.querySelector('[data-invalid-field]');
-    const control = field?.querySelector<HTMLElement>(
-      '[aria-invalid="true"]:not([disabled]), input:invalid:not([disabled]), select:invalid:not([disabled]), textarea:invalid:not([disabled])',
-    ) ?? field?.querySelector<HTMLElement>(
-      'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])',
-    );
+    const control =
+      field?.querySelector<HTMLElement>(
+        '[aria-invalid="true"]:not([disabled]), input:invalid:not([disabled]), select:invalid:not([disabled]), textarea:invalid:not([disabled])',
+      ) ??
+      field?.querySelector<HTMLElement>(
+        'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])',
+      );
     control?.focus({ preventScroll: true });
     control?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
   }
@@ -113,7 +125,15 @@ export class WorkspaceComponent {
     effect(() => {
       if (!this.auth.session) void this.router.navigateByUrl('/login');
     });
-    this.s.dashboard();
+    this.s.dashboard(false);
+    if (this.s.isAgHead)
+      inject(ActivatedRoute)
+        .queryParamMap.pipe(takeUntilDestroyed())
+        .subscribe((params) => {
+          const key = params.get('workspace');
+          if (key && this.s.accessible(key) && key !== this.s.key) this.s.nav(key);
+          else if (!key && this.s.key) this.s.dashboard();
+        });
     this.profile = this.read(this.profileKey, {
       name: this.auth.session?.name || '',
       mobile: '',
@@ -150,7 +170,7 @@ export class WorkspaceComponent {
   }
   get notifications() {
     if (!this.s.accessible('Alerts')) return [];
-    return [...(this.s.rows.Alerts || [])]
+    return [...this.s.scopedRows('Alerts')]
       .reverse()
       .sort((a, b) => String(b.values[3]).localeCompare(String(a.values[3])))
       .slice(0, 4);

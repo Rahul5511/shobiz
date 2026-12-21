@@ -1,7 +1,9 @@
 @if (s.view === 'list') {
   <div class="page-title">
     <div>
-      <span class="eyebrow">{{ s.m.entities[s.key].module }}</span>
+      @if (!(s.isAgHead && s.key === 'Events')) {
+        <span class="eyebrow">{{ s.m.entities[s.key].module }}</span>
+      }
       <h1>{{ s.m.entities[s.key].label }}</h1>
       <p>Search and manage records in your authorised workspace.</p>
     </div>
@@ -16,7 +18,8 @@
     #table
     [exportContext]="s.exportContext"
     [userManagement]="s.key === 'Admin'"
-    [sortIndex]="s.key === 'Events' ? 5 : 0"
+    [sortIndex]="s.key === 'Events' && !s.isAgHead ? 5 : 0"
+    [simpleEventDirectory]="s.key === 'Events' && s.isAgHead"
     (disableUser)="s.beginDisable($event)"
     (enableUser)="s.enableUser($event)"
     (link)="s.recordLink($event.row, $event.column, $event.city)"
@@ -48,7 +51,7 @@
     (qr)="showQr($event)"
     (contacts)="s.sample($event)"
   >
-    @if (s.key === 'Events') {
+    @if (s.key === 'Events' && !s.isAgHead) {
       <section recordFilters class="event-list-filters" aria-label="Event filters">
         <label
           >Client<select

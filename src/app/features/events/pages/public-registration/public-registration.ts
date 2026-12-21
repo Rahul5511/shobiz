@@ -9,6 +9,7 @@ import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { WorkspaceService } from '../../../../shared/workspace/data-access/workspace.service';
+import { RegistrationPreviewService } from '../../services/registration-preview.service';
 @Component({
   standalone: true,
   host: { class: 'platform-admin' },
@@ -26,6 +27,20 @@ export class PublicComponent {
   constructor() {
     const p = this.route.snapshot.params;
     const routePath = '/' + p['client'] + '/' + p['event'] + '/registration';
+    const preview = inject(RegistrationPreviewService).find(routePath);
+    if (preview) {
+      const config = preview.config;
+      this.s.configs[preview.clientName + '|' + preview.eventName] = config;
+      this.s.publicEvent = preview.eventName;
+      this.s.publicClient = preview.clientName;
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      this.found =
+        config.status === 'Published' &&
+        (!config.opens || today >= config.opens) &&
+        (!config.closes || today <= config.closes);
+      this.s.receipt = null;
+      return;
+    }
     const configured = Object.entries(this.s.configs).find(
       ([key, value]: any) => value.path === routePath,
     );

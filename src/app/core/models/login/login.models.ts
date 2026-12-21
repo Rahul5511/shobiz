@@ -5,6 +5,7 @@ export interface LoginRequest {
 }
 
 export interface AuthUser {
+  readonly agHeadScope?: import('../../permissions/ag-head-policy').AgHeadScope;
   readonly id: string;
   readonly name: string;
   readonly email: string;

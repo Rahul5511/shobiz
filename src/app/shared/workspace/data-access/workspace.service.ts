@@ -34,7 +34,15 @@ import {
   ExportContext,
   PreparedShare,
 } from '../models/review.models';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject, signal, effect } from '@angular/core';
+import {
+  AG_HEAD_ENTITIES,
+  AG_HEAD_FLOWS,
+  agHeadAllowed,
+} from '../../../core/permissions/ag-head-policy';
+import { createAgHeadModel, createAgHeadRows, scopedMockRecord, agManagers } from './ag-head-mock';
+import { WORKSPACE_COMMAND_HANDLER } from '../models/workspace-command-handler';
+import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/login/platform-admin-session';
 import model from '../data/model';
 import QRCode from 'qrcode';
@@ -55,6 +63,9 @@ import {
 export const copy = (x: any) => JSON.parse(JSON.stringify(x));
 @Injectable()
 export class WorkspaceService {
+  private readonly router = inject(Router, { optional: true });
+  private memoryOnly = false;
+  private readonly commands = inject(WORKSPACE_COMMAND_HANDLER, { optional: true });
   auth = inject(AuthService);
   m: any = model;
   rows: any = {};
@@ -110,6 +121,36 @@ export class WorkspaceService {
   disableAssignments: RelatedAssignment[] = [];
   relatedPanel: { title: string; rows: unknown[][] } | null = null;
   constructor() {
+    if (this.isAgHead) {
+      this.memoryOnly = true;
+      this.m = createAgHeadModel();
+      this.resetData(false);
+      this.event = this.scopedEvents[0]?.values[0] || '';
+      this.notice = '';
+      this.agIdentity = JSON.stringify([
+        this.auth.session?.id,
+        this.auth.session?.roles,
+        this.agScope,
+      ]);
+      effect(() => {
+        const session = this.auth.session;
+        const identity = JSON.stringify([session?.id, session?.roles, session?.agHeadScope]);
+        if (this.agIdentity && this.agIdentity !== identity) {
+          this.resetData(false);
+          if (!this.isAgHead) {
+            this.rows = {};
+            this.regs = [];
+            this.drafts = {};
+            this.configs = {};
+          }
+          this.dashboard();
+          this.selected = null;
+          this.event = this.scopedEvents[0]?.values[0] || '';
+        }
+        this.agIdentity = identity;
+      });
+      return;
+    }
     this.resetData(false);
     try {
       let saved = JSON.parse(localStorage.getItem('ngage-demo-data') || 'null');
@@ -128,6 +169,28 @@ export class WorkspaceService {
     } catch {}
     this.migrateReviewData();
   }
+  private agIdentity = '';
+  get isAgHead(): boolean {
+    return this.hasRole('AG Head') && !this.isPlatformAdmin;
+  }
+  get agScope() {
+    return this.auth.session?.agHeadScope;
+  }
+  get summaryExportAllowed(): boolean {
+    return this.isAgHead
+      ? agHeadAllowed(this.agScope, 'Reports') && !!this.agScope?.summaryExport
+      : true;
+  }
+  recordInScope(row: any): boolean {
+    return (
+      !this.isAgHead ||
+      (scopedMockRecord(row, this.agScope) &&
+        this.scopedEvents.some((event) => event.id === (row.eventId || row.id)))
+    );
+  }
+  scopedRows(key: string): any[] {
+    return (this.rows[key] || []).filter((row: any) => this.recordInScope(row));
+  }
   get sessionRoles(): string[] {
     return (this.auth.session?.roles || [this.auth.session?.role || ''])
       .filter(Boolean)
@@ -144,6 +207,20 @@ export class WorkspaceService {
     return this.isPlatformAdmin ? 'Super User' : [...this.sessionRoles].sort()[0] || '';
   }
   get effectiveAccess() {
+    if (this.isAgHead)
+      return {
+        permissions: this.agScope?.permissions || {},
+        scopes: normalizeRoleScopes({}, 'Assigned'),
+        pii: normalizePii({}),
+        canAdd: [],
+      };
+    if (this.memoryOnly)
+      return {
+        permissions: {},
+        scopes: normalizeRoleScopes({}),
+        pii: normalizePii({}),
+        canAdd: [],
+      };
     return this.accessForRoles(this.sessionRoles);
   }
   accessForRoles(names: readonly string[]): RoleAccess {
@@ -368,7 +445,9 @@ export class WorkspaceService {
     );
   }
   reviewCanAdd() {
-    this.wizard.step = this.wizard.flow.steps.findIndex((step: any) => step.label === 'Permissions');
+    this.wizard.step = this.wizard.flow.steps.findIndex(
+      (step: any) => step.label === 'Permissions',
+    );
     this.wizard.visited = Math.max(this.wizard.visited, this.wizard.step);
     this.wizard.canAddAcknowledged = false;
   }
@@ -379,6 +458,9 @@ export class WorkspaceService {
     return r === 'Super User' ? 'Platform Admin' : r;
   }
   get entities() {
+    if (this.isAgHead)
+      return Object.keys(AG_HEAD_ENTITIES).filter((key) => agHeadAllowed(this.agScope, key));
+    if (this.memoryOnly) return [];
     return this.isPlatformAdmin
       ? PLATFORM_ADMIN_ENTITIES
       : Object.keys(ENTITY_FEATURES).filter(
@@ -388,6 +470,9 @@ export class WorkspaceService {
         );
   }
   get flowKeys() {
+    if (this.isAgHead)
+      return Object.keys(AG_HEAD_FLOWS).filter((key) => agHeadAllowed(this.agScope, key, true));
+    if (this.memoryOnly) return [];
     return this.isPlatformAdmin
       ? PLATFORM_ADMIN_WORKFLOWS
       : Object.keys(this.m.flows).filter(
@@ -415,6 +500,44 @@ export class WorkspaceService {
       Object.entries(this.m.entities).map(([k, e]: any) => [k, copy(e.seed)]),
     );
     this.regs = copy(this.m.registrants);
+    if (this.isAgHead) {
+      this.rows = createAgHeadRows(this.m);
+      this.regs = this.regs
+        .map((row: any) => {
+          const event = this.rows.Events.find((event: any) => event.values[0] === row.event);
+          const city = this.rows.Cities.find(
+            (city: any) => city.details?.['City name'] === row.city,
+          );
+          return {
+            ...row,
+            eventId: event?.id,
+            cityIds: city ? [city.id] : ['unmapped-city'],
+            version: 1,
+          };
+        })
+        .filter((row: any) => !!row.eventId && this.recordInScope(row));
+      this.rows.Registration = this.regs
+        .filter((row) => row.registered)
+        .map((row) => ({
+          id: row.id,
+          eventId: row.eventId,
+          cityIds: row.cityIds,
+          version: row.version,
+          flow: 'Registration',
+          values: [row.id, row.company, row.event, row.city, row.approval],
+          details: {
+            Event: row.event,
+            City: row.city,
+            Name: row.name,
+            Employer: row.company,
+            'Registration ID': row.id,
+            'Approval status': row.approval,
+            'Confirmation status': row.confirmation,
+            'Attendance status': row.attendance,
+          },
+          history: [],
+        }));
+    }
     this.drafts = {};
     this.grants = {};
     this.configs = {};
@@ -423,6 +546,7 @@ export class WorkspaceService {
     if (persist) this.persist();
   }
   persist() {
+    if (this.memoryOnly) return true; // Component-scoped mock state; never trust browser data.
     try {
       localStorage.setItem(
         'ngage-demo-data',
@@ -445,7 +569,9 @@ export class WorkspaceService {
       return false;
     }
   }
-  dashboard() {
+  dashboard(updateUrl = true) {
+    if (updateUrl && this.isAgHead && this.router?.url.startsWith('/ag-head?'))
+      void this.router.navigate(['/ag-head']);
     this.view = 'dashboard';
     this.key = '';
     this.wizard = null;
@@ -460,6 +586,8 @@ export class WorkspaceService {
       this.error = 'This workspace is not available to this role.';
       return;
     }
+    if (this.isAgHead && this.router && this.router.url !== '/ag-head?workspace=' + k)
+      void this.router.navigate(['/ag-head'], { queryParams: { workspace: k } });
     this.wizard = null;
     this.selected = null;
     this.relatedPanel = null;
@@ -528,6 +656,7 @@ export class WorkspaceService {
     );
   }
   canExportList(k: string) {
+    if (this.isAgHead) return false; // Only the authorized report summary projection is exportable.
     return (
       !(
         this.onlyCallingRole &&
@@ -538,7 +667,9 @@ export class WorkspaceService {
   exportReason(k: string) {
     return k === 'Sample'
       ? 'Sample downloads are not enabled for this role. Emails and phone numbers remain excluded.'
-      : 'FRD M22: Telecallers cannot download or export contact lists.';
+      : this.isAgHead
+        ? 'Use Reports to export an authorized summary.'
+        : 'FRD M22: Telecallers cannot download or export contact lists.';
   }
   get legacyMenus() {
     return this.m.menuGroups
@@ -593,7 +724,7 @@ export class WorkspaceService {
   }
   requirementsFocus = false;
   openRequirements(candidate?: any) {
-    if (this.effectiveAccess.permissions['client-requirements-log'] === 'N') {
+    if (!['M', 'V'].includes(this.effectiveAccess.permissions['client-requirements-log'])) {
       this.error = 'This role cannot view the client requirements log.';
       return;
     }
@@ -611,6 +742,10 @@ export class WorkspaceService {
     this.requirementsFocus = true;
   }
   openTask(key: string, row: any = null) {
+    if (this.isAgHead && row && !this.recordInScope(row.source || row)) {
+      this.error = 'This record is outside your portfolio.';
+      return;
+    }
     if (key === 'Requirements') {
       this.openRequirements(row);
       return;
@@ -704,7 +839,10 @@ export class WorkspaceService {
       grants,
       step: 0,
       visited: row ? f.steps.length - 1 : 0,
+      expectedVersion: row?.version,
     };
+    if (this.isAgHead && Object.hasOwn(values, 'Event'))
+      values['Event'] = row?.details?.Event || this.event;
     const draft = this.drafts[this.draftKey()];
     if (draft) {
       this.wizard = copy(draft);
@@ -723,8 +861,10 @@ export class WorkspaceService {
           this.wizard.values[field.label] = copy(field.value);
       this.wizard.step = Math.min(this.wizard.step, f.steps.length - 1);
       this.wizard.visited = Math.min(this.wizard.visited, f.steps.length - 1);
-      const restoredStepLabel = key === 'RoleBuilder' && stepLabel === 'Can add' ? 'Permissions' : stepLabel;
-      const restoredVisitedLabel = key === 'RoleBuilder' && visitedLabel === 'Can add' ? 'Permissions' : visitedLabel;
+      const restoredStepLabel =
+        key === 'RoleBuilder' && stepLabel === 'Can add' ? 'Permissions' : stepLabel;
+      const restoredVisitedLabel =
+        key === 'RoleBuilder' && visitedLabel === 'Can add' ? 'Permissions' : visitedLabel;
       const stepIndex = f.steps.findIndex((step: any) => step.label === restoredStepLabel);
       const visitedIndex = f.steps.findIndex((step: any) => step.label === restoredVisitedLabel);
       if (stepIndex >= 0) this.wizard.step = stepIndex;
@@ -815,7 +955,16 @@ export class WorkspaceService {
   }
   draftKey() {
     const w = this.wizard;
-    return this.role + '|' + w.key + '|' + (w.row?.id || 'new');
+    return (
+      (this.isAgHead
+        ? this.auth.session?.id + '|' + JSON.stringify(this.agScope) + '|' + this.event + '|'
+        : '') +
+      this.role +
+      '|' +
+      w.key +
+      '|' +
+      (w.row?.id || 'new')
+    );
   }
   get step() {
     return this.wizard?.flow.steps[this.wizard.step];
@@ -832,6 +981,20 @@ export class WorkspaceService {
     if (!w) return;
     if (w.key === 'RoleBuilder' && f.label === 'Role type' && this.roleTypeLocked) return;
     w.values[f.label] = value;
+    if (this.isAgHead && f.label === 'Registrant')
+      w.registrationVersion = this.regs.find((row) => row.id === value)?.version;
+    if (this.isAgHead && f.label === 'Sample version') {
+      const sample = this.scopedRows('Sample').find((row) => row.id === value);
+      w.sampleVersion = sample?.version;
+      w.values.Snapshot = sample?.details?.Snapshot || '';
+    }
+    if (this.isAgHead && f.label === 'Event') {
+      w.values.Registrant = '';
+      w.values['Sample version'] = '';
+      w.values.City = w.key === 'Assignment' ? [] : '';
+      w.values.Managers = [];
+      w.values.Asset = '';
+    }
     if (w.key === 'RoleBuilder') {
       w.canAddAcknowledged = false;
       if (f.label === 'Role type')
@@ -934,6 +1097,8 @@ export class WorkspaceService {
     );
   }
   optionLabel(f: any, value: string) {
+    if (this.isAgHead && f.label === 'Managers')
+      return agManagers.find((user) => user.id === value)?.name || value;
     if (f.label === 'User') return (this.userRow(value)?.values[0] || value) + ' (' + value + ')';
     if (f.label === 'Registrant')
       return (this.regs.find((row) => row.id === value)?.name || value) + ' (' + value + ')';
@@ -955,6 +1120,48 @@ export class WorkspaceService {
   options(f: any): string[] {
     let choices = f.options || [];
     const { key, values } = this.wizard;
+    if (this.isAgHead) {
+      if (f.label === 'Event')
+        return this.scopedEvents
+          .filter((row: any) => !values.Client || row.details.Client === values.Client)
+          .map((row: any) => row.values[0]);
+      if (f.label === 'Client')
+        return [...new Set<string>(this.scopedEvents.map((row: any) => row.details.Client))];
+      if (f.label === 'Managers') return agManagers.map((user) => user.id);
+      if (f.label === 'Manager role') return ['AG Manager'];
+      if (f.label === 'Registrant')
+        return this.regs
+          .filter(
+            (row: any) =>
+              this.recordInScope(row) &&
+              row.event === values.Event &&
+              row.registered &&
+              ['Pending', 'On Hold'].includes(row.approval),
+          )
+          .map((row: any) => row.id);
+      if (f.label === 'Sample version')
+        return this.scopedRows('Sample')
+          .filter((row: any) => row.details.Event === values.Event && row.flow !== 'SampleFeedback')
+          .map((row: any) => row.id);
+      if (f.label === 'Asset')
+        return this.scopedRows('Assets')
+          .filter(
+            (row: any) =>
+              row.details.Event === values.Event &&
+              row.flow === 'Assets' &&
+              ['Approved', 'Active'].includes(row.values[4]),
+          )
+          .map((row: any) => row.id);
+      if (f.label === 'City') {
+        const event = this.scopedEvents.find((row: any) => row.values[0] === values.Event);
+        const grant = this.agScope?.events.find((item) => item.id === event?.id);
+        return this.locationOptions('City', values).filter((name) =>
+          this.rows.Cities.some(
+            (city: any) => city.details?.['City name'] === name && grant?.cities.includes(city.id),
+          ),
+        );
+      }
+    }
     const active = (entity: string) =>
       this.rows[entity].filter((row: any) => row.values[4] === 'Active');
     if (
@@ -1113,6 +1320,7 @@ export class WorkspaceService {
   }
   locked(f: any) {
     const w = this.wizard;
+    if (this.isAgHead && ['Authority', 'Snapshot', 'Current status'].includes(f.label)) return true;
     if (w.key === 'RoleBuilder' && f.label === 'Role type') return this.roleTypeLocked;
     return (
       (['Admin', 'UserRoleGrant'].includes(w.key) &&
@@ -1383,6 +1591,11 @@ export class WorkspaceService {
     if (w?.values.Name) w.values.Name = String(w.values.Name).trim();
     if (!w || !this.can(w.key) || (!w.row && !this.canCreate(w.key)) || w.row?.locked) {
       this.error = 'This record cannot be changed.';
+      return;
+    }
+    if (this.isAgHead) {
+      if (this.commands) this.commands.save(this);
+      else this.error = 'AG Head commands are not configured.';
       return;
     }
     for (let i = 0; i < w.flow.steps.length; i++) {
@@ -1779,6 +1992,17 @@ export class WorkspaceService {
     this.key = k;
   }
   get scopedEvents(): any[] {
+    if (this.isAgHead)
+      return this.rows.Events.filter(
+        (row: any) =>
+          scopedMockRecord(row, this.agScope) &&
+          this.agScope?.clients.some((id) =>
+            this.rows.Clients.some(
+              (client: any) => client.id === id && client.values[0] === row.details.Client,
+            ),
+          ),
+      );
+    if (this.memoryOnly) return [];
     if (this.effectiveAccess.scopes['Events'] === 'All') return this.rows.Events;
     const email = this.auth.session?.email;
     const user = this.userRow(email || '');
@@ -1808,7 +2032,7 @@ export class WorkspaceService {
               (!this.eventClientFilter || r.details?.Client === this.eventClientFilter) &&
               (!this.eventStageFilter || r.values[3] === this.eventStageFilter),
           )
-        : this.rows[this.key];
+        : this.scopedRows(this.key);
     if (this.key === 'Events' && this.eventDateSort)
       rows = [...rows].sort((a: any, b: any) =>
         String(a.details?.['Event Start Date'] || '').localeCompare(
@@ -1852,6 +2076,7 @@ export class WorkspaceService {
           'View DRF',
           'View assets',
         ];
+      if (this.key === 'Events' && this.isAgHead) values = values.slice(0, 5);
       return {
         ...this.projectRecord({ ...r, values }, this.key),
         source: r,
@@ -1867,9 +2092,17 @@ export class WorkspaceService {
   }
   viewRecord(row: any) {
     row = row.source || row;
+    if (!this.accessible(this.key) || !this.recordInScope(row)) return;
     this.requirementsFocus = false;
     if (this.key === 'Events' && !this.scopedEvents.includes(row)) return;
     if (this.key === 'Events') this.event = row.values[0];
+    if (this.isAgHead && this.key === 'Alerts') {
+      row.values[4] = 'Read';
+      row.history = [
+        ...(row.history || []),
+        { Action: 'Read', User: this.auth.session?.name || '', Date: new Date().toISOString() },
+      ];
+    }
     this.selected = this.projectRecord(row, this.key);
     this.wizard = null;
     this.view = 'detail';
@@ -2256,6 +2489,11 @@ export class WorkspaceService {
   }
   get sampleRows() {
     return this.m.sampleRows
+      .filter(
+        (row: any) =>
+          !this.isAgHead ||
+          (this.selected && this.recordInScope(this.selected) && row.sampleId === this.selected.id),
+      )
       .map((r: any) => [
         r.company,
         r.industry,
@@ -2274,6 +2512,7 @@ export class WorkspaceService {
       );
   }
   sample(row: any) {
+    if (!this.accessible('Sample') || !this.recordInScope(row)) return;
     this.selected = row;
     this.view = 'sample';
     this.search = '';
@@ -2286,12 +2525,16 @@ export class WorkspaceService {
       .replace(/^-|-$/g, '');
   }
   async eventQr(row: any) {
+    if (this.isAgHead && (!this.accessible('RegistrationForm') || !this.recordInScope(row))) return;
     this.selected = row;
     this.event = row.values[0];
     this.view = 'qr';
     const client = row.details?.Client || 'Northstar Technologies';
     const configured =
-      this.configs[client + '|' + row.values[0]]?.path || row.details?.['Public registration path'];
+      (this.isAgHead
+        ? this.configs[row.id]?.path
+        : this.configs[client + '|' + row.values[0]]?.path) ||
+      row.details?.['Public registration path'];
     const path =
       configured?.startsWith('/') && configured.endsWith('/registration')
         ? configured
@@ -2359,6 +2602,23 @@ export class WorkspaceService {
   registerPublic(values: any, consent: boolean) {
     this.feedbackAttempt++;
     this.error = '';
+    const config = this.publicConfig;
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    if (
+      config.status !== 'Published' ||
+      (config.opens && today < config.opens) ||
+      (config.closes && today > config.closes)
+    ) {
+      this.error = 'Registration is not open.';
+      return false;
+    }
+    values = Object.fromEntries(
+      this.publicFields.map((field: any) => [field.Field, values[field.Field]]),
+    );
+    if (values.Email && !/^[^ @]+@[^ @]+\.[^ @]+$/.test(values.Email)) {
+      this.error = 'Enter a valid email address.';
+      return false;
+    }
     if (!consent) {
       this.error = 'Please accept the event consent terms.';
       return false;
@@ -2415,7 +2675,8 @@ export class WorkspaceService {
     this.persist();
     return true;
   }
-  get menus() {
+  get menus(): { title: string; key: string; keys: string[] }[] {
+    if (this.isAgHead) return this.legacyMenus.map((group: any) => ({ ...group, key: '' }));
     return [
       { title: 'Clients', key: 'Clients', keys: [] },
       { title: 'Events', key: 'Events', keys: [] },
@@ -2431,6 +2692,7 @@ export class WorkspaceService {
   }
   get exportContext(): ExportContext {
     return {
+      transient: this.isAgHead,
       user: this.auth.session?.email || 'Unrecorded',
       scope: this.key || 'Dashboard',
       filters: {
@@ -2460,6 +2722,14 @@ export class WorkspaceService {
   }
   fieldVisible(field: { label: string; kind?: string }): boolean {
     const key = this.wizard?.key || this.selected?.flow;
+    if (
+      this.isAgHead &&
+      key === 'Assignment' &&
+      ['Country', 'State', 'District', 'City'].includes(field.label) &&
+      (this.wizard?.values || this.reviewValues)['Assignment coverage'] ===
+        'Whole event - all cities'
+    )
+      return false;
     const piiModule = entityPiiModule(key);
     if (piiModule && !this.canViewPii(piiModule) && isPiiField(field.label)) return false;
     if (
@@ -3126,15 +3396,17 @@ export class WorkspaceService {
   }
   recordLink(candidate: any, column: string, city = '') {
     const row = candidate.source || candidate;
+    if (!this.recordInScope(row)) return;
     if (column === 'Events') {
       this.eventClientFilter = row.details?.['Company Name'] || row.values[0];
       this.nav('Events');
       return;
     }
     const entity = column === 'DRF' ? 'DRF' : 'Assets';
+    if (this.isAgHead && !this.accessible(entity)) return;
     this.relatedPanel = {
       title: column + ' - ' + row.values[0] + (city ? ' - ' + city : ''),
-      rows: (this.rows[entity] || [])
+      rows: this.scopedRows(entity)
         .filter(
           (r: any) =>
             r.details?.Event === row.values[0] &&

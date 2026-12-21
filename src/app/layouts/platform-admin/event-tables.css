@@ -274,3 +274,50 @@
     }
   }
 }
+
+@scope (.platform-admin) {
+  /* The five-column directory retains event actions without admin detail columns. */
+  .event-table--simple {
+    min-width: 44rem;
+    table-layout: auto;
+  }
+  .event-table--simple > thead > tr > th,
+  .event-table--simple > tbody > tr > td {
+    padding: 20px 24px;
+    vertical-align: middle;
+  }
+  .event-table--simple > thead > tr > .event-name-cell,
+  .event-table--simple > tbody > tr > .event-name-cell {
+    width: 22%;
+    background: transparent;
+    box-shadow: none;
+  }
+  .event-table--simple > thead > tr > .action-col {
+    width: 15rem;
+  }
+  .event-table--simple .icon-actions {
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .simple-event-directory .record-header {
+    padding: 26px 28px 24px;
+  }
+  .simple-event-directory .record-footer {
+    padding: 22px 28px;
+  }
+  @container ngage-workspace (max-width: 48rem) {
+    .simple-event-directory .search-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .simple-event-directory .record-header,
+    .simple-event-directory .record-footer {
+      padding: 20px;
+    }
+  }
+  @container ngage-workspace (max-width: 32rem) {
+    .simple-event-directory .search-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

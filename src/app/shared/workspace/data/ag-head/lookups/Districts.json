@@ -1,0 +1,117 @@
+{
+  "key": "Districts",
+  "label": "Districts",
+  "module": "Proposed",
+  "columns": [
+    "Name",
+    "Client / Parent",
+    "Event / Type",
+    "City",
+    "Status"
+  ],
+  "seed": [
+    {
+      "id": "Districts-1",
+      "values": [
+        "Mumbai Suburban",
+        "India",
+        "Maharashtra",
+        "",
+        "Active"
+      ],
+      "details": {
+        "Country": "India",
+        "State": "Maharashtra",
+        "District code": "MUM",
+        "District name": "Mumbai Suburban",
+        "Active": "Yes"
+      },
+      "flow": "Districts",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Super Admin",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Districts-2",
+      "values": [
+        "Pune",
+        "India",
+        "Maharashtra",
+        "",
+        "Active"
+      ],
+      "details": {
+        "Country": "India",
+        "State": "Maharashtra",
+        "District code": "PUN",
+        "District name": "Pune",
+        "Active": "Yes"
+      },
+      "flow": "Districts",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Super Admin",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Districts-3",
+      "values": [
+        "Ghaziabad",
+        "India",
+        "Uttar Pradesh",
+        "",
+        "Active"
+      ],
+      "details": {
+        "Country": "India",
+        "State": "Uttar Pradesh",
+        "District code": "GZB",
+        "District name": "Ghaziabad",
+        "Active": "Yes"
+      },
+      "flow": "Districts",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Super Admin",
+          "Date": "2026-11-07"
+        }
+      ]
+    },
+    {
+      "id": "Districts-4",
+      "values": [
+        "Central Delhi",
+        "India",
+        "Delhi",
+        "",
+        "Active"
+      ],
+      "details": {
+        "Country": "India",
+        "State": "Delhi",
+        "District code": "CDL",
+        "District name": "Central Delhi",
+        "Active": "Yes"
+      },
+      "flow": "Districts",
+      "history": [
+        {
+          "Action": "Created",
+          "User": "Super Admin",
+          "Date": "2026-11-07"
+        }
+      ]
+    }
+  ],
+  "create": "Manage Districts",
+  "view": "View Districts",
+  "kind": "record"
+}

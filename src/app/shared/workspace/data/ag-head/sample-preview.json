@@ -1,0 +1,87 @@
+{
+  "headers": [
+    "Company Name",
+    "Industry",
+    "Company Segment",
+    "City",
+    "Designation",
+    "Department",
+    "Profile Level",
+    "Wishlist match",
+    "Remarks"
+  ],
+  "rows": [
+    {
+      "id": "SAMPLE-ROW-001",
+      "company": "ABC Technologies",
+      "industry": "Technology",
+      "segment": "Enterprise",
+      "city": "Mumbai",
+      "designation": "CTO",
+      "Department": "IT",
+      "Profile Level": "Functional CXO",
+      "Wishlist match": "Matched",
+      "Remarks": ""
+    },
+    {
+      "id": "SAMPLE-ROW-002",
+      "company": "Orbit Systems",
+      "industry": "Technology",
+      "segment": "Enterprise",
+      "city": "Mumbai",
+      "designation": "IT Head",
+      "Department": "IT",
+      "Profile Level": "Functional CXO",
+      "Wishlist match": "Matched",
+      "Remarks": ""
+    },
+    {
+      "id": "SAMPLE-ROW-003",
+      "company": "Nexa Group",
+      "industry": "Technology",
+      "segment": "Enterprise",
+      "city": "Mumbai",
+      "designation": "Manager",
+      "Department": "IT",
+      "Profile Level": "Manager Level",
+      "Wishlist match": "Matched",
+      "Remarks": ""
+    },
+    {
+      "id": "SAMPLE-ROW-004",
+      "company": "ABC Technologies",
+      "industry": "Technology",
+      "segment": "Enterprise",
+      "city": "Mumbai",
+      "designation": "CTO",
+      "Department": "IT",
+      "Profile Level": "Manager Level",
+      "Wishlist match": "Matched",
+      "Remarks": ""
+    },
+    {
+      "id": "SAMPLE-ROW-005",
+      "company": "Orbit Systems",
+      "industry": "Technology",
+      "segment": "Enterprise",
+      "city": "Mumbai",
+      "designation": "IT Head",
+      "Department": "IT",
+      "Profile Level": "Manager Level",
+      "Wishlist match": "Matched",
+      "Remarks": ""
+    },
+    {
+      "id": "SAMPLE-ROW-006",
+      "company": "Nexa Group",
+      "industry": "Technology",
+      "segment": "Enterprise",
+      "city": "Mumbai",
+      "designation": "Manager",
+      "Department": "IT",
+      "Profile Level": "Manager Level",
+      "Wishlist match": "Matched",
+      "Remarks": ""
+    }
+  ]
+}

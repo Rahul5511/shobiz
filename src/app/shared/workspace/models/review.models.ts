@@ -42,6 +42,7 @@ export interface RelatedAssignment {
   cities?: string[];
 }
 export interface ExportContext {
+  transient?: boolean;
   user: string;
   filters: Record<string, unknown>;
   scope: string;

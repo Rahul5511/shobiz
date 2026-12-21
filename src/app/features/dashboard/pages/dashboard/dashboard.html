@@ -1,7 +1,7 @@
 <div class="page-title">
   <div>
     <span class="eyebrow">OVERVIEW</span>
-    <h1>Platform Admin Dashboard</h1>
+    <h1>{{ s.isAgHead ? 'AG Head Dashboard' : 'Platform Admin Dashboard' }}</h1>
     <p>Portfolio registration and approval overview.</p>
   </div>
   <button (click)="s.nav('Reports')" ngageButton variant="border">View Reports</button>

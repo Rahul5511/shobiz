@@ -1,0 +1,102 @@
+{
+  "key": "Requirements",
+  "entity": "Events",
+  "title": "Add client requirement entry",
+  "steps": [
+    {
+      "label": "Event Context",
+      "sources": [
+        "Event overview"
+      ],
+      "fields": [
+        {
+          "label": "Client",
+          "value": "Northstar Technologies",
+          "source": "FRD M06",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Format",
+          "value": "Hybrid",
+          "source": "FRD M06",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Stage",
+          "value": "Confirmed",
+          "source": "FRD M06",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Dates",
+          "value": "20 Nov 2026",
+          "source": "FRD M06",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Pax",
+          "value": "100",
+          "source": "FRD M06",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        }
+      ]
+    },
+    {
+      "label": "Requirement Entry",
+      "sources": [
+        "Client requirements log"
+      ],
+      "fields": [
+        {
+          "label": "Entry",
+          "value": "Client requested IT decision makers",
+          "source": "FRD M06",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Event / city assignment",
+          "value": "Mumbai",
+          "source": "Not specified in FRD - proposed based on analysis",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        },
+        {
+          "label": "Attachment",
+          "value": "brief.pdf",
+          "source": "FRD M06",
+          "required": false,
+          "options": [],
+          "kind": "text",
+          "multi": false
+        }
+      ]
+    },
+    {
+      "label": "Review",
+      "sources": [],
+      "fields": []
+    }
+  ],
+  "source": "FRD M06",
+  "identity": "Event name"
+}

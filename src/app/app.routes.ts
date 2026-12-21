@@ -1,7 +1,20 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, platformAdminGuard } from './core/guards/login/login-guard';
+import {
+  authGuard,
+  guestGuard,
+  platformAdminGuard,
+  agHeadGuard,
+} from './core/guards/login/login-guard';
 
 export const routes: Routes = [
+  {
+    path: 'ag-head',
+    runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+    title: 'AG Head | Shobiz',
+    canActivate: [authGuard, agHeadGuard],
+    loadComponent: () =>
+      import('./layouts/platform-admin/platform-admin').then((m) => m.WorkspaceComponent),
+  },
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   {
     path: 'app',
