@@ -21,27 +21,18 @@ describe('Master Data entry focus', () => {
       ],
     });
   });
-  it('focuses and highlights the selector on opening and reopening while retaining all masters', async () => {
+  it('opens individual master screens through sidebar navigation without a category panel', () => {
     const s = TestBed.inject(WorkspaceService);
     s.openMaster();
     const fixture = TestBed.createComponent(MasterDataPage);
     fixture.detectChanges();
-    await fixture.whenStable();
-    const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
-    expect(document.activeElement).toBe(select);
-    expect(fixture.nativeElement.querySelector('.master-selector').textContent).toContain(
-      'Manage Master Data (Add/Edit)',
-    );
-    expect(select.options).toHaveLength(11);
-    select.value = 'Cities';
-    select.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.master-navigation')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-countries-page')).toBeTruthy();
+    s.nav('Cities');
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
     expect(s.key).toBe('Cities');
     expect(fixture.nativeElement.querySelector('app-cities-page')).toBeTruthy();
-    select.blur();
-    s.openMaster();
-    await fixture.whenStable();
-    expect(document.activeElement).toBe(select);
-    expect(s.key).toBe('Cities');
+    expect(s.menus.find((group) => group.title === 'Master Data')?.keys).toEqual(s.m.masters);
   });
 });

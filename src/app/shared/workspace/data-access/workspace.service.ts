@@ -2756,7 +2756,11 @@ export class WorkspaceService {
       { title: 'Events', key: 'Events', keys: [] },
       { title: 'Reports', key: 'Reports', keys: [] },
       { title: 'Manage Access', key: '', keys: ['Admin', 'RoleBuilder'] },
-      { title: 'Master Data', key: 'MasterData', keys: [] },
+      {
+        title: 'Master Data',
+        key: '',
+        keys: this.m.masters.filter((key: string) => this.accessible(key)),
+      },
     ];
   }
   openMaster() {

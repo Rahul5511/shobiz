@@ -61,7 +61,7 @@
                       ? 'Users'
                       : key === 'RolePermissions'
                         ? 'Role Permissions'
-                        : s.isAgHead
+                        : s.isAgHead || s.m.masters.includes(key)
                           ? s.m.entities[key]?.label
                           : 'Role & Permission'
                   }}</span>

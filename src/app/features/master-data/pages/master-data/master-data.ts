@@ -1,13 +1,4 @@
-import { NgageInput } from '../../../../shared/design-system/index';
-import {
-  Component,
-  inject,
-  ChangeDetectionStrategy,
-  ElementRef,
-  viewChild,
-  afterRenderEffect,
-} from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { WorkspaceService } from '../../../../shared/workspace/data-access/workspace.service';
 import { CountriesPage } from '../countries/countries';
 import { StatesPage } from '../states/states';
@@ -25,8 +16,6 @@ import { CallStatusesPage } from '../call-statuses/call-statuses';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    NgageInput,
-    FormsModule,
     CountriesPage,
     StatesPage,
     DistrictsPage,
@@ -44,11 +33,4 @@ import { CallStatusesPage } from '../call-statuses/call-statuses';
 })
 export class MasterDataPage {
   s = inject(WorkspaceService);
-  readonly masterSelect = viewChild<ElementRef<HTMLSelectElement>>('masterSelect');
-  constructor() {
-    afterRenderEffect(() => {
-      this.s.masterFocusRequest();
-      this.masterSelect()?.nativeElement.focus();
-    });
-  }
 }
