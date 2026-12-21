@@ -1,0 +1,10 @@
+[
+  {
+    "id": "mock-ag-manager-1",
+    "name": "Priya Sharma",
+    "roles": ["AG Manager"],
+    "status": "Active"
+  },
+  { "id": "mock-ag-manager-2", "name": "Arjun Mehta", "roles": ["AG Manager"], "status": "Active" },
+  { "id": "mock-ag-manager-3", "name": "Neha Kapoor", "roles": ["AG Manager"], "status": "Active" }
+]

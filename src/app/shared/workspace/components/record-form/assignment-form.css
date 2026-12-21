@@ -1,0 +1,61 @@
+.assignment-form-title {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.assignment-form-title > div {
+  min-width: 0;
+  flex: 1 1 20rem;
+}
+.assignment-form-title h1,
+.assignment-form-card .form-context h2 {
+  overflow-wrap: anywhere;
+}
+.assignment-form-card .form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+}
+.assignment-form-card .field {
+  min-width: 0;
+}
+.assignment-form-card .field > label {
+  display: block;
+  min-height: 1.5rem;
+  margin-bottom: var(--ngage-space-2);
+}
+.assignment-form-card .field > :is(input, select, textarea) {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  margin-top: 0;
+}
+.assignment-form-card .assignment-managers-field,
+.assignment-form-card .field:has(textarea) {
+  grid-column: 1 / -1;
+}
+.assignment-form-card .field-source {
+  overflow-wrap: anywhere;
+}
+.assignment-form-card .form-actions {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.assignment-form-card .form-actions button {
+  min-height: 44px;
+}
+@container ngage-workspace (max-width: 48rem) {
+  .assignment-form-card .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container ngage-workspace (max-width: 32rem) {
+  .assignment-form-title > button {
+    width: 100%;
+  }
+  .assignment-form-card .form-actions > span {
+    display: none;
+  }
+  .assignment-form-card .form-actions > button {
+    flex: 1 1 9rem;
+  }
+}

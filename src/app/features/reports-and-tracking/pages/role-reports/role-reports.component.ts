@@ -44,6 +44,7 @@ const emptyFilters: Filters = {
 
 @Component({
   selector: 'app-role-reports',
+  host: { class: 'role-report-screen' },
   standalone: true,
   imports: [NgageInput, NgageButton, NgageAlert, NgageChoice, CommonModule, FormsModule],
   templateUrl: './role-reports.component.html',

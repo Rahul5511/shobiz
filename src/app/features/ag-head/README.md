@@ -97,8 +97,12 @@ and attendance remain independent.
   snapshot to `Events-1`/`Cities-1` for an end-to-end mock. Other inconsistent
   placeholder event rows are excluded. Canonical registrants join only by exact
   event/city match into immutable IDs; presentation Registration/RegApproval
-  seeds are not used as registrant IDs. Assignments, assets, decisions and form
-  configurations begin empty. Requirements begin with no fabricated log history.
+  seeds are not used as registrant IDs. Decisions and effective form
+  configurations begin empty. Manager assignments include three scoped examples
+  and Campaign Assets includes five event-linked examples with Prepared, Approved and Active statuses.
+  linked to active AG Manager lookup IDs. The Registration Forms table includes six scoped
+  example records in Draft, Published and Closed states; these examples do not
+  populate effective public configurations. Requirements begin with no fabricated log history.
 
 ## Backend dependencies and verification limits
 

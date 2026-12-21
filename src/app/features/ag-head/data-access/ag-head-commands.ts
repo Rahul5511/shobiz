@@ -31,7 +31,11 @@ export class AgHeadCommands implements WorkspaceCommandHandler {
       if (!event) throw new Error('Select an event in your assigned portfolio.');
       const grant = s.agScope?.events.find((item) => item.id === event.id);
       const wholeEvent = values['Assignment coverage'] === 'Whole event - all cities';
-      const cityNames: string[] = [values.City].flat().filter(Boolean);
+      const cityNames: string[] = wholeEvent
+        ? s.rows.Cities.filter((city: MockRecord) => event.cityIds?.includes(city.id)).map(
+            (city: MockRecord) => city.details['City name'],
+          )
+        : [values.City].flat().filter(Boolean);
       const cityIds = wholeEvent
         ? [...(event.cityIds || [])]
         : cityNames.map((name) => {
@@ -92,6 +96,11 @@ export class AgHeadCommands implements WorkspaceCommandHandler {
         )
           throw new Error('A manager already covers these cities. Edit the existing assignment.');
         values['Manager IDs'] = command.managerIds;
+        title = command.managerIds
+          .map((id) => agManagers.find((manager) => manager.id === id)?.name || id)
+          .join(', ');
+        values.Branch = 'AG';
+        values.City = cityNames;
         values['Assignment coverage'] =
           command.coverage === 'event' ? 'Whole event - all cities' : 'Selected cities';
         status = 'Assigned';

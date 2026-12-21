@@ -5,7 +5,11 @@
 }
 @if (catalog.length) {
   <section class="record-card reports-controls">
-    <div class="report-fields">
+    <div
+      class="report-fields report-period-fields"
+      role="group"
+      aria-label="Report period and grouping"
+    >
       @if (!embedded) {
         <label
           >Report<select [ngModel]="selected()" (ngModelChange)="select($event)" ngageInput>
@@ -58,7 +62,11 @@
         <span>{{ undated() }} undated records are shown only when no date range is selected.</span>
       }
     </p>
-    <div class="report-fields">
+    <div
+      class="report-fields report-scope-fields"
+      role="group"
+      aria-label="Report scope and search filters"
+    >
       @for (key of filterKeys; track key) {
         <label
           >{{ dimensions[key]
@@ -95,15 +103,17 @@
     }
   </section>
   <p class="scope-line">{{ current().title }} - {{ scopeTitle }}</p>
-  <fieldset class="card padded">
+  <fieldset class="card padded report-column-selector">
     <legend>Columns</legend>
-    @for (header of columnHeaders; track $index; let i = $index) {
-      <label class="checkbox-label"
-        ><input type="checkbox" [(ngModel)]="columnFlags[i]" ngageChoice="checkbox" />{{
-          header
-        }}</label
-      >
-    }
+    <div class="report-column-options">
+      @for (header of columnHeaders; track $index; let i = $index) {
+        <label class="checkbox-label"
+          ><input type="checkbox" [(ngModel)]="columnFlags[i]" ngageChoice="checkbox" />{{
+            header
+          }}</label
+        >
+      }
+    </div>
   </fieldset>
   @if (!columnIndexes.length) {
     <p role="alert">Select at least one column to display or export.</p>
@@ -157,7 +167,7 @@
           </select></label
         >
         <button
-          [disabled]="!pageRows().length"
+          [disabled]="!pageRows().length || !columnIndexes.length || !s.summaryExportAllowed"
           (click)="download(false)"
           title="Export rows on the current page"
           ngageButton
@@ -166,7 +176,7 @@
           Export
         </button>
         <button
-          [disabled]="!groups().length || !columnIndexes.length"
+          [disabled]="!groups().length || !columnIndexes.length || !s.summaryExportAllowed"
           (click)="download(true)"
           title="Export all matching rows across pages"
           ngageButton
@@ -178,7 +188,12 @@
     @if (error) {
       <ngage-alert role="alert" [dismissible]="false" tone="negative">{{ error }}</ngage-alert>
     }
-    <div class="table-scroll">
+    <div
+      class="table-scroll summary-report-table"
+      role="region"
+      aria-label="Report summary results"
+      tabindex="0"
+    >
       <table>
         <thead>
           <tr>

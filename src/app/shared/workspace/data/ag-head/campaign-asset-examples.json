@@ -1,0 +1,42 @@
+[
+  {
+    "id": "Assets-example-1",
+    "name": "Event invitation email",
+    "channel": "Email",
+    "phase": "Invite",
+    "status": "Approved",
+    "version": "1"
+  },
+  {
+    "id": "Assets-example-2",
+    "name": "Registration reminder",
+    "channel": "WhatsApp",
+    "phase": "Reminder",
+    "status": "Prepared",
+    "version": "1"
+  },
+  {
+    "id": "Assets-example-3",
+    "name": "Attendance confirmation SMS",
+    "channel": "SMS",
+    "phase": "Confirmation",
+    "status": "Approved",
+    "version": "2"
+  },
+  {
+    "id": "Assets-example-4",
+    "name": "Audience follow-up script",
+    "channel": "Calling script",
+    "phase": "Follow-up",
+    "status": "Prepared",
+    "version": "1"
+  },
+  {
+    "id": "Assets-example-5",
+    "name": "Post-event thank-you email",
+    "channel": "Email",
+    "phase": "Post-event",
+    "status": "Active",
+    "version": "2"
+  }
+]

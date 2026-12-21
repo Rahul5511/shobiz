@@ -1,22 +1,52 @@
 :host {
-  display: contents;
+  display: block;
+  min-width: 0;
+}
+.reports-page-title {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.reports-page-title > div {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+.reports-page-title h1,
+h2,
+.review-section {
+  overflow-wrap: anywhere;
+}
+.report-selector-card > label,
+.record-report-filters label,
+.report-export > label,
+.report-share-controls > label {
+  display: grid;
+  gap: var(--ngage-space-2);
+  min-width: 0;
+}
+label > :is(input.ngage-control, select.ngage-control) {
+  margin-top: 0;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
 }
 .report-view-switch,
-.report-export {
+.report-export,
+.report-share-controls {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   align-items: end;
-  margin-top: 14px;
+}
+.report-view-switch {
+  margin-top: 16px;
 }
 .record-report-filters {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
   align-items: end;
 }
-.record-report-filters > *,
-.report-export > label {
+.record-report-filters > * {
   min-width: 0;
 }
 .report-export > label {
@@ -26,30 +56,91 @@
 .report-view-switch > button {
   flex-shrink: 0;
 }
-@container ngage-workspace (max-width: 480px) {
-  .report-export {
-    align-items: stretch;
-    flex-direction: column;
-  }
-  .report-export > label {
-    flex: none;
-  }
-  .report-export > button {
-    --ngage-button-padding: 10px 12px;
-    font-size: 12px;
-  }
+.report-share-controls {
+  margin-top: 20px;
+}
+.report-share-controls > label {
+  flex: 1 1 20rem;
+}
+.report-share-controls > button,
+.report-export > button {
+  min-height: 44px;
 }
 .column-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 12px 24px;
+}
+.column-options .checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
 }
 fieldset {
-  margin: 18px 0;
+  min-width: 0;
+  margin: 20px 0;
+  border: 1px solid var(--ngage-border-tertiary);
+  border-radius: var(--ngage-radius-m);
+  padding: 16px;
 }
 legend {
+  padding-inline: 8px;
   font-weight: 600;
 }
 .review-section {
   margin-top: 16px;
+}
+.report-table-scroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+.report-table-scroll:focus-visible {
+  outline: 2px solid var(--ngage-border-brand);
+  outline-offset: -2px;
+}
+.record-report-table {
+  min-width: 56rem;
+}
+.report-history-table {
+  min-width: 50rem;
+}
+.report-history-table td {
+  max-width: 20rem;
+  overflow-wrap: anywhere;
+}
+.record-footer,
+.pagination {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.record-footer > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@container ngage-workspace (max-width: 48rem) {
+  .record-report-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container ngage-workspace (max-width: 32rem) {
+  .record-report-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .report-export,
+  .report-share-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .report-export > label,
+  .report-share-controls > label {
+    flex: none;
+  }
+  .reports-page-title > button,
+  .report-view-switch > button {
+    width: 100%;
+  }
 }

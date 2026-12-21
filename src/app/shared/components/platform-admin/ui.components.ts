@@ -183,6 +183,7 @@ export class DataTableComponent {
 }
 @Component({
   selector: 'app-record-card',
+  styleUrl: './registration-form-directory.css',
   styles: `
     :host .event-action-cell {
       position: sticky;
@@ -218,7 +219,12 @@ export class DataTableComponent {
   `,
   standalone: true,
   imports: [NgageButton, NgageInput, NgageTag, NgageNav, FormsModule, IconComponent],
-  template: ` <section class="record-card" [class.simple-event-directory]="simpleEventDirectory">
+  template: ` <section
+    class="record-card"
+    [class.simple-event-directory]="simpleEventDirectory"
+    [class.registration-forms-directory]="registrationForms"
+    [class.manager-assignments-directory]="managerAssignments"
+  >
     <header class="record-header">
       <div class="record-title">
         <div>
@@ -313,9 +319,13 @@ export class DataTableComponent {
     <div
       class="record-body table-scroll"
       [class.event-table-scroll]="event"
-      [attr.tabindex]="event ? 0 : null"
-      [attr.role]="event ? 'region' : null"
-      [attr.aria-label]="event ? 'Events table, scroll horizontally for more columns' : null"
+      [attr.tabindex]="event || registrationForms || managerAssignments ? 0 : null"
+      [attr.role]="event || registrationForms || managerAssignments ? 'region' : null"
+      [attr.aria-label]="
+        event || registrationForms || managerAssignments
+          ? title + ' table, scroll horizontally for more columns'
+          : null
+      "
     >
       <table
         [class.event-table]="event"
@@ -668,6 +678,8 @@ export class RecordCardComponent {
   @Input() editable = false;
   @Input() event = false;
   @Input() simpleEventDirectory = false;
+  @Input() registrationForms = false;
+  @Input() managerAssignments = false;
   @Input() sample = false;
   @Input() master = false;
   @Input() tasks: any[] = [];

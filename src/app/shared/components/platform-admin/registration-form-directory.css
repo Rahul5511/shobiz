@@ -1,0 +1,77 @@
+:is(.registration-forms-directory, .manager-assignments-directory) {
+  min-width: 0;
+}
+:is(.registration-forms-directory, .manager-assignments-directory) .record-title {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+:is(.registration-forms-directory, .manager-assignments-directory) .record-top-actions {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+:is(.registration-forms-directory, .manager-assignments-directory)
+  .record-top-actions
+  > button[ngageButton] {
+  --ngage-button-content: var(--ngage-palette-primary-white);
+  --ngage-button-hover-content: var(--ngage-palette-primary-white);
+}
+:is(.registration-forms-directory, .manager-assignments-directory) .record-title h2 {
+  overflow-wrap: anywhere;
+}
+:is(.registration-forms-directory, .manager-assignments-directory) .search-grid {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.3fr) minmax(8rem, 1fr) auto;
+}
+:is(.registration-forms-directory, .manager-assignments-directory) .record-body {
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+}
+:is(.registration-forms-directory, .manager-assignments-directory) .record-body:focus-visible {
+  outline: 2px solid var(--ngage-border-brand);
+  outline-offset: -2px;
+}
+:is(.registration-forms-directory, .manager-assignments-directory) table {
+  min-width: 50rem;
+  table-layout: fixed;
+}
+:is(.registration-forms-directory, .manager-assignments-directory) :is(th, td) {
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+:is(.registration-forms-directory, .manager-assignments-directory) :is(th, td):first-child {
+  width: 25%;
+}
+:is(.registration-forms-directory, .manager-assignments-directory) :is(th, td):nth-child(4) {
+  width: 12%;
+}
+:is(.registration-forms-directory, .manager-assignments-directory) :is(th, td):nth-child(5) {
+  width: 12%;
+}
+:is(.registration-forms-directory, .manager-assignments-directory) .action-col {
+  width: 9rem;
+}
+:is(.registration-forms-directory, .manager-assignments-directory) .icon-actions {
+  flex-wrap: nowrap;
+}
+:is(.registration-forms-directory, .manager-assignments-directory) .record-footer {
+  flex-wrap: wrap;
+  gap: 16px;
+}
+:is(.registration-forms-directory, .manager-assignments-directory) .pagination {
+  flex-wrap: wrap;
+}
+@container ngage-workspace (max-width: 60rem) {
+  :is(.registration-forms-directory, .manager-assignments-directory) .search-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container ngage-workspace (max-width: 32rem) {
+  :is(.registration-forms-directory, .manager-assignments-directory) .search-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :is(.registration-forms-directory, .manager-assignments-directory) .record-top-actions {
+    width: 100%;
+  }
+  :is(.registration-forms-directory, .manager-assignments-directory) .record-top-actions > button {
+    width: 100%;
+  }
+}

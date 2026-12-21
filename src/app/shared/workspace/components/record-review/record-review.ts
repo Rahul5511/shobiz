@@ -20,6 +20,11 @@ export class RecordReviewComponent {
   keys = Object.keys;
   Object = Object;
   isArray = Array.isArray;
+  registrationRuleRows(
+    rules: { Field: string; Visible: boolean; Required: boolean; Order: number }[],
+  ): unknown[][] {
+    return rules.map((rule) => [rule.Field, rule.Visible, rule.Required, rule.Order]);
+  }
   get executiveRows(): string[][] {
     const values = this.s.reviewValues;
     const entries: unknown = values['Executive details'] ?? values['Event Executives'] ?? [];

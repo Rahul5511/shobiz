@@ -1,0 +1,98 @@
+.registration-form-title {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.registration-form-title > div {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+.registration-form-title h1,
+.registration-form-card .form-context h2 {
+  overflow-wrap: anywhere;
+}
+.registration-form-card .form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+}
+.registration-form-card .field {
+  min-width: 0;
+}
+.registration-form-card .field > label {
+  display: block;
+  min-height: 1.5rem;
+  margin-bottom: var(--ngage-space-2);
+}
+.registration-form-card .field > :is(input, select, textarea) {
+  margin-top: 0;
+  max-width: 100%;
+}
+.registration-form-card .field:has(textarea),
+.registration-form-card .field:has(.alert),
+.registration-form-card .field:has(input[id='Public registration path']) {
+  grid-column: 1 / -1;
+}
+.registration-form-card .event-upload-field {
+  padding: var(--ngage-space-4);
+  border: 1px solid var(--ngage-border-tertiary);
+  border-radius: var(--ngage-radius-m);
+  background: var(--ngage-background-primary);
+}
+.registration-form-card .event-upload-field input[type='file'] {
+  width: 100%;
+  min-width: 0;
+  font-size: var(--ngage-text-s-size);
+}
+.registration-form-card .event-upload-field > small {
+  min-height: 2.5em;
+}
+.registration-rules-scroll {
+  max-width: 100%;
+  border: 1px solid var(--ngage-border-tertiary);
+  border-radius: var(--ngage-radius-m);
+  margin-bottom: var(--ngage-space-4);
+}
+.registration-rules-scroll:focus-visible {
+  outline: 2px solid var(--ngage-border-brand);
+  outline-offset: 2px;
+}
+.registration-rules-table {
+  min-width: 32rem;
+  table-layout: fixed;
+}
+.registration-rules-table th:first-child {
+  width: 40%;
+}
+.registration-rules-table :is(th, td) {
+  vertical-align: middle;
+}
+.registration-rules-table :is(th, td):not(:first-child) {
+  text-align: center;
+}
+.registration-rules-table input[type='number'] {
+  width: 5rem;
+  max-width: 100%;
+  margin: 0 auto;
+  text-align: center;
+}
+.registration-form-card .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.registration-form-card .form-actions button {
+  min-height: 44px;
+}
+@container ngage-workspace (max-width: 48rem) {
+  .registration-form-card .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container ngage-workspace (max-width: 32rem) {
+  .registration-form-card .form-actions > span {
+    display: none;
+  }
+  .registration-form-card .form-actions > button {
+    flex: 1 1 9rem;
+  }
+}

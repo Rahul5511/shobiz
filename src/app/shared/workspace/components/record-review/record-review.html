@@ -1,5 +1,9 @@
 @for (section of s.reviewSections; track section.label; let i = $index) {
-  <section class="review-section">
+  <section
+    class="review-section"
+    [class.registration-form-review]="(s.wizard?.key || s.selected?.flow) === 'RegistrationForm'"
+    [class.assignment-form-review]="(s.wizard?.key || s.selected?.flow) === 'Assignment'"
+  >
     <header>
       <h3>{{ section.label }}</h3>
       @if (s.wizard) {
@@ -50,7 +54,12 @@
                 "
               />
             } @else {
-              @if (s.isRecordArray(s.value(f))) {
+              @if (f.kind === 'fieldrules') {
+                <app-data-table
+                  [headers]="['Field', 'Visible', 'Mandatory', 'Order']"
+                  [data]="registrationRuleRows(s.value(f))"
+                />
+              } @else if (s.isRecordArray(s.value(f))) {
                 <app-data-table
                   [headers]="s.recordHeaders(s.value(f))"
                   [data]="s.recordRows(s.value(f))"

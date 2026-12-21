@@ -1,4 +1,4 @@
-<div class="page-title">
+<div class="page-title reports-page-title">
   <div>
     <h1>Reports - {{ reportName }}</h1>
     <p>Select a report, scope and columns.</p>
@@ -7,7 +7,7 @@
     <button (click)="s.openTask('Reports')" ngageButton variant="border">Prepare report</button>
   }
 </div>
-<section class="card padded">
+<section class="card padded report-selector-card">
   <label
     >Report<select [(ngModel)]="reportKey" (ngModelChange)="selectReport()" ngageInput>
       @for (report of catalog; track report.key) {
@@ -128,8 +128,13 @@
         Export all matching records
       </button>
     </div>
-    <div class="table-scroll">
-      <table>
+    <div
+      class="table-scroll report-table-scroll"
+      role="region"
+      aria-label="Underlying report records"
+      tabindex="0"
+    >
+      <table class="record-report-table">
         <thead>
           <tr>
             @for (index of indexes; track index) {
@@ -172,22 +177,29 @@
 @if (error) {
   <ngage-alert role="alert" [dismissible]="false" tone="negative">{{ error }}</ngage-alert>
 }
-<section class="card padded">
+<section class="card padded report-sharing">
   <h2>Share with client contact</h2>
   <p>
     Filter the report to one client to select its contacts. Sharing is prepared locally; nothing is
     sent.
   </p>
-  <label
-    >Client contact<select [(ngModel)]="recipient" [disabled]="!activeClient" ngageInput>
-      <option value="">Select contact</option>
-      @for (contact of contacts; track contact.email) {
-        <option [value]="contact.email">{{ contact.name }} ({{ contact.email }})</option>
-      }
-    </select></label
-  ><button [disabled]="!recipient || !activeClient" (click)="share()" ngageButton variant="border">
-    Prepare sharing preview
-  </button>
+  <div class="report-share-controls">
+    <label
+      >Client contact<select [(ngModel)]="recipient" [disabled]="!activeClient" ngageInput>
+        <option value="">Select contact</option>
+        @for (contact of contacts; track contact.email) {
+          <option [value]="contact.email">{{ contact.name }} ({{ contact.email }})</option>
+        }
+      </select></label
+    ><button
+      [disabled]="!recipient || !activeClient"
+      (click)="share()"
+      ngageButton
+      variant="border"
+    >
+      Prepare sharing preview
+    </button>
+  </div>
   @for (share of s.shares.slice(0, 3); track share.id) {
     <div class="review-section padded">
       <b>{{ share.report }}</b>
@@ -197,13 +209,18 @@
     </div>
   }
 </section>
-<section class="card padded">
+<section class="card padded report-history">
   <h2>Export history</h2>
   <p>
     Prepared means a file or print view was generated; it does not confirm the browser saved it.
   </p>
-  <div class="table-scroll">
-    <table>
+  <div
+    class="table-scroll report-table-scroll"
+    role="region"
+    aria-label="Report export history"
+    tabindex="0"
+  >
+    <table class="report-history-table">
       <thead>
         <tr>
           <th>User</th>

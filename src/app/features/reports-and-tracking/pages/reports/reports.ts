@@ -14,6 +14,7 @@ import { RoleReportsComponent, RoleReportState } from '../role-reports/role-repo
 import { audienceAccess, audienceReports, entityReports } from '../role-reports/role-reports';
 @Component({
   selector: 'app-reports-page',
+  host: { class: 'reports-screen' },
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [

@@ -37,13 +37,15 @@ import flowReports from '../data/ag-head/workflows/Reports.json';
 import audience from '../data/ag-head/registrants.json';
 import preview from '../data/ag-head/sample-preview.json';
 import managerOptions from '../data/ag-head/lookups/demo-role-users.json';
+import assignmentManagers from '../data/ag-head/lookups/ag-manager-examples.json';
+import campaignExamples from '../data/ag-head/campaign-asset-examples.json';
 import { MockRecord, MockManager } from '../models/ag-head-mock.models';
 
 /** Legacy JSON is contained here; event/user/city relationships use immutable IDs.
  * Deliberate mock relation: first DB snapshot belongs to Events-1. Other inconsistent
  * source records are excluded rather than joined by their placeholder display names.
  */
-export const agManagers: MockManager[] = managerOptions.filter(
+export const agManagers: MockManager[] = [...managerOptions, ...assignmentManagers].filter(
   (user) => user.roles.includes('AG Manager') && user.status === 'Active',
 );
 export function createAgHeadModel() {
@@ -56,7 +58,6 @@ export function createAgHeadModel() {
   model.entities.Lots = structuredClone(entityLots);
   model.entities.Assets = structuredClone(entityAssets);
   model.entities.Registration = structuredClone(entityRegistration);
-  model.entities.Registration.columns = ['Registration ID', 'Company', 'Event', 'City', 'Approval'];
   model.entities.RegApproval = structuredClone(entityRegApproval);
   model.entities.Reports = structuredClone(entityReports);
   model.entities.Alerts = structuredClone(entityAlerts);
@@ -236,8 +237,99 @@ export function createAgHeadRows(
   });
   // Canonical event-name match only; no ambiguous registrant/list-row join.
   rows['Registration'] = [];
-  for (const key of ['Assignment', 'Assets', 'RegApproval', 'RegistrationForm', 'Reports'])
-    rows[key] = [];
+  for (const key of ['RegApproval', 'Reports']) rows[key] = [];
+  const event = rows['Events'][0];
+  const city = rows['Cities'].find((row) => row.id === event.cityIds?.[0]);
+  rows['Assets'] = campaignExamples.map((example) => {
+    const approved = example.status !== 'Prepared';
+    return {
+      id: example.id,
+      eventId: event.id,
+      cityIds: [...(event.cityIds || [])],
+      version: 1,
+      flow: 'Assets',
+      created: '2026-12-21T09:00:00.000Z',
+      values: [example.name, example.version, example.channel, example.phase, example.status],
+      details: {
+        ...structuredClone(model.entities.Assets.seed[0].details),
+        Event: event.values[0],
+        Client: event.details['Client'],
+        Country: city?.details['Country'] || '',
+        State: city?.details['State'] || '',
+        City: event.values[2],
+        'Asset name': example.name,
+        Type: example.channel === 'Email' ? 'Emailer' : example.channel,
+        Channel: example.channel,
+        'Content type': example.channel,
+        Language: 'English',
+        'Content language': 'English',
+        Phase: example.phase,
+        Subject: example.name,
+        'Text version': `${example.name} for ${event.values[0]}.`,
+        Version: example.version,
+        'Approved version': approved ? example.version : '',
+        'Client approver': approved ? 'Demo client reviewer' : '',
+        Evidence: approved ? `mock-evidence/${example.id}` : '',
+        Date: approved ? '2026-12-21' : '',
+        Option: example.status === 'Active' ? 'Activate' : 'Prepare',
+        Expiry: example.status === 'Active' ? '2027-12-31' : '',
+        'Previous version': example.version === '2' ? '1' : '',
+      },
+      history: [
+        { Action: 'Mock asset created', User: 'Demo data', Date: '2026-12-21T09:00:00.000Z' },
+      ],
+    };
+  });
+  rows['Assignment'] = assignmentManagers.map((manager, index) => ({
+    id: 'Assignment-example-' + (index + 1),
+    eventId: event.id,
+    cityIds: [...(event.cityIds || [])],
+    version: 1,
+    flow: 'Assignment',
+    created: '2026-12-21T09:00:00.000Z',
+    values: [manager.name, 'AG', event.values[0], event.values[2], 'Assigned'],
+    details: {
+      Event: event.values[0],
+      'Assignment coverage': index === 0 ? 'Whole event - all cities' : 'Selected cities',
+      Country: city?.details['Country'] || '',
+      State: city?.details['State'] || '',
+      District: city?.details['District'] ? [city.details['District']] : [],
+      City: [event.values[2]],
+      'Manager role': 'AG Manager',
+      Managers: [manager.id],
+      'Manager IDs': [manager.id],
+      Remarks: [
+        'Coordinate the event team and registration targets.',
+        'Review attendee registrations and follow-ups.',
+        'Coordinate city-level audience engagement.',
+      ][index],
+    },
+    history: [
+      { Action: 'Mock assignment created', User: 'Demo data', Date: '2026-12-21T09:00:00.000Z' },
+    ],
+  }));
+  const formStates = ['Draft', 'Published', 'Closed'] as const;
+  rows['RegistrationForm'] = rows['RegistrationForm'].slice(0, 6).map((row, index) => {
+    const status = formStates[index % formStates.length];
+    const name = row.values[0];
+    return {
+      ...row,
+      eventId: event.id,
+      cityIds: [...(event.cityIds || [])],
+      version: 1,
+      flow: 'RegistrationForm',
+      values: [name, event.details['Client'], event.values[0], event.values[2], status],
+      details: {
+        ...row.details,
+        Client: event.details['Client'],
+        Event: event.values[0],
+        'Form name': name,
+        'Form status': status,
+        'Field rules': structuredClone(model.registrationDefaults.rules),
+        'Public registration path': `/northstar/registration-example-${index + 1}/registration`,
+      },
+    };
+  });
   for (const key of ['DRF', 'Extraction', 'Sample', 'Lots']) {
     rows[key] = rows[key].slice(0, 1).map((row) => ({
       ...row,

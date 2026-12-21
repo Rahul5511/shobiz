@@ -524,19 +524,84 @@ export class WorkspaceService {
           cityIds: row.cityIds,
           version: row.version,
           flow: 'Registration',
-          values: [row.id, row.company, row.event, row.city, row.approval],
+          values: [
+            this.canViewPii('Registrations') ? row.name : row.id,
+            row.company,
+            row.city,
+            row.source || 'Not recorded',
+            row.approval,
+          ],
           details: {
             Event: row.event,
             City: row.city,
             Name: row.name,
             Employer: row.company,
             'Registration ID': row.id,
+            Source: row.source || 'Not recorded',
             'Approval status': row.approval,
             'Confirmation status': row.confirmation,
             'Attendance status': row.attendance,
           },
           history: [],
         }));
+      this.rows.RegApproval = this.regs
+        .filter((row) => row.registered)
+        .map((row) => {
+          const pending = ['Pending', 'On Hold'].includes(row.approval);
+          const submitted = Date.parse(row.registeredAt || '');
+          const waiting = pending
+            ? Number.isFinite(submitted)
+              ? `${Math.max(0, Math.floor((Date.now() - submitted) / 86400000))} days`
+              : 'Not recorded'
+            : 'Decision recorded';
+          return {
+            id: 'RegApproval-example-' + row.id,
+            eventId: row.eventId,
+            cityIds: [...row.cityIds],
+            version: 1,
+            flow: 'RegApproval',
+            created: row.registeredAt,
+            values: [
+              this.canViewPii('Registrations') ? row.name : row.id,
+              row.company,
+              row.city,
+              waiting,
+              row.approval,
+            ],
+            details: {
+              Event: row.event,
+              City: row.city,
+              Authority: 'Record client decision',
+              Mode: 'Client platform',
+              'Communication owner': 'Client platform',
+              Registrant: row.id,
+              Waiting: waiting,
+              'Company registrations': String(
+                this.regs.filter(
+                  (candidate) =>
+                    candidate.registered &&
+                    candidate.eventId === row.eventId &&
+                    candidate.company === row.company,
+                ).length,
+              ),
+              Priority: pending ? 'P1' : 'P2',
+              Decision: row.approval,
+              Remarks: pending
+                ? 'Awaiting the client decision.'
+                : 'Example of a recorded client decision.',
+              Approver: pending ? '' : row.clientApprover || 'Demo client reviewer',
+              Date: pending ? '' : row.decidedAt || '',
+              Evidence: pending ? '' : `mock-evidence/${row.id}`,
+            },
+            history: [
+              {
+                Action: pending ? 'Submitted for review' : 'Mock client decision recorded',
+                User: 'Demo data',
+                Date: pending ? row.registeredAt : row.decidedAt || row.registeredAt,
+              },
+            ],
+          };
+        });
     }
     this.drafts = {};
     this.grants = {};
@@ -841,6 +906,10 @@ export class WorkspaceService {
       visited: row ? f.steps.length - 1 : 0,
       expectedVersion: row?.version,
     };
+    if (this.isAgHead && key === 'RegApproval')
+      this.wizard.registrationVersion = this.regs.find(
+        (registration) => registration.id === values['Registrant'],
+      )?.version;
     if (this.isAgHead && Object.hasOwn(values, 'Event'))
       values['Event'] = row?.details?.Event || this.event;
     const draft = this.drafts[this.draftKey()];
@@ -2154,6 +2223,10 @@ export class WorkspaceService {
     return this.wizard?.values || this.selected?.details || {};
   }
   value(f: any) {
+    if (f.label === 'Managers' && (this.wizard?.key || this.selected?.flow) === 'Assignment')
+      return (this.reviewValues[f.label] || []).map(
+        (id: string) => agManagers.find((manager) => manager.id === id)?.name || id,
+      );
     if (f.label === 'CS Manager details')
       return this.reviewValues[f.label] ?? this.legacyCsManagers(this.reviewValues);
     if (f.kind === 'modulescopes') return normalizeRoleScopes(this.reviewValues[f.label]);
@@ -2280,6 +2353,7 @@ export class WorkspaceService {
     );
     if (f)
       this.wizard.values['Field rules'].push({
+        id: 'registration-field-' + crypto.randomUUID(),
         Field: f,
         Visible: true,
         Required: false,

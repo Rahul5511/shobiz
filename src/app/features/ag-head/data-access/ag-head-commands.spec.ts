@@ -20,6 +20,7 @@ import { of } from 'rxjs';
 import { WorkspaceComponent } from '../../../layouts/platform-admin/platform-admin';
 import { RecordListComponent } from '../../../shared/workspace/components/record-list/record-list';
 import { WORKSPACE_UI_ACTIONS } from '../../../shared/workspace/models/workspace-ui-actions';
+import { RecordFormComponent } from '../../../shared/workspace/components/record-form/record-form';
 
 describe('AG Head acceptance', () => {
   let s: WorkspaceService;
@@ -163,6 +164,7 @@ describe('AG Head acceptance', () => {
     write.mockRestore();
   });
   it('supports whole-event multi-manager assignment with stable IDs and rejects duplicate coverage', () => {
+    const initialCount = s.rows.Assignment.length;
     assignment();
     s.save();
     expect(s.error).toBe('');
@@ -170,16 +172,20 @@ describe('AG Head acceptance', () => {
     expect(row.eventId).toBe('Events-1');
     expect(row.cityIds).toEqual(['Cities-1']);
     expect(row.values[4]).toBe('Assigned');
+    expect(row.values[0]).toBe(agManagers[0].name);
+    expect(row.values[1]).toBe('AG');
+    expect(row.values[3]).toBe('Mumbai');
     assignment();
     s.save();
     expect(s.error).toContain('already covers');
-    expect(s.rows.Assignment).toHaveLength(1);
+    expect(s.rows.Assignment).toHaveLength(initialCount + 1);
   });
   it('rejects prohibited managers, foreign events/cities, stale edits and revoked grants at command time', () => {
+    const initialCount = s.rows.Assignment.length;
     assignment();
     value('Manager role', 'DB Manager');
     s.save();
-    expect(s.rows.Assignment).toHaveLength(0);
+    expect(s.rows.Assignment).toHaveLength(initialCount);
     value('Manager role', 'AG Manager');
     value('Managers', [agManagers[0].id]);
     value('Event', 'Digital Forum 2');
@@ -203,6 +209,20 @@ describe('AG Head acceptance', () => {
     s.save();
     expect(s.error).toContain('cannot be changed');
   });
+  it('shows readable manager chips in the assignment selector while retaining stable IDs', () => {
+    assignment();
+    s.wizard.step = 1;
+    s.wizard.visited = 1;
+    const fixture = TestBed.createComponent(RecordFormComponent);
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('[aria-label="Managers"]')).toBeTruthy();
+    expect(page.querySelector('[aria-label="Selected managers"]')?.textContent).toContain(
+      agManagers[0].name,
+    );
+    expect(s.value({ label: 'Managers' })).toEqual([agManagers[0].name]);
+    expect(s.wizard.values.Managers).toEqual([agManagers[0].id]);
+  });
   it('targets sample feedback to the immutable snapshot and excludes email/phone from preview', () => {
     s.sample(s.rows.Sample[0]);
     expect(s.sampleRows.length).toBeGreaterThan(0);
@@ -222,6 +242,7 @@ describe('AG Head acceptance', () => {
     expect(s.rows.Sample[0].details['Sample ID']).toBe('Sample-1');
   });
   it('preserves distinct asset content fields and validates activation versions', () => {
+    const initialCount = s.rows.Assets.length;
     const row = asset();
     expect(row.details.Type).toBe('Emailer');
     expect(row.details['Content type']).toBe('WhatsApp');
@@ -232,9 +253,10 @@ describe('AG Head acceptance', () => {
     value('Approved version', '1');
     s.save();
     expect(s.error).toContain('matching version');
-    expect(s.rows.Assets).toHaveLength(1);
+    expect(s.rows.Assets).toHaveLength(initialCount + 1);
   });
   it('creates a separately identified response brief linked to an approved event asset', () => {
+    const initialCount = s.rows.Assets.length;
     const approved = asset();
     open('ResponseBrief');
     value('Asset', approved.id);
@@ -243,7 +265,7 @@ describe('AG Head acceptance', () => {
     value('Attendance target', '20');
     s.save();
     expect(s.error).toBe('');
-    expect(s.rows.Assets).toHaveLength(2);
+    expect(s.rows.Assets).toHaveLength(initialCount + 2);
     expect(s.rows.Assets[0].flow).toBe('ResponseBrief');
     expect(s.rows.Assets[0].details.Asset).toBe(approved.id);
     expect(s.rows.Assets[0].eventId).toBe('Events-1');

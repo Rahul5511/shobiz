@@ -1,5 +1,9 @@
 @if (s.view === 'form' && s.wizard; as w) {
-  <div class="page-title">
+  <div
+    class="page-title"
+    [class.registration-form-title]="w.key === 'RegistrationForm'"
+    [class.assignment-form-title]="w.key === 'Assignment'"
+  >
     <div>
       <span class="eyebrow">{{ s.m.entities[w.flow.entity].label }}</span>
       <h1>{{ w.flow.title }}</h1>
@@ -8,7 +12,11 @@
     <button (click)="s.cancel()" ngageButton variant="border">Back to list</button>
   </div>
   <div class="provenance">{{ w.flow.source }}</div>
-  <section class="card form-card">
+  <section
+    class="card form-card"
+    [class.registration-form-card]="w.key === 'RegistrationForm'"
+    [class.assignment-form-card]="w.key === 'Assignment'"
+  >
     <header class="form-context">
       <div>
         <span class="eyebrow">{{ w.row ? 'EDITING RECORD' : 'DRAFT RECORD' }}</span>
@@ -40,7 +48,10 @@
       @if (s.step.label !== 'Review') {
         <div class="form-grid" [class.event-form-grid]="w.key === 'Events'">
           @for (f of s.step.fields; track f) {
-            @if (s.fieldVisible(f) && !(w.key === 'RoleBuilder' && ['piiaccess', 'modulescopes'].includes(f.kind))) {
+            @if (
+              s.fieldVisible(f) &&
+              !(w.key === 'RoleBuilder' && ['piiaccess', 'modulescopes'].includes(f.kind))
+            ) {
               @if (w.key === 'Clients' && f.label === 'Client logo') {
                 <h3 class="full-width">Branding</h3>
               }
@@ -59,13 +70,18 @@
               <div
                 class="field"
                 [class.event-brief-field]="w.key === 'Events' && f.label === 'Event Brief'"
-                [class.event-attachment-field]="w.key === 'Events' && f.label === 'Event attachment'"
+                [class.event-attachment-field]="
+                  w.key === 'Events' && f.label === 'Event attachment'
+                "
                 [class.can-add-field]="f.kind === 'canadd'"
+                [class.assignment-managers-field]="w.key === 'Assignment' && f.label === 'Managers'"
                 [attr.data-invalid-field]="s.error && s.invalidField === f.label ? f.label : null"
                 [ngageFieldError]="s.error && s.invalidField === f.label ? s.error : ''"
                 #feedback="ngageFieldError"
                 [class.cs-managers-field]="f.kind === 'managers'"
-                [class.event-upload-field]="w.key === 'Events' && f.kind === 'image'"
+                [class.event-upload-field]="
+                  ['Events', 'RegistrationForm'].includes(w.key) && f.kind === 'image'
+                "
                 [class.full-width]="
                   [
                     'permissions',
@@ -168,10 +184,16 @@
                         @for (group of s.roleFeatureGroups; track group.module) {
                           <section class="role-permission-module">
                             <div class="role-module-header">
-                              <button type="button" class="role-module-identity"
+                              <button
+                                type="button"
+                                class="role-module-identity"
                                 [attr.aria-expanded]="!!s.roleModuleExpanded[group.module]"
                                 [attr.aria-controls]="'role-module-' + group.module"
-                                (click)="s.roleModuleExpanded[group.module] = !s.roleModuleExpanded[group.module]">
+                                (click)="
+                                  s.roleModuleExpanded[group.module] =
+                                    !s.roleModuleExpanded[group.module]
+                                "
+                              >
                                 <span
                                   class="module-chevron"
                                   [class.expanded]="s.roleModuleExpanded[group.module]"
@@ -244,8 +266,12 @@
                                   </div>
                                 </fieldset>
                               }
-                              <div class="inline-module-scope"
-                                [attr.data-invalid-field]="invalidModuleScope(group.module) ? 'Module scopes' : null">
+                              <div
+                                class="inline-module-scope"
+                                [attr.data-invalid-field]="
+                                  invalidModuleScope(group.module) ? 'Module scopes' : null
+                                "
+                              >
                                 <label [for]="'role-scope-' + group.module">Scope</label>
                                 <select
                                   ngageInput
@@ -254,8 +280,14 @@
                                   [ngModel]="w.values['Module scopes']?.[group.module] || ''"
                                   (ngModelChange)="setModuleScope(group.module, $event)"
                                   required
-                                  [attr.aria-invalid]="invalidModuleScope(group.module) ? 'true' : null"
-                                  [attr.aria-describedby]="invalidModuleScope(group.module) ? 'role-scope-error-' + group.module : null"
+                                  [attr.aria-invalid]="
+                                    invalidModuleScope(group.module) ? 'true' : null
+                                  "
+                                  [attr.aria-describedby]="
+                                    invalidModuleScope(group.module)
+                                      ? 'role-scope-error-' + group.module
+                                      : null
+                                  "
                                 >
                                   <option value="" disabled>Please select</option>
                                   <option value="All">All</option>
@@ -263,7 +295,11 @@
                                   <option value="Own">Own</option>
                                 </select>
                                 @if (invalidModuleScope(group.module)) {
-                                  <small class="field-error" [id]="'role-scope-error-' + group.module">Choose a scope for {{ group.module }}.</small>
+                                  <small
+                                    class="field-error"
+                                    [id]="'role-scope-error-' + group.module"
+                                    >Choose a scope for {{ group.module }}.</small
+                                  >
                                 }
                               </div>
                             </div>
@@ -274,10 +310,18 @@
                                     <div>
                                       <strong>{{ feature.name }}</strong>
                                       <p>
-                                        @switch (w.values['Feature permissions'][feature.id] || 'N') {
-                                          @case ('V') { {{ feature.description }} }
-                                          @case ('M') { {{ feature.manageDescription }} }
-                                          @default { No access to this feature. }
+                                        @switch (
+                                          w.values['Feature permissions'][feature.id] || 'N'
+                                        ) {
+                                          @case ('V') {
+                                            {{ feature.description }}
+                                          }
+                                          @case ('M') {
+                                            {{ feature.manageDescription }}
+                                          }
+                                          @default {
+                                            No access to this feature.
+                                          }
                                         }
                                       </p>
                                     </div>
@@ -401,8 +445,13 @@
                       Client defaults can be overridden per event. Hidden fields automatically
                       become optional.
                     </div>
-                    <div class="table-scroll">
-                      <table>
+                    <div
+                      class="table-scroll registration-rules-scroll"
+                      role="region"
+                      aria-label="Registration field configuration"
+                      tabindex="0"
+                    >
+                      <table class="registration-rules-table">
                         <thead>
                           <tr>
                             <th>Field</th>
@@ -418,6 +467,8 @@
                               <td>
                                 <input
                                   type="checkbox"
+                                  ngageChoice
+                                  [attr.aria-label]="rule.Field + ' visible'"
                                   [checked]="rule.Visible"
                                   (change)="s.updateRule(i, 'Visible', $any($event.target).checked)"
                                 />
@@ -425,6 +476,8 @@
                               <td>
                                 <input
                                   type="checkbox"
+                                  ngageChoice
+                                  [attr.aria-label]="rule.Field + ' mandatory'"
                                   [disabled]="!rule.Visible"
                                   [checked]="rule.Required"
                                   (change)="
@@ -435,6 +488,8 @@
                               <td>
                                 <input
                                   type="number"
+                                  ngageInput
+                                  [attr.aria-label]="rule.Field + ' order'"
                                   min="1"
                                   [ngModel]="rule.Order"
                                   (ngModelChange)="s.updateRule(i, 'Order', $event)"
@@ -445,7 +500,7 @@
                         </tbody>
                       </table>
                     </div>
-                    <button (click)="s.addRule()">
+                    <button type="button" ngageButton variant="border" (click)="s.addRule()">
                       <app-icon name="plus" />Add catalogue field
                     </button>
                   }
@@ -508,6 +563,7 @@
                     }
                     <small>Optional PNG, JPEG or WebP, up to 2 MB.</small>
                     <input
+                      [id]="f.label"
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
                       (change)="upload(f, $event)"
@@ -515,20 +571,33 @@
                   }
                   @case ('file') {
                     @if (w.key === 'Events' && f.label === 'Event attachment') {
-                      <small [id]="f.label + '-hint'">Attach a PDF, Word document or image, up to 2 MB.</small>
+                      <small [id]="f.label + '-hint'"
+                        >Attach a PDF, Word document or image, up to 2 MB.</small
+                      >
                     }
                     <input
                       [id]="f.label"
                       [disabled]="s.locked(f)"
-                      [attr.aria-describedby]="f.label === 'Event attachment' ? f.label + '-hint' : null"
+                      [attr.aria-describedby]="
+                        f.label === 'Event attachment' ? f.label + '-hint' : null
+                      "
                       type="file"
                       accept=".pdf,.docx,.png,.jpg"
                       (change)="upload(f, $event)"
                     />
-                    <span class="muted" role="status">{{ w.values[f.label] || 'No file attached' }}</span>
+                    <span class="muted" role="status">{{
+                      w.values[f.label] || 'No file attached'
+                    }}</span>
                     @if (f.label === 'Event attachment' && w.values[f.label]) {
-                      <button type="button" ngageButton variant="ghost" [disabled]="s.locked(f)"
-                        (click)="s.setField(f, ''); attachmentInputReset(f.label)">Remove attachment</button>
+                      <button
+                        type="button"
+                        ngageButton
+                        variant="ghost"
+                        [disabled]="s.locked(f)"
+                        (click)="s.setField(f, ''); attachmentInputReset(f.label)"
+                      >
+                        Remove attachment
+                      </button>
                     }
                   }
                   @case ('qr') {
@@ -540,8 +609,11 @@
                   @default {
                     @if (w.key === 'Events' && f.label === 'Target Audience') {
                       <app-workspace-multi-select
-                        [controlId]="f.label" [label]="f.label" [options]="s.options(f)"
-                        [value]="w.values[f.label] || []" [disabled]="s.locked(f)"
+                        [controlId]="f.label"
+                        [label]="f.label"
+                        [options]="s.options(f)"
+                        [value]="w.values[f.label] || []"
+                        [disabled]="s.locked(f)"
                         [invalid]="!!s.error && s.invalidField === f.label"
                         [errorId]="s.error && s.invalidField === f.label ? feedback.errorId : ''"
                         (changed)="s.setField(f, $event)"
@@ -561,17 +633,30 @@
                           <option [value]="option"></option>
                         }
                       </datalist>
-                    } @else if (['Admin', 'UserRoleGrant'].includes(w.key) && f.multi && ['Roles', 'Event', 'City'].includes(f.label)) {
+                    } @else if (
+                      (['Admin', 'UserRoleGrant'].includes(w.key) &&
+                        f.multi &&
+                        ['Roles', 'Event', 'City'].includes(f.label)) ||
+                      (w.key === 'Assignment' &&
+                        f.multi &&
+                        ['Managers', 'District', 'City'].includes(f.label))
+                    ) {
                       <app-workspace-multi-select
-                        [controlId]="f.label" [label]="f.label" [options]="s.options(f)"
-                        [labels]="multiSelectLabels(f)" [value]="w.values[f.label] || []"
-                        [disabled]="s.locked(f)" [allowSelectAll]="['Event', 'City'].includes(f.label)"
+                        [controlId]="f.label"
+                        [label]="f.label"
+                        [options]="s.options(f)"
+                        [labels]="multiSelectLabels(f)"
+                        [value]="w.values[f.label] || []"
+                        [disabled]="s.locked(f)"
+                        [allowSelectAll]="['Event', 'City'].includes(f.label)"
                         [chipLimit]="(w.values[f.label] || []).length"
                         [invalid]="!!s.error && s.invalidField === f.label"
                         [errorId]="s.error && s.invalidField === f.label ? feedback.errorId : ''"
                         (changed)="s.setField(f, $event)"
                       />
-                      @if (!s.options(f).length) { <small>{{ s.optionHint(f) }}</small> }
+                      @if (!s.options(f).length) {
+                        <small>{{ s.optionHint(f) }}</small>
+                      }
                     } @else if (f.options?.length) {
                       @if (f.multi) {
                         <select
@@ -664,13 +749,7 @@
       <section class="padded" role="alert" [ngageRevealFeedback]="s.feedbackAttempt">
         <h3>Review roles with wider access</h3>
         <p>{{ s.roleLabels(s.canAddWarning) }} can grant more access than this role holds.</p>
-        <button
-          (click)="reviewCanAdd()"
-          ngageButton
-          variant="border"
-        >
-          Review roles
-        </button>
+        <button (click)="reviewCanAdd()" ngageButton variant="border">Review roles</button>
         <button (click)="w.canAddAcknowledged = true; s.save()" ngageButton>Save anyway</button>
       </section>
     }

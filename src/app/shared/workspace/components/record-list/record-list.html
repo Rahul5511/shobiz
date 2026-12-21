@@ -18,6 +18,8 @@
     #table
     [exportContext]="s.exportContext"
     [userManagement]="s.key === 'Admin'"
+    [registrationForms]="s.key === 'RegistrationForm'"
+    [managerAssignments]="s.key === 'Assignment'"
     [sortIndex]="s.key === 'Events' && !s.isAgHead ? 5 : 0"
     [simpleEventDirectory]="s.key === 'Events' && s.isAgHead"
     (disableUser)="s.beginDisable($event)"
