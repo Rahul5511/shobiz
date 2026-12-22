@@ -1,4 +1,4 @@
-import {
+﻿import {
   NgageAlert,
   NgageRevealFeedback,
   NgageInput,
@@ -24,6 +24,7 @@ export class PublicComponent {
   values: any = {};
   consent = false;
   found = false;
+  failedLogo = '';
   constructor() {
     const p = this.route.snapshot.params;
     const routePath = '/' + p['client'] + '/' + p['event'] + '/registration';
@@ -74,3 +75,4 @@ export class PublicComponent {
     this.s.clearLocationChildren(field, this.values);
   }
 }
+

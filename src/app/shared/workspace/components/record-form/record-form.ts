@@ -1,3 +1,5 @@
+import { ClientLogoComponent } from './client-logo';
+import { SecondaryContactsComponent } from './secondary-contacts';
 import { EventFieldsComponent } from '../event-fields/event-fields';
 import { PermissionOptions } from '../../../components/permission-options/permission-options';
 import {
@@ -32,6 +34,8 @@ import { ModuleScope } from '../../../../core/permissions/role-scopes';
   selector: 'app-workspace-record-form',
   standalone: true,
   imports: [
+    ClientLogoComponent,
+    SecondaryContactsComponent,
     CanAddSelect,
     WorkspaceMultiSelect,
     EventFieldsComponent,
@@ -94,3 +98,5 @@ export class RecordFormComponent {
     await this.actions.upload(field, event);
   }
 }
+
+

@@ -6,8 +6,8 @@
         s.publicBanner ? 'linear-gradient(#111a,#111a),url(' + s.publicBanner + ')' : 'none'
       "
     >
-      @if (s.publicLogo) {
-        <img [src]="s.publicLogo" class="client-logo" alt="Client logo" />
+      @if (s.publicLogo && failedLogo !== s.publicLogo) {
+        <img [src]="s.publicLogo" class="client-logo" [alt]="s.publicClient + ' logo'" (error)="failedLogo = s.publicLogo" />
       }
       <span class="eyebrow">EVENT REGISTRATION</span>
       <h1>{{ s.publicClient }}</h1>
@@ -111,3 +111,4 @@
     </div>
   </section>
 </main>
+

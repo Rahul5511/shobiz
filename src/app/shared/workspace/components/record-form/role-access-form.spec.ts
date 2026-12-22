@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+﻿import { TestBed } from '@angular/core/testing';
 import { RecordFormComponent } from './record-form';
 import { WorkspaceService } from '../../data-access/workspace.service';
 import { AuthService } from '../../../../core/services/login/platform-admin-session';
@@ -24,6 +24,39 @@ describe('Role access form', () => {
       ],
     });
     s = TestBed.inject(WorkspaceService);
+  });
+  it('previews, replaces and removes client logos without adding a banner field', async () => {
+    s.openTask('Clients', s.rows.Clients[0]);
+    s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Branding & Address');
+    s.wizard.values['Client logo'] = '';
+    s.wizard.values['Client logo preview'] = '';
+    const actions = TestBed.inject(WORKSPACE_UI_ACTIONS);
+    let pendingUpload: Promise<void>;
+    actions.upload = (field, event) => pendingUpload = s.file(field, event);
+    const fixture = TestBed.createComponent(RecordFormComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('app-client-logo img')).toBeNull();
+    expect(root.textContent).toContain('No logo uploaded');
+    expect(root.querySelector('[id="Client banner"]')).toBeNull();
+    const upload = async (name: string) => {
+      const input = root.querySelector<HTMLInputElement>('app-client-logo input')!;
+      Object.defineProperty(input, 'files', { configurable: true, value: [new File(['logo'], name, { type: 'image/png' })] });
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      await pendingUpload!;
+      await fixture.whenStable();
+    };
+    await upload('client.png');
+    expect(s.wizard.values['Client logo']).toBe('client.png');
+    expect(root.querySelector('app-client-logo img')?.getAttribute('src')).toContain('data:image/png');
+    expect(root.textContent).toContain('Replace logo');
+    await upload('replacement.png');
+    expect(s.wizard.values['Client logo']).toBe('replacement.png');
+    Array.from(root.querySelectorAll<HTMLButtonElement>('app-client-logo button')).find(button => button.textContent?.trim() === 'Remove logo')!.click();
+    await fixture.whenStable();
+    expect(s.wizard.values['Client logo preview']).toBe('');
+    expect(s.wizard.values['Client logo']).toBe('');
+    expect(root.querySelector('app-client-logo img')).toBeNull();
   });
   it('identifies the blocking field and associates inline feedback after Next', async () => {
     s.openTask('Clients');
@@ -137,38 +170,42 @@ describe('Role access form', () => {
       fixture.destroy();
     }
   });
-  it('adds and removes client contacts with the required fields bound to the form', async () => {
+  it('saves secondary contact cards and cancels draft changes', async () => {
     s.openTask('Clients', s.rows.Clients[0]);
-    s.wizard.step = s.wizard.flow.steps.findIndex(
-      (step: any) => step.label === 'Client Representatives',
-    );
+    s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Client Representatives');
+    s.wizard.values['Secondary contacts'] = [];
     const fixture = TestBed.createComponent(RecordFormComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
-    const add = Array.from(root.querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Add More Contact Info',
-    )!;
-    add.click();
-    await fixture.whenStable();
-    const contact = root.querySelector('.review-contact-fields')!;
-    const input = (label: string) =>
-      Array.from(contact.querySelectorAll('label'))
-        .find((node) => node.textContent?.trim().replace(/\s+/g, ' ').startsWith(label))!
-        .querySelector('input, select') as HTMLInputElement | HTMLSelectElement;
-    expect(input('Name *').required).toBe(true);
-    expect(input('Phone 1 *').required).toBe(true);
-    expect(input('Give Portal Access *').required).toBe(true);
-    expect(input('Email').required).toBe(false);
-    expect(input('Designation').required).toBe(false);
-    expect(input('Phone 2').required).toBe(false);
-    input('Phone 2').value = '9000000001';
-    input('Phone 2').dispatchEvent(new Event('input', { bubbles: true }));
-    await fixture.whenStable();
-    expect(s.wizard.values['Secondary contacts'][0]['Phone 2']).toBe('9000000001');
-    (contact.querySelector('button') as HTMLButtonElement).click();
-    await fixture.whenStable();
+    const click = async (text: string) => {
+      Array.from(root.querySelectorAll<HTMLButtonElement>('app-secondary-contacts button')).find(button => (button.getAttribute('aria-label') || button.textContent?.trim()) === text)!.click();
+      await fixture.whenStable();
+    };
+    await click('Add Contact');
     expect(s.wizard.values['Secondary contacts']).toEqual([]);
-    expect(root.querySelector('.review-contact-fields')).toBeNull();
+    const controls = root.querySelectorAll<HTMLInputElement>('app-secondary-contacts input');
+    for (const [i, value] of ['Sanjay', 'sanjay@example.com', 'SE', '98349839483', '9000000001'].entries()) {
+      controls[i].value = value;
+      controls[i].dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    const select = root.querySelector<HTMLSelectElement>('app-secondary-contacts select')!;
+    select.value = 'No';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await fixture.whenStable();
+    await click('Save');
+    expect(s.wizard.values['Secondary contacts'][0]['Name']).toBe('Sanjay');
+    expect(root.querySelector('app-secondary-contacts article')?.textContent).toContain('sanjay@example.com');
+    await click('Edit Sanjay');
+    const name = root.querySelector<HTMLInputElement>('app-secondary-contacts input')!;
+    name.value = 'Unsaved';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    await click('Cancel');
+    expect(s.wizard.values['Secondary contacts'][0]['Name']).toBe('Sanjay');
+    await click('Add Contact');
+    await click('Cancel');
+    expect(s.wizard.values['Secondary contacts']).toHaveLength(1);
+    await click('Remove Sanjay');
+    expect(s.wizard.values['Secondary contacts']).toEqual([]);
   });
   it('omits access preview from create and edit user forms while retaining role assignment', async () => {
     for (const row of [null, s.rows.Admin[0]]) {
@@ -430,3 +467,8 @@ describe('Role access form', () => {
     fixture.destroy();
   });
 });
+
+
+
+
+

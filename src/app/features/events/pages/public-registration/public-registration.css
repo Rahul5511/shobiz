@@ -1,1 +1,15 @@
-/* Shared theme and layout rules remain in the existing application styles. */
+﻿/* Keep client branding proportional at every registration form width. */
+.public-hero .client-logo {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(100%, 220px);
+  max-height: 100px;
+  object-fit: contain;
+  padding: 12px;
+  box-sizing: border-box;
+  background: var(--ngage-background-primary);
+  border-radius: var(--ngage-radius-s);
+  margin-bottom: 20px;
+}
+.public-hero h1, .public-hero h2 { overflow-wrap: anywhere; }

@@ -79,6 +79,7 @@
                 [ngageFieldError]="s.error && s.invalidField === f.label ? s.error : ''"
                 #feedback="ngageFieldError"
                 [class.cs-managers-field]="f.kind === 'managers'"
+                [style.grid-column]="f.kind === 'contacts' || (w.key === 'Clients' && f.label === 'Client logo') ? '1 / -1' : null"
                 [class.event-upload-field]="
                   ['Events', 'RegistrationForm'].includes(w.key) && f.kind === 'image'
                 "
@@ -361,38 +362,7 @@
                     }
                   }
                   @case ('contacts') {
-                    @for (contact of w.values[f.label]; track contact; let i = $index) {
-                      <div class="review-contact-fields">
-                        <h4>Additional contact {{ i + 1 }}</h4>
-                        <label
-                          ><span>Name <span class="required">*</span></span
-                          ><input [(ngModel)]="contact.Name" required
-                        /></label>
-                        <label>Email<input type="email" [(ngModel)]="contact.Email" /></label>
-                        <label>Designation<input [(ngModel)]="contact.Designation" /></label>
-                        <label
-                          ><span>Phone 1 <span class="required">*</span></span
-                          ><input type="tel" [(ngModel)]="contact['Phone 1']" required
-                        /></label>
-                        <label>Phone 2<input type="tel" [(ngModel)]="contact['Phone 2']" /></label>
-                        <label
-                          ><span>Give Portal Access <span class="required">*</span></span>
-                          <select ngageInput [(ngModel)]="contact['Give Portal Access']" required>
-                            <option value="">Please select</option>
-                            <option>Yes</option>
-                            <option>No</option>
-                          </select>
-                        </label>
-                        <button
-                          type="button"
-                          [attr.aria-label]="'Remove additional contact ' + (i + 1)"
-                          (click)="w.values[f.label].splice(i, 1)"
-                        >
-                          Remove contact
-                        </button>
-                      </div>
-                    }
-                    <button type="button" (click)="s.addContact(f)">Add More Contact Info</button>
+                    <app-secondary-contacts [contacts]="w.values[f.label]" />
                   }
                   @case ('managers') {
                     <p class="muted">
@@ -402,7 +372,7 @@
                     <datalist id="cs-manager-options">
                       @for (person of s.csManagerOptions; track person.Email) {
                         <option [value]="person.Email">
-                          {{ person.Name }} — {{ person.Email }}
+                          {{ person.Name }} â€” {{ person.Email }}
                         </option>
                       }
                     </datalist>
@@ -551,6 +521,9 @@
                     <app-event-fields [kind]="f.kind" />
                   }
                   @case ('image') {
+                    @if (w.key === 'Clients' && f.label === 'Client logo') {
+                      <app-client-logo />
+                    } @else {
                     @if (w.values[f.label + ' preview']) {
                       <img
                         class="upload-preview"
@@ -569,6 +542,7 @@
                       (change)="upload(f, $event)"
                     /><span class="muted">{{ w.values[f.label] }}</span>
                   }
+                    }
                   @case ('file') {
                     @if (w.key === 'Events' && f.label === 'Event attachment') {
                       <small [id]="f.label + '-hint'"
@@ -688,7 +662,7 @@
                             {{
                               w.key === 'Clients' || w.key === 'Events'
                                 ? 'Please select'
-                                : 'Select…'
+                                : 'Selectâ€¦'
                             }}
                           </option>
                           @for (opt of s.options(f); track opt) {
@@ -776,3 +750,7 @@
     </footer>
   </section>
 }
+
+
+
+
