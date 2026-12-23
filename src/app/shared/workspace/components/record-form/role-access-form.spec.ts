@@ -25,6 +25,43 @@ describe('Role access form', () => {
     });
     s = TestBed.inject(WorkspaceService);
   });
+  it('saves a parent role, restores it on edit and allows clearing it to None', async () => {
+    s.openTask('RoleBuilder');
+    s.setField({ label: 'Role Name' }, 'Portfolio Coordinator');
+    s.setField({ label: 'Module scopes' }, normalizeRoleScopes({}));
+    const fixture = TestBed.createComponent(RecordFormComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const select = root.querySelector<HTMLSelectElement>('select[id="Parent role"]')!;
+    expect(select).not.toBeNull();
+    expect(select.options[0].textContent?.trim()).toBe('None');
+    expect(select.value).toBe('');
+    expect(Array.from(select.options).some((option) => option.value === 'DB Head')).toBe(true);
+    const fields = s.wizard.flow.steps[0].fields.map((field: any) => field.label);
+    expect(fields.slice(0, 2)).toEqual(['Role Name', 'Parent role']);
+    select.value = 'DB Head';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await fixture.whenStable();
+    expect(s.wizard.values['Parent role']).toBe('DB Head');
+    s.wizard.step = s.wizard.flow.steps.length - 1;
+    s.save();
+    expect(s.error).toBe('');
+    const saved = s.rows.RoleBuilder.find((row: any) => row.values[0] === 'Portfolio Coordinator');
+    expect(saved?.details['Parent role']).toBe('DB Head');
+    s.openTask('RoleBuilder', saved);
+    fixture.changeDetectorRef.detectChanges();
+    await fixture.whenStable();
+    const editSelect = root.querySelector<HTMLSelectElement>('select[id="Parent role"]')!;
+    expect(editSelect.value).toBe('DB Head');
+    expect(Array.from(editSelect.options).some((option) => option.value === 'Portfolio Coordinator')).toBe(false);
+    editSelect.value = '';
+    editSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    await fixture.whenStable();
+    s.wizard.step = s.wizard.flow.steps.length - 1;
+    s.save();
+    expect(saved.details['Parent role']).toBe('');
+    fixture.destroy();
+  });
   it('previews, replaces and removes client logos without adding a banner field', async () => {
     s.openTask('Clients', s.rows.Clients[0]);
     s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Branding & Address');
@@ -212,7 +249,7 @@ describe('Role access form', () => {
       s.openTask('Admin', row);
       const fixture = TestBed.createComponent(RecordFormComponent);
       s.wizard.step = s.wizard.flow.steps.findIndex(
-        (step: any) => step.label === 'Roles & Assignment',
+        (step: any) => step.label === 'Identity',
       );
       s.setField({ label: 'Roles' }, ['DB Head']);
       await fixture.whenStable();
@@ -230,7 +267,7 @@ describe('Role access form', () => {
   it('preselects the saved role and replaces the selection through the native dropdown', async () => {
     const row = s.rows.Admin.find((row: any) => row.details.Roles?.length === 1)!;
     s.openTask('Admin', row);
-    s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Roles & Assignment');
+    s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Identity');
     const fixture = TestBed.createComponent(RecordFormComponent);
     await fixture.whenStable();
     const select = fixture.nativeElement.querySelector('select[id="Roles"]') as HTMLSelectElement;
@@ -357,13 +394,17 @@ describe('Role access form', () => {
     s.openTask('RoleBuilder');
     expect(Object.keys(s.roleModuleExpanded)).toHaveLength(0);
   });
-  it('shows only role selection in create and edit even after selecting an assigned role', async () => {
+  it('shows name, email and roles in Identity for create and edit without an assignment tab', async () => {
     for (const row of [null, s.rows.Admin[0]]) {
       s.openTask('Admin', row);
-      s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Roles & Assignment');
+      s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Identity');
       const fixture = TestBed.createComponent(RecordFormComponent);
       await fixture.whenStable();
       const root = fixture.nativeElement as HTMLElement;
+      expect(s.wizard.flow.steps.map((step: any) => step.label)).toEqual(['Identity', 'Review']);
+      expect(root.querySelector('input[id="Name"]')).not.toBeNull();
+      expect(root.querySelector('input[id="Email"]')).not.toBeNull();
+      expect(root.querySelector('nav.steps')?.textContent).not.toContain('Roles & Assignment');
       for (const role of ['DB Head', 'Event Executive', 'Super User']) {
         s.setField({ label: 'Roles' }, role);
         fixture.changeDetectorRef.markForCheck();

@@ -647,12 +647,7 @@
               "value": "",
               "multi": false,
               "source": "Review RP-08"
-            }
-          ]
-        },
-        {
-          "label": "Roles & Assignment",
-          "fields": [
+            },
             {
               "label": "Roles",
               "kind": "select",

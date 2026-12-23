@@ -181,32 +181,57 @@ describe('Transfer work before disabling a user', () => {
     expect(s.error).toContain('last active');
   });
 
-  it('renders both tabs, retains per-item choices, and supports keyboard tab navigation', async () => {
+  it('shows all assignment types with event and client columns and independent receivers', async () => {
     begin();
     const fixture = TestBed.createComponent(UserWorkTransferPage);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
-    const tabs = root.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-    expect(tabs).toHaveLength(2);
-    expect(root.textContent).toContain('Clients');
-    expect(root.querySelectorAll('.work-item')).toHaveLength(2);
-    const select = root.querySelector<HTMLSelectElement>('select')!;
-    expect(Array.from(select.options).some((option) => option.value === 'source')).toBe(false);
-    select.value = 'alice';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(root.querySelector('[role="tab"]')).toBeNull();
+    expect(
+      Array.from(root.querySelectorAll('thead th')).map((cell) => cell.textContent?.trim()),
+    ).toEqual(['Event name', 'Client', 'Receiving user']);
+    const rows = root.querySelectorAll<HTMLTableRowElement>('tbody tr');
+    expect(rows).toHaveLength(3);
+    expect(rows[0].cells[0].textContent).toContain('No event');
+    expect(rows[0].cells[1].textContent).toContain('Client One');
+    expect(rows[2].cells[0].textContent).toContain('Open Event');
+    expect(rows[2].cells[1].textContent).toContain('Client One');
+    const selects = root.querySelectorAll<HTMLSelectElement>('select');
+    expect(Array.from(selects[0].options).some((option) => option.value === 'source')).toBe(false);
+    selects[0].value = 'alice';
+    selects[0].dispatchEvent(new Event('change', { bubbles: true }));
+    selects[2].value = 'executive';
+    selects[2].dispatchEvent(new Event('change', { bubbles: true }));
     await fixture.whenStable();
-    tabs[0].focus();
-    tabs[0].dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
-    );
+    expect(root.textContent).toContain('2 assignments selected');
+    expect(selects[0].value).toBe('alice');
+    expect(selects[1].value).toBe('');
+    expect(selects[2].value).toBe('executive');
+    fixture.componentInstance.save();
     await fixture.whenStable();
-    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
-    expect(document.activeElement).toBe(tabs[1]);
-    expect(root.querySelectorAll('.work-item')).toHaveLength(1);
-    expect(root.textContent).toContain('1 selected across both tabs');
-    tabs[0].click();
-    await fixture.whenStable();
-    expect(root.querySelector<HTMLSelectElement>('select')?.value).toBe('alice');
+    expect(s.rows.Clients[0].details['Account Manager']).toBe('Alice Receiver');
+    expect(s.rows.Clients[1].details['Account Manager']).toBe('Source User');
+    expect(s.rows.Events[0].details['Event Executives']).toEqual(['Event Receiver']);
+    fixture.destroy();
+  });
+
+  it('resolves event and client context for calling and manager work', () => {
+    s.regs = [{ id: 'call', event: 'Open Event', telecaller: 'Source User' }];
+    s.rows.Assignment = [
+      {
+        id: 'manager-work',
+        values: ['Manager work'],
+        details: { Event: 'Open Event', Managers: ['Source User'] },
+      },
+    ];
+    begin();
+    const fixture = TestBed.createComponent(UserWorkTransferPage);
+    const page = fixture.componentInstance;
+    for (const item of page.assignments.filter(
+      (item) => item.kind === 'Calling' || item.entity === 'Assignment',
+    )) {
+      expect(page.assignmentContext(item)).toEqual({ event: 'Open Event', client: 'Client One' });
+    }
     fixture.destroy();
   });
 

@@ -46,6 +46,7 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/login/platform-admin-session';
 import model from '../data/model';
 import QRCode from 'qrcode';
+import { addTransferDemoData } from './transfer-demo-data';
 import { buildUserHierarchy } from '../models/user-hierarchy';
 import { EventRequirementEntry, EventCityListRow } from '../models/event-form.models';
 import {
@@ -168,6 +169,7 @@ export class WorkspaceService {
       }
     } catch {}
     this.migrateReviewData();
+    if (addTransferDemoData(this.rows, this.configs)) this.persist();
   }
   private agIdentity = '';
   get isAgHead(): boolean {
@@ -284,6 +286,12 @@ export class WorkspaceService {
         ).map((row: any) => row.values[0]),
       ]),
     ];
+  }
+  parentRoleOptions(): string[] {
+    const currentNames = [this.wizard?.row?.values[0], this.wizard?.values['Role Name']]
+      .filter(Boolean)
+      .map((name: string) => name.trim().toLowerCase());
+    return this.allRoleOptions().filter((name) => !currentNames.includes(name.trim().toLowerCase()));
   }
   get roleTypeLocked(): boolean {
     const row = this.wizard?.row;
@@ -931,8 +939,10 @@ export class WorkspaceService {
       this.wizard.step = Math.min(this.wizard.step, f.steps.length - 1);
       this.wizard.visited = Math.min(this.wizard.visited, f.steps.length - 1);
       const restoredStepLabel =
+        key === 'Admin' && stepLabel === 'Roles & Assignment' ? 'Identity' :
         key === 'RoleBuilder' && stepLabel === 'Can add' ? 'Permissions' : stepLabel;
       const restoredVisitedLabel =
+        key === 'Admin' && visitedLabel === 'Roles & Assignment' ? 'Identity' :
         key === 'RoleBuilder' && visitedLabel === 'Can add' ? 'Permissions' : visitedLabel;
       const stepIndex = f.steps.findIndex((step: any) => step.label === restoredStepLabel);
       const visitedIndex = f.steps.findIndex((step: any) => step.label === restoredVisitedLabel);

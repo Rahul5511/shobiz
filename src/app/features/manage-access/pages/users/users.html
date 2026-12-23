@@ -1,4 +1,5 @@
 @if (s.view === 'list') {
+  <!-- Temporarily hidden: List/Hierarchy view switch.
   <section class="card padded">
     <div class="user-view-switch">
       <button
@@ -17,38 +18,43 @@
         Hierarchy
       </button>
     </div>
-    @if (s.invitations[0]; as invitation) {
-      <p role="status">
-        Latest invitation for {{ invitation.name }}: {{ invitation.status }}. Roles:
-        {{ s.roleLabels(invitation.roles) }}.
-      </p>
-    }
-    @if (s.pendingAssignments.length) {
-      <h3>Work awaiting reassignment</h3>
-      <ul>
-        @for (item of s.pendingAssignments; track $index) {
-          <li>
-            {{ item.kind }}: {{ item.title
-            }}<label
-              >Assign to<select [(ngModel)]="s.pendingSuccessors[item.id]" ngageInput>
-                <option value="">Select qualified active user</option>
-                @for (user of s.successorsFor(item); track user.id) {
-                  <option [value]="user.id">{{ user.values[0] }}</option>
-                }
-              </select></label
-            ><button
-              [disabled]="!s.pendingSuccessors[item.id]"
-              (click)="s.assignPending(item, s.pendingSuccessors[item.id])"
-              ngageButton
-              variant="border"
-            >
-              Assign
-            </button>
-          </li>
-        }
-      </ul>
-    }
   </section>
+  -->
+  @if (s.invitations.length || s.pendingAssignments.length) {
+    <section class="card padded">
+      @if (s.invitations[0]; as invitation) {
+        <p role="status">
+          Latest invitation for {{ invitation.name }}: {{ invitation.status }}. Roles:
+          {{ s.roleLabels(invitation.roles) }}.
+        </p>
+      }
+      @if (s.pendingAssignments.length) {
+        <h3>Work awaiting reassignment</h3>
+        <ul>
+          @for (item of s.pendingAssignments; track $index) {
+            <li>
+              {{ item.kind }}: {{ item.title
+              }}<label
+                >Assign to<select [(ngModel)]="s.pendingSuccessors[item.id]" ngageInput>
+                  <option value="">Select qualified active user</option>
+                  @for (user of s.successorsFor(item); track user.id) {
+                    <option [value]="user.id">{{ user.values[0] }}</option>
+                  }
+                </select></label
+              ><button
+                [disabled]="!s.pendingSuccessors[item.id]"
+                (click)="s.assignPending(item, s.pendingSuccessors[item.id])"
+                ngageButton
+                variant="border"
+              >
+                Assign
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
   @if (s.userView === 'hierarchy') {
     <section class="card padded">
       <h2>User hierarchy</h2>

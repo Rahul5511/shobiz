@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  inject,
-  signal,
-  viewChildren,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgageAlert, NgageButton, NgageInput, NgageTag } from '../../../../shared/design-system';
 import { WorkspaceService } from '../../../../shared/workspace/data-access/workspace.service';
@@ -21,21 +14,32 @@ import { RelatedAssignment } from '../../../../shared/workspace/models/review.mo
 })
 export class UserWorkTransferPage {
   readonly s = inject(WorkspaceService);
-  readonly tab = signal<'clients' | 'events'>('clients');
   readonly choices = signal<Record<string, string>>({});
   readonly saving = signal(false);
-  readonly tabs = viewChildren<unknown, ElementRef<HTMLButtonElement>>('workTab', {
-    read: ElementRef,
-  });
-
-  get clients() {
-    return this.s.workTransferAssignments.filter((item) => item.kind === 'Client');
-  }
-  get events() {
-    return this.s.workTransferAssignments.filter((item) => item.kind !== 'Client');
-  }
   get assignments() {
-    return this.tab() === 'clients' ? this.clients : this.events;
+    return this.s.workTransferAssignments;
+  }
+
+  assignmentContext(item: RelatedAssignment): { event: string; client: string } {
+    if (item.kind === 'Client') return { event: 'No event', client: item.client || item.title };
+    const record =
+      item.entity === 'registrants'
+        ? this.s.regs.find((row) => row.id === item.recordId)
+        : this.s.rows[item.entity]?.find((row: any) => row.id === item.recordId);
+    const eventName =
+      item.kind === 'Event' && item.entity !== 'Assignment'
+        ? item.title
+        : String(record?.event || record?.details?.Event || '');
+    const event = this.s.rows.Events.find((row: any) => row.values[0] === eventName);
+    return {
+      event: eventName || 'Event not specified',
+      client:
+        item.client ||
+        event?.details?.Client ||
+        event?.values[1] ||
+        record?.details?.Client ||
+        'Client not specified',
+    };
   }
   get selectedCount() {
     return this.s.workTransferAssignments.filter((item) => this.choices()[item.id]).length;
@@ -54,14 +58,6 @@ export class UserWorkTransferPage {
       : item.field === 'Event Executives'
         ? 'Event Executive'
         : item.field;
-  }
-  onTabKey(event: KeyboardEvent) {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const next =
-      event.key === 'Home' ? 0 : event.key === 'End' ? 1 : this.tab() === 'clients' ? 1 : 0;
-    this.tab.set(next === 0 ? 'clients' : 'events');
-    this.tabs()[next]?.nativeElement.focus();
   }
   save() {
     if (this.saving()) return;

@@ -472,6 +472,13 @@
               "multi": false
             },
             {
+              "label": "Parent role",
+              "kind": "roleparent",
+              "value": "",
+              "required": false,
+              "options": []
+            },
+            {
               "label": "Description",
               "value": "Reviews DB progress for assigned events",
               "source": "Not specified in FRD - proposed based on user feedback",

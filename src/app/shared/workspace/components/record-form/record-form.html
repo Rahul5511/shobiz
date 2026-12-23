@@ -105,6 +105,19 @@
                   }
                 </label>
                 @switch (f.kind) {
+                  @case ('roleparent') {
+                    <select
+                      ngageInput
+                      [id]="f.label"
+                      [ngModel]="w.values[f.label] || ''"
+                      (ngModelChange)="s.setField(f, $event)"
+                    >
+                      <option value="">None</option>
+                      @for (role of s.parentRoleOptions(); track role) {
+                        <option [value]="role">{{ s.labelRole(role) }}</option>
+                      }
+                    </select>
+                  }
                   @case ('rolecopy') {
                     <select
                       [id]="f.label"

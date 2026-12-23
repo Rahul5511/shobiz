@@ -69,7 +69,6 @@ describe('Approved Platform Admin review workflows', () => {
     s.openTask('Admin');
     expect(s.wizard.flow.steps.map((step: any) => step.label)).toEqual([
       'Identity',
-      'Roles & Assignment',
       'Review',
     ]);
     s.wizard.values.Name = 'Organisation user';
@@ -797,6 +796,25 @@ describe('Approved Platform Admin review workflows', () => {
     expect(s.prepareShare('Report', 'contact@example.com', 'one client', {}, ['Name'])).toBe(true);
     expect(s.shares[0].status).toBe('Prepared locally - not sent');
   });
+  it('restores a draft from the removed roles step into Identity without losing its role', () => {
+    s.openTask('Admin');
+    s.wizard.values.Name = 'Draft User';
+    s.wizard.values.Email = 'draft-user@example.com';
+    s.wizard.values.Roles = 'DB Head';
+    s.wizard.flow.steps = [
+      { label: 'Identity', fields: [] },
+      { label: 'Roles & Assignment', fields: [] },
+      { label: 'Review', fields: [] },
+    ];
+    s.wizard.step = 1;
+    s.wizard.visited = 1;
+    s.saveDraft();
+    s.cancel();
+    s.openTask('Admin');
+    expect(s.step.label).toBe('Identity');
+    expect(s.wizard.values.Roles).toBe('DB Head');
+    expect(s.wizard.flow.steps.map((step: any) => step.label)).toEqual(['Identity', 'Review']);
+  });
   it('migrates a legacy access-assignment draft to the combined user edit flow', () => {
     const user = s.rows.Admin[0];
     s.drafts['Super User|UserRoleGrant|new'] = {
@@ -821,7 +839,6 @@ describe('Approved Platform Admin review workflows', () => {
     expect(restored.wizard.values.City).toBeUndefined();
     expect(restored.wizard.flow.steps.map((step: { label: string }) => step.label)).toEqual([
       'Identity',
-      'Roles & Assignment',
       'Review',
     ]);
     expect(restored.can('UserRoleGrant')).toBe(false);
