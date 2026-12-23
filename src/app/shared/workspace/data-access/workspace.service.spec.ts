@@ -74,7 +74,7 @@ describe('Approved Platform Admin review workflows', () => {
     ]);
     s.wizard.values.Name = 'Organisation user';
     s.wizard.values.Email = 'organisation@example.com';
-    s.wizard.values.Roles = ['DB Head'];
+    s.wizard.values.Roles = 'DB Head';
     expect(s.fields(s.wizard.flow).map((field: any) => field.label)).not.toContain('Department');
     s.wizard.values.Department = 'Database';
     s.wizard.values['Employee code'] = 'EMP-NEW';
@@ -86,7 +86,7 @@ describe('Approved Platform Admin review workflows', () => {
     expect(s.wizard.values['Employee code']).toBe('EMP-NEW');
     expect(s.wizard.values['Reporting manager']).toBe('Manager');
     expect(s.fields(s.wizard.flow).filter((field: any) => field.label === 'Client')).toHaveLength(
-      1,
+      0,
     );
   });
   it('creates events while keeping standalone Role Reports paused', () => {
@@ -348,7 +348,7 @@ describe('Approved Platform Admin review workflows', () => {
       'Active',
     );
   });
-  it('adds roles to an existing email without duplicating or renaming that user', () => {
+  it('replaces the role for an existing email without duplicating or renaming that user', () => {
     create();
     const count = s.rows.Admin.length;
     s.openTask('Admin');
@@ -358,9 +358,50 @@ describe('Approved Platform Admin review workflows', () => {
     expect(s.error).toBe('');
     expect(s.rows.Admin).toHaveLength(count);
     expect(s.userRow('new@example.com').values[0]).toBe('New User');
-    expect(s.userRow('new@example.com').details.Roles).toEqual(['DB Head', 'Account Manager']);
+    expect(s.userRow('new@example.com').details.Roles).toEqual(['Account Manager']);
   });
-  it('keeps a disabled account disabled when roles are added', () => {
+  it('preselects one saved role and replaces it when editing', () => {
+    create();
+    s.openTask('Admin', s.userRow('new@example.com'));
+    expect(s.wizard.values.Roles).toBe('DB Head');
+    s.setField({ label: 'Roles' }, 'Account Manager');
+    s.save();
+    expect(s.error).toBe('');
+    const row = s.userRow('new@example.com');
+    expect(row.details.Roles).toEqual(['Account Manager']);
+    expect(row.details['Access assignment'].Roles).toEqual(['Account Manager']);
+    expect(row.values[0]).toBe('New User');
+  });
+  it('rejects missing and tampered multiple roles without saving', () => {
+    for (const roles of ['', ['DB Head', 'Account Manager']]) {
+      s.openTask('Admin');
+      s.wizard.values.Name = 'Invalid roles';
+      s.wizard.values.Email = 'invalid-roles@example.com';
+      s.wizard.values.Roles = roles;
+      s.save();
+      expect(s.invalidField).toBe('Roles');
+      expect(s.error).toContain('exactly one role');
+      expect(s.userRow('invalid-roles@example.com')).toBeUndefined();
+    }
+    expect(auth.upsertDemoUser).not.toHaveBeenCalled();
+  });
+  it('requires an explicit selection for legacy multiple roles and restores singleton drafts', () => {
+    create();
+    const row = s.userRow('new@example.com');
+    row.details.Roles = ['DB Head', 'Account Manager'];
+    s.openTask('Admin', row);
+    expect(s.wizard.values.Roles).toBe('');
+    expect(row.details.Roles).toEqual(['DB Head', 'Account Manager']);
+    s.wizard.values.Roles = ['Account Manager'];
+    s.saveDraft();
+    s.cancel();
+    s.openTask('Admin', row);
+    expect(s.wizard.values.Roles).toBe('Account Manager');
+    s.save();
+    expect(s.error).toBe('');
+    expect(s.userRow('new@example.com').details.Roles).toEqual(['Account Manager']);
+  });
+  it('keeps a disabled account disabled when its role is replaced', () => {
     create();
     s.userRow('new@example.com').values[4] = 'Disabled';
     s.openTask('Admin');
@@ -368,6 +409,77 @@ describe('Approved Platform Admin review workflows', () => {
     s.setField({ label: 'Roles' }, ['Account Manager']);
     s.save();
     expect(s.userRow('new@example.com').values[4]).toBe('Disabled');
+  });
+  it('creates a user without client, event or city assignment data', () => {
+    s.openTask('Admin');
+    s.setField({ label: 'Name' }, 'Independent assignments');
+    s.setField({ label: 'Email' }, 'independent@example.com');
+    s.setField({ label: 'Roles' }, 'DB Head');
+    expect(s.fields(s.wizard.flow).some((field: any) => field.label === 'Client')).toBe(false);
+    s.setField({ label: 'Event' }, ['Northstar Roadshow']);
+    s.setField({ label: 'City' }, ['Mumbai']);
+    s.save();
+    expect(s.error).toBe('');
+    const saved = s.userRow('independent@example.com');
+    expect(saved.details).not.toHaveProperty('Client');
+    expect(saved.details['Access assignment']).not.toHaveProperty('Client');
+    for (const field of ['Client', 'Event', 'City']) {
+      expect(saved.details).not.toHaveProperty(field);
+      expect(saved.details['Access assignment']).not.toHaveProperty(field);
+    }
+  });
+  it('preserves existing client, event and city assignments on edits and role scope changes', () => {
+    create();
+    const user = s.userRow('new@example.com');
+    user.details.Client = 'Northstar Technologies';
+    user.details['Access assignment'] = {
+      Client: 'Northstar Technologies', Event: ['Northstar Roadshow'], City: ['Mumbai'],
+    };
+    user.details.Event = ['Northstar Roadshow'];
+    user.details.City = ['Mumbai'];
+    const clients = JSON.stringify(s.rows.Clients);
+    const contacts = JSON.stringify(s.rows.Contacts);
+    for (const role of ['DB Head', 'Super User', 'Telecaller']) {
+      s.openTask('Admin', s.userRow('new@example.com'));
+      expect(s.wizard.values).not.toHaveProperty('Client');
+      expect(s.wizard.values).not.toHaveProperty('Access assignment');
+      s.setField({ label: 'Name' }, 'Updated name');
+      s.setField({ label: 'Roles' }, role);
+      // Neither stale drafts nor injected input may update client relationships.
+      s.wizard.values.Client = 'CloudWorks';
+      s.wizard.values.Event = ['Unwanted event'];
+      s.wizard.values.City = ['Unwanted city'];
+      s.wizard.values['Access assignment'] = { Client: 'CloudWorks', Event: [], City: [] };
+      s.save();
+      expect(s.error).toBe('');
+      const saved = s.userRow('new@example.com');
+      expect(saved.details.Client).toBe('Northstar Technologies');
+      expect(saved.details.Event).toEqual(['Northstar Roadshow']);
+      expect(saved.details.City).toEqual(['Mumbai']);
+      expect(saved.details['Access assignment']).toMatchObject({
+        Client: 'Northstar Technologies', Event: ['Northstar Roadshow'], City: ['Mumbai'],
+      });
+      expect(JSON.stringify(s.rows.Clients)).toBe(clients);
+      expect(JSON.stringify(s.rows.Contacts)).toBe(contacts);
+    }
+  });
+  it('ignores client assignment input from restored drafts and an existing-email create', () => {
+    create();
+    const user = s.userRow('new@example.com');
+    user.details.Client = 'Northstar Technologies';
+    user.details['Access assignment'].Client = 'Northstar Technologies';
+    s.openTask('Admin');
+    s.setField({ label: 'Email' }, 'new@example.com');
+    s.setField({ label: 'Roles' }, 'Account Manager');
+    s.wizard.values.Client = 'CloudWorks';
+    s.saveDraft();
+    s.cancel();
+    s.openTask('Admin');
+    expect(s.wizard.values).not.toHaveProperty('Client');
+    s.save();
+    expect(s.error).toBe('');
+    expect(s.userRow('new@example.com').details.Client).toBe('Northstar Technologies');
+    expect(s.userRow('new@example.com').details['Access assignment'].Client).toBe('Northstar Technologies');
   });
   it('validates the new identity section and restores legacy drafts without restoring removed fields', () => {
     s.openTask('Admin');
@@ -588,7 +700,7 @@ describe('Approved Platform Admin review workflows', () => {
     s.save();
     expect(s.error).toContain('already exists');
   });
-  it('disables and transfers mixed work only to qualified successors', () => {
+  it('transfers mixed work and requires a separate disable confirmation', () => {
     create();
     const user = s.userRow('new@example.com');
     const manager = s.rows.Admin.find(
@@ -603,34 +715,36 @@ describe('Approved Platform Admin review workflows', () => {
     const client = s.disableAssignments.find((item) => item.kind === 'Client')!;
     const calling = s.disableAssignments.find((item) => item.kind === 'Calling')!;
     expect(s.successorsFor(calling).some((row) => row.id === manager.id)).toBe(false);
-    s.disableSuccessors[client.id] = manager.id;
-    s.disableSuccessors[calling.id] = caller.id;
+    s.openWorkTransfer();
+    expect(s.transferSelectedWork({ [client.id]: manager.id, [calling.id]: caller.id })).toBe(true);
+    expect(s.userRow('new@example.com').values[4]).toBe('Active');
+    s.beginDisable(s.userRow('new@example.com'));
+    expect(s.disableAssignments).toEqual([]);
     s.confirmDisable();
     expect(s.error).toBe('');
     expect(s.userRow('new@example.com').values[4]).toBe('Disabled');
     expect(s.rows.Clients[0].details['Account Manager']).toBe(manager.values[0]);
     expect(s.regs[0].telecaller).toBe(caller.values[0]);
   });
-  it('flags unassigned work and allows it to be assigned later', () => {
+  it('blocks disable without detaching or flagging incomplete work', () => {
     create();
     s.regs[0].telecaller = 'New User';
     s.beginDisable(s.userRow('new@example.com'));
     s.confirmDisable();
-    expect(s.pendingAssignments.length).toBeGreaterThan(0);
-    expect(s.regs[0].telecaller).toBe('');
-    const pending = s.pendingAssignments.find((row) => row.kind === 'Calling')!;
-    create('pending-caller@example.com', ['Telecaller']);
-    const successor = s.userRow('pending-caller@example.com');
-    s.assignPending(pending, successor.id);
-    expect(s.regs[0].telecaller).toBe(successor.values[0]);
-    expect(s.pendingAssignments.some((row) => row.id === pending.id)).toBe(false);
+    expect(s.error).toContain('Transfer all active work');
+    expect(s.userRow('new@example.com').values[4]).toBe('Active');
+    expect(s.pendingAssignments).toEqual([]);
+    expect(s.regs[0].telecaller).toBe('New User');
+    s.disableTarget = null;
+    s.beginDisable(s.userRow('new@example.com'));
+    expect(s.disableAssignments.some(item => item.kind === 'Calling')).toBe(true);
   });
   it('does not commit user creation or invitation if browser persistence fails', () => {
     const count = s.rows.Admin.length;
     s.openTask('Admin');
     s.wizard.values.Name = 'Failed user';
     s.wizard.values.Email = 'failure@example.com';
-    s.wizard.values.Roles = ['DB Head'];
+    s.wizard.values.Roles = 'DB Head';
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('quota');
     });
@@ -703,7 +817,8 @@ describe('Approved Platform Admin review workflows', () => {
     const restored = TestBed.runInInjectionContext(() => new WorkspaceService());
     restored.openTask('Admin', restored.userRow(user.values[1]));
     expect(restored.wizard.values.Name).toBe(user.values[0]);
-    expect(restored.wizard.values.Event).toEqual(['Northstar Roadshow']);
+    expect(restored.wizard.values.Event).toBeUndefined();
+    expect(restored.wizard.values.City).toBeUndefined();
     expect(restored.wizard.flow.steps.map((step: { label: string }) => step.label)).toEqual([
       'Identity',
       'Roles & Assignment',
@@ -878,70 +993,19 @@ describe('Approved Platform Admin review workflows', () => {
     expect(s.prepareShare('Report', 'contact@example.com', 'One client', {}, ['Name'])).toBe(false);
     expect(s.shares).toEqual([]);
   });
-  it('shows assignment fields only for effective Assigned scope and clears them when roles change', () => {
-    for (const scope of ['All', 'Own', 'Assigned'] as const) {
-      s.openTask('RoleBuilder');
-      s.setField({ label: 'Role Name' }, scope + ' G02');
-      s.setField({ label: 'Module scopes' }, normalizeRoleScopes({}, scope));
-      s.save();
-      expect(s.error).toBe('');
-    }
-    s.openTask('Admin');
-    for (const roles of [
-      [],
-      ['Super User'],
-      ['Platform Admin'],
-      ['All G02'],
-      ['Own G02'],
-      ['Telecaller'],
-      ['All G02', 'Assigned G02'],
-    ]) {
-      s.setField({ label: 'Roles' }, roles);
-      for (const label of ['Client', 'Event', 'City']) {
-        expect(s.fieldVisible({ label })).toBe(false);
+  it('omits all assignment controls and ignores assignment input for every role scope', () => {
+    for (const role of ['DB Head', 'Event Executive', 'Super User', 'Telecaller']) {
+      s.openTask('Admin');
+      s.setField({ label: 'Roles' }, role);
+      for (const field of ['Client', 'Event', 'City']) {
+        expect(s.fieldVisible({ label: field })).toBe(false);
+        s.setField({ label: field }, ['Unwanted assignment']);
+        expect(s.wizard.values[field]).toBeUndefined();
       }
+      expect(s.fields(s.wizard.flow).map((field: any) => field.label)).toEqual(['Name', 'Email', 'Roles']);
+      expect(s.reviewSections.flatMap((section: any) => section.fields)
+        .some((field: any) => ['Client', 'Event', 'City'].includes(field.label))).toBe(false);
     }
-    s.setField({ label: 'Roles' }, ['Assigned G02']);
-    expect(s.fieldVisible({ label: 'Client' })).toBe(true);
-    expect(s.fieldVisible({ label: 'Event' })).toBe(false);
-    s.setField({ label: 'Client' }, 'Example client');
-    expect(s.fieldVisible({ label: 'Event' })).toBe(true);
-    expect(s.fieldVisible({ label: 'City' })).toBe(false);
-    s.setField({ label: 'Event' }, ['Example event']);
-    s.setField({ label: 'City' }, ['Mumbai']);
-    expect(s.fieldVisible({ label: 'City' })).toBe(true);
-    s.setField({ label: 'Roles' }, ['All G02']);
-    expect(s.wizard.values.Client).toBe('');
-    expect(s.wizard.values.Event).toEqual([]);
-    expect(s.wizard.values.City).toEqual([]);
-    expect(
-      s.reviewSections
-        .flatMap((section: any) => section.fields)
-        .some((field: any) => ['Client', 'Event', 'City'].includes(field.label)),
-    ).toBe(false);
-  });
-  it('reveals assignment fields after selecting roles, client and event', () => {
-    s.openTask('Admin');
-    s.wizard.values.Roles = ['Super User'];
-    expect(s.fieldVisible({ label: 'Client' })).toBe(false);
-    expect(s.fieldVisible({ label: 'City' })).toBe(false);
-    s.wizard.values.Roles = ['DB Head'];
-    expect(s.fieldVisible({ label: 'Client' })).toBe(true);
-    const field = s.fields(s.wizard.flow).find((field: any) => field.label === 'Event');
-    expect(s.options(field).length).toBeGreaterThan(0);
-    const event = s.rows.Events.find((row: any) => s.recordCities(row).length > 1);
-    s.setField({ label: 'Client' }, event.details.Client);
-    s.setField({ label: 'Event' }, [event.values[0]]);
-    expect(s.options({ label: 'City' })).toEqual(s.recordCities(event));
-    s.wizard.values.Roles = ['Super User'];
-    s.wizard.values.Name = 'All scope';
-    s.wizard.values.Email = 'all@example.com';
-    s.wizard.values.City = ['Mumbai'];
-    s.save();
-    expect(s.error).toBe('');
-    expect(s.userRow('all@example.com').details['Access assignment'].Client).toBe('');
-    expect(s.userRow('all@example.com').details['Access assignment'].Event).toEqual([]);
-    expect(s.userRow('all@example.com').details['Access assignment'].City).toEqual([]);
   });
   it('saves distinct city details and filters city DRF links', () => {
     s.openTask('Events');
@@ -1094,7 +1158,11 @@ describe('Approved Platform Admin review workflows', () => {
       field: 'Client',
     });
     const successor = s.userRow('successor@example.com');
-    s.disableSuccessors[s.disableAssignments[0].id] = successor.id;
+    const assignment = s.disableAssignments[0];
+    s.openWorkTransfer();
+    expect(s.transferSelectedWork({ [assignment.id]: successor.id })).toBe(true);
+    expect(s.userRow('pollock@example.com').values[4]).toBe('Active');
+    s.beginDisable(s.userRow('pollock@example.com'));
     s.confirmDisable();
     expect(s.error).toBe('');
     expect(s.userRow('pollock@example.com').values[4]).toBe('Disabled');
@@ -1104,35 +1172,37 @@ describe('Approved Platform Admin review workflows', () => {
     );
     expect(s.userRow('successor@example.com').details.Client).toBe('Test Dec 5');
   });
-  it('retains client and city context for deferred reassignment without losing history', () => {
+  it('repeats the transfer process for partial work and preserves client/city context', () => {
     create('held@example.com', ['DB Manager']);
     create('replacement@example.com', ['DB Manager']);
     const source = s.userRow('held@example.com');
-    source.details['Access assignment'] = {
-      Client: 'Test Dec 5',
-      Event: ['Review event'],
-      City: ['Mumbai'],
-    };
+    const successor = s.userRow('replacement@example.com');
+    source.details['Access assignment'] = { Client: 'Test Dec 5', Event: ['Review event'], City: ['Mumbai'] };
     const historyCount = source.history.length;
     s.beginDisable(source);
-    expect(s.disableAssignments).toHaveLength(2);
-    expect(s.disableAssignments.find((item) => item.kind === 'Event')?.cities).toEqual(['Mumbai']);
+    const client = s.disableAssignments.find(item => item.kind === 'Client')!;
+    s.openWorkTransfer();
+    expect(s.transferSelectedWork({ [client.id]: successor.id })).toBe(true);
+    expect(s.workTransferProgress?.remaining).toBe(1);
+    expect(s.userRow('held@example.com').values[4]).toBe('Active');
+    s.beginDisable(s.userRow('held@example.com'));
+    expect(s.disableAssignments).toHaveLength(1);
+    s.confirmDisable();
+    expect(s.error).toContain('Transfer all active work');
+    const event = s.disableAssignments[0];
+    expect(event.cities).toEqual(['Mumbai']);
+    s.openWorkTransfer();
+    expect(s.transferSelectedWork({ [event.id]: successor.id })).toBe(true);
+    expect(s.workTransferProgress).toMatchObject({ transferred: 2, remaining: 0 });
+    expect(s.userRow('held@example.com').values[4]).toBe('Active');
+    s.beginDisable(s.userRow('held@example.com'));
     s.confirmDisable();
     expect(s.error).toBe('');
-    expect(s.userRow('held@example.com').history).toHaveLength(historyCount + 1);
-    expect(s.userRow('held@example.com').details['Access assignment']).toMatchObject({
-      Client: '',
-      Event: [],
-      City: [],
-    });
-    const successor = s.userRow('replacement@example.com');
-    for (const item of [...s.pendingAssignments]) s.assignPending(item, successor.id);
-    expect(s.error).toBe('');
+    expect(s.userRow('held@example.com').values[4]).toBe('Disabled');
+    expect(s.userRow('held@example.com').history).toHaveLength(historyCount + 3);
     expect(s.pendingAssignments).toHaveLength(0);
     expect(s.userRow('replacement@example.com').details['Access assignment']).toMatchObject({
-      Client: 'Test Dec 5',
-      Event: ['Review event'],
-      City: ['Mumbai'],
+      Client: 'Test Dec 5', Event: ['Review event'], City: ['Mumbai'],
     });
   });
   it('detects legacy top-level access and excludes successors assigned to another client', () => {
@@ -1160,8 +1230,8 @@ describe('Approved Platform Admin review workflows', () => {
     s.regs[0].telecaller = 'New User';
     s.beginDisable(s.userRow('new@example.com'));
     const assignment = s.disableAssignments.find((item) => item.kind === 'Calling')!;
-    s.disableSuccessors[assignment.id] = s.userRow(auth.session.email).id;
-    s.confirmDisable();
+    s.openWorkTransfer();
+    s.transferSelectedWork({ [assignment.id]: s.userRow(auth.session.email).id });
     expect(s.error).toContain('qualified');
     expect(s.userRow('new@example.com').values[4]).toBe('Active');
     expect(s.regs[0].telecaller).toBe('New User');

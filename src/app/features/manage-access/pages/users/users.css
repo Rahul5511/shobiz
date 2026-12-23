@@ -7,6 +7,39 @@
   gap: 12px;
   margin-bottom: 12px;
 }
+.transfer-snackbar {
+  position: fixed;
+  z-index: 100;
+  inset-inline-end: max(24px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  width: min(560px, calc(100vw - 48px));
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.transfer-snackbar[data-tone] {
+  background: var(--ngage-background-brand);
+  color: var(--ngage-palette-primary-white);
+}
+.transfer-snackbar button[ngageAlertAction],
+.transfer-snackbar button[ngageAlertAction]:hover:not(:disabled),
+.transfer-snackbar button[ngageAlertAction]:active:not(:disabled) {
+  color: inherit;
+  border-color: currentColor;
+  background: transparent;
+}
+.transfer-snackbar button[ngageAlertAction]:focus-visible {
+  outline-color: currentColor;
+}
+@media (max-width: 480px) {
+  .transfer-snackbar {
+    inset-inline-end: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: calc(100vw - 24px);
+    padding: 16px;
+  }
+}
 ul {
   padding-left: 20px;
 }

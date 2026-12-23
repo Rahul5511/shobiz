@@ -6,48 +6,31 @@
 >
   <header class="dialog-header">
     <h2 id="disable-title">Disable {{ s.disableTarget?.values[0] }}</h2>
-    <p id="disable-description">Review assigned work before disabling this login.</p>
+    <p id="disable-description">
+      @if (s.disableAssignments.length) {
+        Transfer all active work before disabling this user.
+      } @else {
+        This user has no active assignments. Confirm to disable their login.
+      }
+    </p>
   </header>
   <div class="dialog-body">
-    <ul class="assignment-list">
-      @for (item of s.disableAssignments; track item.id) {
-        <li class="assignment-item">
-          <p class="assignment-title">{{ item.kind }}: {{ item.title }}</p>
-          @if (item.cities?.length) {
-            <p class="assignment-cities">Cities: {{ item.cities?.join(', ') }}</p>
-          }
-          <label class="assignment-field">
-            <span>Reassign this item</span>
-            <select
-              [ngModel]="s.disableSuccessors[item.id] || ''"
-              (ngModelChange)="s.disableSuccessors[item.id] = $event"
-              ngageInput
-            >
-              <option value="">Use bulk choice, or leave unassigned and flag</option>
-              @for (user of s.successorsFor(item); track user.id) {
-                <option [value]="user.id">
-                  {{ user.values[0] }} - {{ s.roleLabels(user.details.Roles) }}
-                </option>
-              }
-            </select>
-          </label>
-        </li>
-      } @empty {
-        <li class="empty-assignments">No linked clients, events or calling records.</li>
-      }
-    </ul>
     @if (s.disableAssignments.length) {
-      <label class="assignment-field bulk-field">
-        <span>Bulk successor (qualified for all held work)</span>
-        <select [(ngModel)]="s.disableSuccessor" ngageInput>
-          <option value="">Leave unassigned and flag</option>
-          @for (user of s.successors; track user.id) {
-            <option [value]="user.id">{{ user.values[0] }}</option>
-          }
-        </select>
-      </label>
+      <p class="assignment-title">
+        {{ s.disableAssignments.length }} active assignment{{
+          s.disableAssignments.length === 1 ? '' : 's'
+        }}
+        remaining
+      </p>
+      <p class="assignment-help">
+        Choose a receiving user for each assignment on the Clients and Events tabs. Calling work is
+        included under Events.
+      </p>
+      <p class="assignment-help">
+        The user will stay active. Return here and click Disable again after all work has been
+        transferred.
+      </p>
     }
-    <p class="assignment-help">Unassigned work stays flagged until an administrator assigns it.</p>
     @if (s.error) {
       <p class="dialog-error" role="alert">{{ s.error }}</p>
     }
@@ -56,6 +39,12 @@
     <button type="button" (click)="s.disableTarget = null" ngageButton variant="border">
       Cancel
     </button>
-    <button type="button" (click)="s.confirmDisable()" ngageButton>Confirm disable</button>
+    @if (s.disableAssignments.length) {
+      <button type="button" (click)="s.openWorkTransfer()" ngageButton>
+        Transfer / Reassign Work
+      </button>
+    } @else {
+      <button type="button" (click)="s.confirmDisable()" ngageButton>Confirm disable</button>
+    }
   </footer>
 </dialog>

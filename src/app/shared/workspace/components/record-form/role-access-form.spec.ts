@@ -220,9 +220,30 @@ describe('Role access form', () => {
       expect(root.textContent).not.toContain('Access preview');
       expect(root.textContent).not.toContain('Access combines all selected roles');
       expect(root.textContent).toContain('Roles');
+      expect(root.querySelector('select[id="Roles"]')).not.toBeNull();
+      expect(root.querySelector('[id="Client"]')).toBeNull();
+      expect(root.querySelector('label[for="Client"]')).toBeNull();
       expect(root.querySelectorAll('app-data-table')).toHaveLength(0);
       fixture.destroy();
     }
+  });
+  it('preselects the saved role and replaces the selection through the native dropdown', async () => {
+    const row = s.rows.Admin.find((row: any) => row.details.Roles?.length === 1)!;
+    s.openTask('Admin', row);
+    s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Roles & Assignment');
+    const fixture = TestBed.createComponent(RecordFormComponent);
+    await fixture.whenStable();
+    const select = fixture.nativeElement.querySelector('select[id="Roles"]') as HTMLSelectElement;
+    expect(select.multiple).toBe(false);
+    expect(select.required).toBe(true);
+    expect(select.selectedOptions[0].textContent?.trim()).toBe(s.labelRole(row.details.Roles[0]));
+    const next = Array.from(select.options).find(option => option.textContent?.trim() === s.labelRole('DB Head'))!;
+    select.value = next.value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await fixture.whenStable();
+    expect(s.wizard.values.Roles).toBe('DB Head');
+    expect(select.selectedOptions).toHaveLength(1);
+    fixture.destroy();
   });
   it('renders grouped PII radios and changes the selected module only', async () => {
     s.openTask('RoleBuilder');
@@ -336,47 +357,26 @@ describe('Role access form', () => {
     s.openTask('RoleBuilder');
     expect(Object.keys(s.roleModuleExpanded)).toHaveLength(0);
   });
-  it('reveals assignment fields in order and clears dependent selections', () => {
-    s.openTask('Admin');
-    expect(s.fieldVisible({ label: 'Client' })).toBe(false);
-    s.setField({ label: 'Roles' }, ['DB Head']);
-    expect(s.fieldVisible({ label: 'Client' })).toBe(true);
-    expect(s.fieldVisible({ label: 'Event' })).toBe(false);
-    s.setField({ label: 'Client' }, 'Northstar Technologies');
-    expect(s.fieldVisible({ label: 'Event' })).toBe(true);
-    expect(s.fieldVisible({ label: 'City' })).toBe(false);
-    s.setField({ label: 'Event' }, ['Northstar Roadshow']);
-    expect(s.fieldVisible({ label: 'City' })).toBe(true);
-    s.setField({ label: 'City' }, ['Mumbai']);
-    s.setField({ label: 'Client' }, 'CloudWorks');
-    expect([s.wizard.values.Event].flat().filter(Boolean)).toEqual([]);
-    expect(s.wizard.values.City).toEqual([]);
-    expect(
-      s.fields(s.wizard.flow).some((field: any) => ['Country', 'State'].includes(field.label)),
-    ).toBe(false);
-  });
-  it('uses searchable dropdowns for user roles, events and cities and preserves assignment resets', async () => {
-    s.openTask('Admin');
-    s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Roles & Assignment');
-    s.setField({ label: 'Roles' }, ['DB Head']);
-    s.setField({ label: 'Client' }, 'Northstar Technologies');
-    s.setField({ label: 'Event' }, ['Northstar Roadshow']);
-    s.setField({ label: 'City' }, ['Mumbai']);
-    const fixture = TestBed.createComponent(RecordFormComponent);
-    await fixture.whenStable();
-    const root = fixture.nativeElement as HTMLElement;
-    expect(root.querySelectorAll('select[multiple]')).toHaveLength(0);
-    for (const label of ['Roles', 'Event', 'City']) {
-      expect(root.querySelector(`button[id="${label}"]`)).not.toBeNull();
+  it('shows only role selection in create and edit even after selecting an assigned role', async () => {
+    for (const row of [null, s.rows.Admin[0]]) {
+      s.openTask('Admin', row);
+      s.wizard.step = s.wizard.flow.steps.findIndex((step: any) => step.label === 'Roles & Assignment');
+      const fixture = TestBed.createComponent(RecordFormComponent);
+      await fixture.whenStable();
+      const root = fixture.nativeElement as HTMLElement;
+      for (const role of ['DB Head', 'Event Executive', 'Super User']) {
+        s.setField({ label: 'Roles' }, role);
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        expect(root.querySelector('select[id="Roles"]')).not.toBeNull();
+        for (const field of ['Client', 'Event', 'City']) {
+          expect(root.querySelector(`[id="${field}"]`)).toBeNull();
+          expect(root.querySelector(`label[for="${field}"]`)).toBeNull();
+        }
+        expect(root.querySelector('app-workspace-multi-select')).toBeNull();
+      }
+      fixture.destroy();
     }
-    expect(root.querySelector('select[id="Client"]')).not.toBeNull();
-    s.setField({ label: 'Client' }, 'CloudWorks');
-    fixture.changeDetectorRef.markForCheck();
-    await fixture.whenStable();
-    expect([s.wizard.values.Event].flat().filter(Boolean)).toEqual([]);
-    expect(s.wizard.values.City).toEqual([]);
-    expect(root.querySelector('button[id="Event"]')?.textContent).toContain('Select event');
-    fixture.destroy();
   });
   it('shows PII, delegation and access summary in Review and offers both warning actions', () => {
     s.openTask('RoleBuilder');

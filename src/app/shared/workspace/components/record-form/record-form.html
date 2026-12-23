@@ -581,7 +581,24 @@
                     </div>
                   }
                   @default {
-                    @if (w.key === 'Events' && f.label === 'Target Audience') {
+                    @if (['Admin', 'UserRoleGrant'].includes(w.key) && f.label === 'Roles') {
+                      <select
+                        ngageInput
+                        [id]="f.label"
+                        [required]="f.required"
+                        [disabled]="s.locked(f)"
+                        [ngModel]="w.values[f.label]"
+                        (ngModelChange)="s.setField(f, $event)"
+                      >
+                        <option value="">Select role</option>
+                        @for (role of s.options(f); track role) {
+                          <option [ngValue]="role">{{ s.optionLabel(f, role) }}</option>
+                        }
+                      </select>
+                      @if (!s.options(f).length) {
+                        <small>{{ s.optionHint(f) }}</small>
+                      }
+                    } @else if (w.key === 'Events' && f.label === 'Target Audience') {
                       <app-workspace-multi-select
                         [controlId]="f.label"
                         [label]="f.label"
@@ -610,7 +627,7 @@
                     } @else if (
                       (['Admin', 'UserRoleGrant'].includes(w.key) &&
                         f.multi &&
-                        ['Roles', 'Event', 'City'].includes(f.label)) ||
+                        ['Event', 'City'].includes(f.label)) ||
                       (w.key === 'Assignment' &&
                         f.multi &&
                         ['Managers', 'District', 'City'].includes(f.label))

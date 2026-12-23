@@ -15,13 +15,14 @@ export interface UserSearchParams {
 export interface CreateUserRequest {
   readonly email: string;
   readonly name: string;
-  readonly roleIds: readonly string[];
+  /** Existing API array format, containing exactly one selected role. */
+  readonly roleIds: readonly [string];
 }
 
 export interface UpdateUserRequest {
   readonly name: string;
   /** Replaces the platform roles; PLATFORM_ADMIN remains unchanged. */
-  readonly roleIds: readonly string[];
+  readonly roleIds: readonly [string];
 }
 
 export interface ChangeUserStatusRequest {

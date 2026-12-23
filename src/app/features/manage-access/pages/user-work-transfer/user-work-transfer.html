@@ -1,0 +1,142 @@
+<div class="page-title">
+  <div>
+    <span class="eyebrow">Manage Access / Users</span>
+    <h1>Transfer / Reassign Work</h1>
+    <p>
+      Move active assignments from {{ s.workTransferUser?.values[0] || 'this user' }} to qualified
+      receiving users.
+    </p>
+  </div>
+  <button
+    type="button"
+    ngageButton
+    variant="border"
+    (click)="s.returnToUsers()"
+    [disabled]="saving()"
+  >
+    Back to Users
+  </button>
+</div>
+@if (s.workTransferUser; as user) {
+  <section class="card transfer-card" aria-labelledby="work-transfer-title">
+    <header class="transfer-header">
+      <div>
+        <h2 id="work-transfer-title">{{ user.values[0] }}</h2>
+        <p>{{ s.roleLabels(user.details?.Roles || []) }}</p>
+      </div>
+      <ngage-tag tone="info">{{ s.workTransferAssignments.length }} remaining</ngage-tag>
+    </header>
+    <ngage-alert tone="info" [dismissible]="false">
+      The user remains active. After transferring all work, return to Users, click Disable again and
+      confirm.
+    </ngage-alert>
+    <div class="work-tabs" role="tablist" aria-label="Assignment type" (keydown)="onTabKey($event)">
+      <button
+        #workTab
+        id="work-clients-tab"
+        type="button"
+        role="tab"
+        aria-controls="work-assignment-panel"
+        [attr.aria-selected]="tab() === 'clients'"
+        [attr.tabindex]="tab() === 'clients' ? 0 : -1"
+        (click)="tab.set('clients')"
+      >
+        Clients <span>{{ clients.length }}</span>
+      </button>
+      <button
+        #workTab
+        id="work-events-tab"
+        type="button"
+        role="tab"
+        aria-controls="work-assignment-panel"
+        [attr.aria-selected]="tab() === 'events'"
+        [attr.tabindex]="tab() === 'events' ? 0 : -1"
+        (click)="tab.set('events')"
+      >
+        Events <span>{{ events.length }}</span>
+      </button>
+    </div>
+    <section
+      class="work-panel"
+      role="tabpanel"
+      tabindex="0"
+      id="work-assignment-panel"
+      [attr.aria-labelledby]="tab() === 'clients' ? 'work-clients-tab' : 'work-events-tab'"
+    >
+      @if (tab() === 'events') {
+        <p class="panel-hint">Includes event access, manager assignments and calling work.</p>
+      }
+      @for (item of assignments; track item.id) {
+        <article class="work-item">
+          <div class="work-context">
+            <h3>{{ item.title }}</h3>
+            <p>{{ assignmentType(item) }}</p>
+            @if (item.client && item.kind !== 'Client') {
+              <p>Client: {{ item.client }}</p>
+            }
+            @if (item.cities?.length) {
+              <p>Cities: {{ item.cities?.join(', ') }}</p>
+            }
+          </div>
+          <div class="receiver-field">
+            <label [for]="'receiver-' + item.id">Receiving user for {{ item.title }}</label>
+            <select
+              ngageInput
+              [id]="'receiver-' + item.id"
+              [disabled]="saving()"
+              [ngModel]="choices()[item.id] || ''"
+              (ngModelChange)="receiver(item, $event)"
+              [attr.aria-describedby]="'receiver-hint-' + item.id"
+            >
+              <option value="">Keep with current user</option>
+              @for (receiver of s.successorsFor(item); track receiver.id) {
+                <option [value]="receiver.id">
+                  {{ receiver.values[0] }} — {{ s.roleLabels(receiver.details?.Roles || []) }} ({{
+                    receiver.values[1]
+                  }})
+                </option>
+              }
+            </select>
+            <small [id]="'receiver-hint-' + item.id">
+              @if (!s.successorsFor(item).length) {
+                No qualified active receiving user is available. This assignment will remain with
+                {{ user.values[0] }}.
+              } @else {
+                Unselected assignments remain with {{ user.values[0] }}.
+              }
+            </small>
+          </div>
+        </article>
+      } @empty {
+        <div class="empty-work" role="status">
+          <h3>No active {{ tab() === 'clients' ? 'client' : 'event or calling' }} assignments</h3>
+          <p>
+            {{
+              s.workTransferAssignments.length
+                ? 'Check the other tab for remaining work.'
+                : 'All active work has been transferred. Return to Users to disable this user.'
+            }}
+          </p>
+        </div>
+      }
+    </section>
+    @if (s.error) {
+      <p class="transfer-error" role="alert">{{ s.error }}</p>
+    }
+    <footer class="transfer-footer">
+      <p role="status">{{ selectedCount }} selected across both tabs</p>
+      <button
+        type="button"
+        ngageButton
+        (click)="save()"
+        [disabled]="saving() || !selectedCount || user.values[4] !== 'Active'"
+      >
+        {{ saving() ? 'Saving transfers…' : 'Save selected transfers' }}
+      </button>
+    </footer>
+  </section>
+} @else {
+  <ngage-alert tone="negative" [dismissible]="false"
+    >This user is no longer available. Return to Users and select an active user.</ngage-alert
+  >
+}

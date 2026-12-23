@@ -16,6 +16,7 @@ import { ClientsPage } from '../../features/clients/clients';
 import { EventsPage, RegistrationQrPage } from '../../features/events/events';
 import {
   UsersPage,
+  UserWorkTransferPage,
   RolesAndPermissionsPage,
   RolePermissionsPage,
   UserCredentialsRoleAssignmentPage,
@@ -67,6 +68,7 @@ import { IconComponent } from '../../shared/components/platform-admin/ui.compone
     ClientsPage,
     EventsPage,
     UsersPage,
+    UserWorkTransferPage,
     RolesAndPermissionsPage,
     RolePermissionsPage,
     UserCredentialsRoleAssignmentPage,
