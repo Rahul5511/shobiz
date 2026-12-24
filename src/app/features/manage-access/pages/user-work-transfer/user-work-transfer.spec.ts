@@ -189,13 +189,15 @@ describe('Transfer work before disabling a user', () => {
     expect(root.querySelector('[role="tab"]')).toBeNull();
     expect(
       Array.from(root.querySelectorAll('thead th')).map((cell) => cell.textContent?.trim()),
-    ).toEqual(['Event name', 'Client', 'Receiving user']);
+    ).toEqual(['Event name', 'Client', 'Data count', 'Receiving user']);
     const rows = root.querySelectorAll<HTMLTableRowElement>('tbody tr');
     expect(rows).toHaveLength(3);
     expect(rows[0].cells[0].textContent).toContain('No event');
     expect(rows[0].cells[1].textContent).toContain('Client One');
+    expect(rows[0].cells[2].textContent).toContain('Not applicable');
     expect(rows[2].cells[0].textContent).toContain('Open Event');
     expect(rows[2].cells[1].textContent).toContain('Client One');
+    expect(rows[2].cells[2].textContent?.trim()).toBe('0');
     const selects = root.querySelectorAll<HTMLSelectElement>('select');
     expect(Array.from(selects[0].options).some((option) => option.value === 'source')).toBe(false);
     selects[0].value = 'alice';
@@ -230,8 +232,48 @@ describe('Transfer work before disabling a user', () => {
     for (const item of page.assignments.filter(
       (item) => item.kind === 'Calling' || item.entity === 'Assignment',
     )) {
-      expect(page.assignmentContext(item)).toEqual({ event: 'Open Event', client: 'Client One' });
+      expect(page.assignmentContext(item)).toEqual({
+        event: 'Open Event',
+        client: 'Client One',
+        dataCount: 1,
+      });
     }
+    fixture.destroy();
+  });
+
+  it('counts all event audience records independently of caller, registration status and other events', async () => {
+    s.regs = [
+      { id: 'one', event: 'Open Event', telecaller: 'Source User', registered: true },
+      { id: 'two', event: 'Open Event', telecaller: 'Calling Receiver', registered: false },
+      { id: 'other', event: 'Another Event', telecaller: 'Source User', registered: true },
+    ];
+    s.rows.Assignment = [
+      {
+        id: 'manager-work',
+        values: ['Manager work'],
+        details: { Event: 'Open Event', Managers: ['Source User'] },
+      },
+    ];
+    begin();
+    const fixture = TestBed.createComponent(UserWorkTransferPage);
+    await fixture.whenStable();
+    const page = fixture.componentInstance;
+    for (const item of page.assignments.filter(
+      (item) => page.assignmentContext(item).event === 'Open Event',
+    )) {
+      expect(page.assignmentContext(item).dataCount).toBe(2);
+    }
+    const rows = fixture.nativeElement.querySelectorAll(
+      'tbody tr',
+    ) as NodeListOf<HTMLTableRowElement>;
+    const eventRows = Array.from(rows).filter((row) =>
+      row.cells[0].textContent?.includes('Open Event'),
+    );
+    expect(eventRows).toHaveLength(3);
+    expect(eventRows.every((row) => row.cells[2].textContent?.trim() === '2')).toBe(true);
+    s.regs.push({ id: 'three', event: 'Open Event', registered: false });
+    fixture.changeDetectorRef.detectChanges();
+    expect(eventRows.every((row) => row.cells[2].textContent?.trim() === '3')).toBe(true);
     fixture.destroy();
   });
 

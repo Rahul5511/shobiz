@@ -45,6 +45,13 @@
               <tr>
                 <th scope="col">Event name</th>
                 <th scope="col">Client</th>
+                <th
+                  scope="col"
+                  class="data-count"
+                  title="Total audience/registration records in the event"
+                >
+                  Data count
+                </th>
                 <th scope="col">Receiving user</th>
               </tr>
             </thead>
@@ -60,6 +67,13 @@
                     }
                   </td>
                   <td>{{ context.client }}</td>
+                  <td class="data-count">
+                    @if (context.dataCount !== null) {
+                      {{ context.dataCount | number }}
+                    } @else {
+                      <span class="sr-only">Not applicable</span><span aria-hidden="true">—</span>
+                    }
+                  </td>
                   <td>
                     <div class="receiver-field">
                       <label class="sr-only" [for]="'receiver-' + item.id">

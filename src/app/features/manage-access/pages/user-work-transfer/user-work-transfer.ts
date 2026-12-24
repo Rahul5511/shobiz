@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NgageAlert, NgageButton, NgageInput, NgageTag } from '../../../../shared/design-system';
 import { WorkspaceService } from '../../../../shared/workspace/data-access/workspace.service';
@@ -8,7 +9,7 @@ import { RelatedAssignment } from '../../../../shared/workspace/models/review.mo
   selector: 'app-user-work-transfer-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [FormsModule, NgageAlert, NgageButton, NgageInput, NgageTag],
+  imports: [DecimalPipe, FormsModule, NgageAlert, NgageButton, NgageInput, NgageTag],
   templateUrl: './user-work-transfer.html',
   styleUrl: './user-work-transfer.css',
 })
@@ -20,8 +21,13 @@ export class UserWorkTransferPage {
     return this.s.workTransferAssignments;
   }
 
-  assignmentContext(item: RelatedAssignment): { event: string; client: string } {
-    if (item.kind === 'Client') return { event: 'No event', client: item.client || item.title };
+  assignmentContext(item: RelatedAssignment): {
+    event: string;
+    client: string;
+    dataCount: number | null;
+  } {
+    if (item.kind === 'Client')
+      return { event: 'No event', client: item.client || item.title, dataCount: null };
     const record =
       item.entity === 'registrants'
         ? this.s.regs.find((row) => row.id === item.recordId)
@@ -33,6 +39,7 @@ export class UserWorkTransferPage {
     const event = this.s.rows.Events.find((row: any) => row.values[0] === eventName);
     return {
       event: eventName || 'Event not specified',
+      dataCount: eventName ? this.s.regs.filter((row) => row.event === eventName).length : null,
       client:
         item.client ||
         event?.details?.Client ||
