@@ -699,7 +699,7 @@ describe('Approved Platform Admin review workflows', () => {
     s.save();
     expect(s.error).toContain('already exists');
   });
-  it('transfers mixed work and requires a separate disable confirmation', () => {
+  it('transfers selected client work and queues unchecked calling work in the disable modal', () => {
     create();
     const user = s.userRow('new@example.com');
     const manager = s.rows.Admin.find(
@@ -714,16 +714,12 @@ describe('Approved Platform Admin review workflows', () => {
     const client = s.disableAssignments.find((item) => item.kind === 'Client')!;
     const calling = s.disableAssignments.find((item) => item.kind === 'Calling')!;
     expect(s.successorsFor(calling).some((row) => row.id === manager.id)).toBe(false);
-    s.openWorkTransfer();
-    expect(s.transferSelectedWork({ [client.id]: manager.id, [calling.id]: caller.id })).toBe(true);
-    expect(s.userRow('new@example.com').values[4]).toBe('Active');
-    s.beginDisable(s.userRow('new@example.com'));
-    expect(s.disableAssignments).toEqual([]);
-    s.confirmDisable();
+    s.confirmDisable({ receiverId: manager.id, assignmentIds: [client.id], transferAddedUsers: false, reason: '' });
     expect(s.error).toBe('');
     expect(s.userRow('new@example.com').values[4]).toBe('Disabled');
     expect(s.rows.Clients[0].details['Account Manager']).toBe(manager.values[0]);
-    expect(s.regs[0].telecaller).toBe(caller.values[0]);
+    expect(s.regs[0].telecaller).toBe('');
+    expect(s.pendingAssignments).toEqual([expect.objectContaining({ id: calling.id })]);
   });
   it('blocks disable without detaching or flagging incomplete work', () => {
     create();
@@ -1176,11 +1172,7 @@ describe('Approved Platform Admin review workflows', () => {
     });
     const successor = s.userRow('successor@example.com');
     const assignment = s.disableAssignments[0];
-    s.openWorkTransfer();
-    expect(s.transferSelectedWork({ [assignment.id]: successor.id })).toBe(true);
-    expect(s.userRow('pollock@example.com').values[4]).toBe('Active');
-    s.beginDisable(s.userRow('pollock@example.com'));
-    s.confirmDisable();
+    s.confirmDisable({ receiverId: successor.id, assignmentIds: [assignment.id], transferAddedUsers: false, reason: '' });
     expect(s.error).toBe('');
     expect(s.userRow('pollock@example.com').values[4]).toBe('Disabled');
     expect(s.userRow('pollock@example.com').details['Access assignment'].Client).toBe('');
@@ -1189,7 +1181,7 @@ describe('Approved Platform Admin review workflows', () => {
     );
     expect(s.userRow('successor@example.com').details.Client).toBe('Test Dec 5');
   });
-  it('repeats the transfer process for partial work and preserves client/city context', () => {
+  it('transfers client and event access together and preserves client/city context', () => {
     create('held@example.com', ['DB Manager']);
     create('replacement@example.com', ['DB Manager']);
     const source = s.userRow('held@example.com');
@@ -1197,23 +1189,8 @@ describe('Approved Platform Admin review workflows', () => {
     source.details['Access assignment'] = { Client: 'Test Dec 5', Event: ['Review event'], City: ['Mumbai'] };
     const historyCount = source.history.length;
     s.beginDisable(source);
-    const client = s.disableAssignments.find(item => item.kind === 'Client')!;
-    s.openWorkTransfer();
-    expect(s.transferSelectedWork({ [client.id]: successor.id })).toBe(true);
-    expect(s.workTransferProgress?.remaining).toBe(1);
-    expect(s.userRow('held@example.com').values[4]).toBe('Active');
-    s.beginDisable(s.userRow('held@example.com'));
-    expect(s.disableAssignments).toHaveLength(1);
-    s.confirmDisable();
-    expect(s.error).toContain('Transfer all active work');
-    const event = s.disableAssignments[0];
-    expect(event.cities).toEqual(['Mumbai']);
-    s.openWorkTransfer();
-    expect(s.transferSelectedWork({ [event.id]: successor.id })).toBe(true);
-    expect(s.workTransferProgress).toMatchObject({ transferred: 2, remaining: 0 });
-    expect(s.userRow('held@example.com').values[4]).toBe('Active');
-    s.beginDisable(s.userRow('held@example.com'));
-    s.confirmDisable();
+    expect(s.disableAssignments.find(item => item.kind === 'Event')?.cities).toEqual(['Mumbai']);
+    s.confirmDisable({ receiverId: successor.id, assignmentIds: s.disableAssignments.map(item => item.id), transferAddedUsers: false, reason: '' });
     expect(s.error).toBe('');
     expect(s.userRow('held@example.com').values[4]).toBe('Disabled');
     expect(s.userRow('held@example.com').history).toHaveLength(historyCount + 3);
@@ -1247,8 +1224,7 @@ describe('Approved Platform Admin review workflows', () => {
     s.regs[0].telecaller = 'New User';
     s.beginDisable(s.userRow('new@example.com'));
     const assignment = s.disableAssignments.find((item) => item.kind === 'Calling')!;
-    s.openWorkTransfer();
-    s.transferSelectedWork({ [assignment.id]: s.userRow(auth.session.email).id });
+    s.confirmDisable({ receiverId: s.userRow(auth.session.email).id, assignmentIds: [assignment.id], transferAddedUsers: false, reason: '' });
     expect(s.error).toContain('qualified');
     expect(s.userRow('new@example.com').values[4]).toBe('Active');
     expect(s.regs[0].telecaller).toBe('New User');

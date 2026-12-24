@@ -59,3 +59,24 @@ button:focus-visible {
 .body {
   padding: var(--ngage-space-6);
 }
+:host(.scroll-body[open]) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+:host(.scroll-body) header {
+  flex: 0 0 auto;
+}
+:host(.scroll-body) .body {
+  min-height: 0;
+  overflow-y: auto;
+}
+@media (max-height: 360px) {
+  :host(.scroll-body[open]) {
+    overflow: auto;
+  }
+  :host(.scroll-body) .body {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+}

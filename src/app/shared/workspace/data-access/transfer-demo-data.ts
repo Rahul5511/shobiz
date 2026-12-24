@@ -72,3 +72,32 @@ export function addTransferDemoData(rows: any, configs: any): boolean {
   configs.transferPortfolioDemoV1 = true;
   return true;
 }
+
+/** Separate migration also covers portfolios saved before the added-user handover UI. */
+export function addUserHandoverDemoData(rows: any, configs: any): boolean {
+  if (configs.transferAddedUsersDemoV1) return false;
+  const source = rows.Admin?.find(
+    (row: any) => row.id === 'Admin-1' && row.values[1] === 'asha@example.com',
+  );
+  if (!source || source.values[4] !== 'Active') return false;
+
+  for (const [key, name, role] of [
+    ['maya-desai', 'Maya Desai', 'Event Executive'],
+    ['kabir-shah', 'Kabir Shah', 'Telecaller'],
+    ['tara-iyer', 'Tara Iyer', 'DB Manager'],
+  ]) {
+    const id = 'transfer-demo-added-user-' + key;
+    const email = key + '@example.com';
+    if (rows.Admin.some((row: any) => row.id === id || row.values[1] === email)) continue;
+    rows.Admin.push({
+      id,
+      flow: 'Admin',
+      values: [name, email, role, 'Assigned', 'Active'],
+      details: { Name: name, Email: email, Roles: [role] },
+      addedBy: source.values[1],
+      history: [],
+    });
+  }
+  configs.transferAddedUsersDemoV1 = true;
+  return true;
+}

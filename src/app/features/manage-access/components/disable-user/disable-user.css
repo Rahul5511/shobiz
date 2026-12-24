@@ -2,140 +2,135 @@
   display: contents;
 }
 dialog {
-  box-sizing: border-box;
-  position: fixed;
-  inset: 0;
-  margin: auto;
-  width: min(560px, calc(100vw - 32px));
-  max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 32px);
-  max-height: calc(100dvh - 32px);
-  padding: 0;
-  overflow: hidden;
-  background: var(--ngage-background-primary);
-  color: var(--ngage-content-primary);
+  width: min(480px, calc(100vw - 32px));
   border: 1px solid var(--ngage-border-tertiary);
-  border-radius: 12px;
-}
-dialog[open] {
-  display: flex;
-  flex-direction: column;
-}
-dialog::backdrop {
-  background: #0008;
-}
-.dialog-header,
-.dialog-footer {
-  flex: 0 0 auto;
-  padding: 20px 24px;
-}
-.dialog-header {
-  border-bottom: 1px solid var(--ngage-border-tertiary);
-}
-.dialog-header h2 {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.dialog-header p {
-  margin: 8px 0 0;
-  color: var(--ngage-content-secondary);
-}
-.dialog-body {
-  min-height: 0;
-  min-width: 0;
+  border-radius: 16px;
   overflow: auto;
-  padding: 20px 24px;
+  box-shadow: var(--ngage-shadow-l2);
 }
-.assignment-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+form {
   display: grid;
   gap: 16px;
-}
-.assignment-item {
   min-width: 0;
-  padding: 16px;
-  border: 1px solid var(--ngage-border-tertiary);
-  border-radius: 8px;
 }
-.assignment-title {
-  margin: 0 0 12px;
+.user-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--ngage-border-tertiary);
+  border-radius: 10px;
+}
+.user-details {
+  min-width: 0;
+  flex: 1;
+}
+.user-details p,
+.hint,
+.work-option small {
+  margin: 4px 0 0;
+  color: var(--ngage-content-secondary);
+  font-size: var(--ngage-text-s-size);
+  line-height: var(--ngage-text-s-line-height);
+  overflow-wrap: anywhere;
+}
+strong,
+h3 {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.assignment-cities {
-  margin: 0 0 12px;
-  color: var(--ngage-content-secondary);
-  overflow-wrap: anywhere;
+.handover {
+  padding: 16px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ngage-content-primary) 4%, var(--ngage-background-primary));
 }
-.assignment-field {
+h3 {
+  margin: 0 0 8px;
+  font-size: var(--ngage-text-m-size);
+}
+.receiver-field,
+.reason-field {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
   gap: 8px;
   min-width: 0;
-  margin: 0;
 }
-.assignment-field > span {
-  overflow-wrap: anywhere;
+.receiver-field {
+  margin-top: 16px;
 }
-.assignment-field select {
+.receiver-field > span,
+.reason-field > span {
+  font-weight: 500;
+}
+select,
+input[ngageInput] {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  max-width: 100%;
+  min-height: 44px;
 }
-.bulk-field {
-  margin-top: 20px;
+.required,
+.dialog-error {
+  color: var(--ngage-content-negative);
 }
-.assignment-help,
-.empty-assignments {
-  color: var(--ngage-content-secondary);
+.work-options {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.work-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  min-width: 0;
+}
+.work-option input {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+.work-option span {
+  min-width: 0;
+}
+.work-option small {
+  display: block;
+}
+.disable-warning {
+  margin: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--ngage-border-brand);
+  color: var(--ngage-content-primary);
+  font-size: var(--ngage-text-s-size);
+  line-height: var(--ngage-text-s-line-height);
   overflow-wrap: anywhere;
 }
-.assignment-help {
-  margin: 16px 0 0;
-}
 .dialog-error {
-  margin: 16px 0 0;
+  margin: 0;
   overflow-wrap: anywhere;
 }
 .dialog-footer {
   display: flex;
+  flex: 0 0 auto;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 12px;
+  padding: 16px 24px;
   border-top: 1px solid var(--ngage-border-tertiary);
 }
 .dialog-footer button {
   min-height: 44px;
-  white-space: nowrap;
 }
-@media (max-width: 480px) {
-  .dialog-header,
-  .dialog-body,
+@media (max-width: 400px) {
+  .handover {
+    padding: 12px;
+  }
+  .user-summary {
+    flex-wrap: wrap;
+  }
   .dialog-footer {
     padding: 16px;
   }
-  .assignment-item {
-    padding: 12px;
-  }
-  .dialog-footer {
-    flex-direction: column-reverse;
-    gap: 8px;
-  }
   .dialog-footer button {
-    width: 100%;
-  }
-}
-
-/* Short viewports and high zoom need one scroll region so the body cannot collapse. */
-@media (max-height: 360px) {
-  dialog {
-    overflow: auto;
-  }
-  .dialog-body {
-    flex: 0 0 auto;
-    overflow: visible;
+    flex: 1;
   }
 }

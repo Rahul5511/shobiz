@@ -17,7 +17,11 @@ import { NgageIcon } from './icon';
   selector: 'dialog[ngageModal]',
   imports: [NgageIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.aria-label]': 'heading', '[attr.aria-modal]': 'true' },
+  host: {
+    '[attr.aria-label]': 'heading',
+    '[attr.aria-modal]': 'true',
+    '[class.scroll-body]': 'scrollBody',
+  },
   template: `
     <header>
       <div class="titles">
@@ -39,6 +43,8 @@ export class NgageModal implements AfterViewInit, OnChanges, OnDestroy {
   @Input({ required: true }) heading = '';
   @Input() description = '';
   @Input() isOpen = false;
+  /** Keep header and projected footer visible while long form content scrolls. */
+  @Input() scrollBody = false;
   @Input() closeLabel = 'Close dialog';
   readonly closeRequested = output<void>();
   private readonly element = inject<ElementRef<HTMLDialogElement>>(ElementRef);

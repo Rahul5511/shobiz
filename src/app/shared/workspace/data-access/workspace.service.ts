@@ -1,3 +1,4 @@
+import { DisableUserHandover } from '../models/disable-user.models';
 import {
   nextEventCity,
   blankPerson,
@@ -46,7 +47,7 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/login/platform-admin-session';
 import model from '../data/model';
 import QRCode from 'qrcode';
-import { addTransferDemoData } from './transfer-demo-data';
+import { addTransferDemoData, addUserHandoverDemoData } from './transfer-demo-data';
 import { buildUserHierarchy } from '../models/user-hierarchy';
 import { EventRequirementEntry, EventCityListRow } from '../models/event-form.models';
 import {
@@ -118,8 +119,6 @@ export class WorkspaceService {
   pendingAssignments: (RelatedAssignment & { previousUser: string })[] = [];
   disableTarget: any = null;
   disableAssignments: RelatedAssignment[] = [];
-  workTransferUserId = '';
-  workTransferProgress: { userId: string; name: string; transferred: number; remaining: number } | null = null;
   relatedPanel: { title: string; rows: unknown[][] } | null = null;
   constructor() {
     if (this.isAgHead) {
@@ -169,7 +168,9 @@ export class WorkspaceService {
       }
     } catch {}
     this.migrateReviewData();
-    if (addTransferDemoData(this.rows, this.configs)) this.persist();
+    const addedPortfolio = addTransferDemoData(this.rows, this.configs);
+    const addedUsers = addUserHandoverDemoData(this.rows, this.configs);
+    if (addedPortfolio || addedUsers) this.persist();
   }
   private agIdentity = '';
   get isAgHead(): boolean {
@@ -3198,6 +3199,12 @@ export class WorkspaceService {
       (r: any) => (r.addedBy || 'Unknown / legacy creator') === creator,
     );
   }
+  usersCreatedBy(creator: any): any[] {
+    const email = String(creator?.values?.[1] || '').trim().toLowerCase();
+    if (!email) return [];
+    return this.rows.Admin.filter((user: any) => user.id !== creator.id &&
+      String(user.addedBy || '').trim().toLowerCase() === email);
+  }
   relatedAssignments(row: any): RelatedAssignment[] {
     const email = row.values[1],
       name = row.values[0];
@@ -3281,8 +3288,6 @@ export class WorkspaceService {
     }
     this.disableTarget = row;
     this.disableAssignments = this.activeAssignments(row);
-    if (this.workTransferProgress && this.workTransferProgress.userId === row.id)
-      this.workTransferProgress.remaining = this.disableAssignments.length;
     this.error = '';
   }
   activeAssignments(row: any): RelatedAssignment[] {
@@ -3307,71 +3312,6 @@ export class WorkspaceService {
     const status = String(record?.details?.['Event Status'] || record?.values?.[4] || record?.status || '').toLowerCase();
     return !['completed', 'cancelled', 'canceled', 'closed', 'inactive', 'disabled', 'removed', 'archived', 'deleted'].includes(status);
   }
-  get workTransferUser() {
-    return this.rows.Admin.find((row: any) => row.id === this.workTransferUserId);
-  }
-  get workTransferAssignments(): RelatedAssignment[] {
-    return this.workTransferUser ? this.activeAssignments(this.workTransferUser) : [];
-  }
-  openWorkTransfer() {
-    const row = this.disableTarget;
-    if (!row || !this.can('Admin')) return;
-    this.workTransferUserId = row.id;
-    if (this.workTransferProgress?.userId !== row.id)
-      this.workTransferProgress = { userId: row.id, name: row.values[0], transferred: 0, remaining: this.activeAssignments(row).length };
-    this.disableTarget = null;
-    this.error = '';
-    this.notice = '';
-    this.key = 'Admin';
-    this.view = 'user-work-transfer';
-  }
-  returnToUsers() {
-    if (this.workTransferUser && this.workTransferProgress)
-      this.workTransferProgress.remaining = this.workTransferAssignments.length;
-    this.disableTarget = null;
-    this.userView = 'list';
-    this.key = 'Admin';
-    this.view = 'list';
-    this.error = '';
-  }
-  transferSelectedWork(choices: Readonly<Record<string, string>>): boolean {
-    const source = this.workTransferUser;
-    if (!this.can('Admin') || !source || source.values[4] !== 'Active') {
-      this.error = 'This user is no longer available for transfer.';
-      return false;
-    }
-    const current = this.workTransferAssignments;
-    const selected = Object.entries(choices).filter(([, receiver]) => !!receiver);
-    if (!selected.length) {
-      this.error = 'Select a receiving user for at least one assignment.';
-      return false;
-    }
-    const transfers = selected.map(([id, receiver]) => {
-      const assignment = current.find((item) => item.id === id);
-      return { assignment, user: assignment && this.successorsFor(assignment).find((user) => user.id === receiver) };
-    });
-    if (transfers.some((item) => !item.assignment || !item.user || item.user.id === source.id)) {
-      this.error = 'Work or receiving users have changed. Choose a different qualified active user for each selected assignment.';
-      return false;
-    }
-    const snapshot = this.reviewSnapshot();
-    for (const { assignment, user } of transfers) {
-      this.moveAssignment(assignment!, source.values[1], user);
-      const entry = {
-        Action: `Transferred ${assignment!.kind.toLowerCase()} work: ${assignment!.title} to ${user.values[0]}`,
-        User: this.auth.session?.email,
-        Date: new Date().toISOString(),
-      };
-      (source.history ||= []).push(entry);
-      (user.history ||= []).push({ ...entry, Action: `Received ${assignment!.kind.toLowerCase()} work: ${assignment!.title} from ${source.values[0]}` });
-    }
-    if (!this.commitReview(snapshot)) return false;
-    const previousCount = this.workTransferProgress && this.workTransferProgress.userId === source.id ? this.workTransferProgress.transferred : 0;
-    this.workTransferProgress = { userId: source.id, name: source.values[0], transferred: previousCount + transfers.length, remaining: this.workTransferAssignments.length };
-    this.notice = '';
-    this.returnToUsers();
-    return true;
-  }
   successorsFor(assignment: RelatedAssignment): any[] {
     const record = this.rows[assignment.entity]?.find((row: any) => row.id === assignment.recordId);
     const source =
@@ -3393,7 +3333,6 @@ export class WorkspaceService {
     return this.rows.Admin.filter(
       (row: any) =>
         row.id !== this.disableTarget?.id &&
-        row.id !== (this.view === 'user-work-transfer' ? this.workTransferUserId : '') &&
         row.values[4] === 'Active' &&
         required.length &&
         (assignment.entity !== 'user-access' ||
@@ -3402,6 +3341,27 @@ export class WorkspaceService {
           row.details['Access assignment'].Client === assignment.client) &&
         (row.details?.Roles || []).some((role: string) => required.includes(role)),
     );
+  }
+  disableReceivers(assignments: RelatedAssignment[], transferAddedUsers: boolean): any[] {
+    const source = this.disableTarget;
+    return this.rows.Admin.filter((user: any) => {
+      if (!source || user.id === source.id || user.values[4] !== 'Active') return false;
+      if (!assignments.every((item) =>
+        this.successorsFor(item).some((candidate) => candidate.id === user.id),
+      )) return false;
+      // Handing users to a descendant would make the Added by hierarchy cyclic.
+      if (transferAddedUsers) {
+        const seen = new Set<string>();
+        let ancestor = user;
+        while (ancestor?.addedBy) {
+          const creator = ancestor.addedBy.trim().toLowerCase();
+          if (creator === source.values[1].trim().toLowerCase() || seen.has(creator)) return false;
+          seen.add(creator);
+          ancestor = this.rows.Admin.find((candidate: any) => candidate.values[1].trim().toLowerCase() === creator);
+        }
+      }
+      return true;
+    });
   }
   enableUser(candidate: any) {
     const row = candidate.source || candidate;
@@ -3421,9 +3381,12 @@ export class WorkspaceService {
       return;
     this.notice = 'User enabled.';
   }
-  confirmDisable() {
+  confirmDisable(handover?: DisableUserHandover) {
     const row = this.rows.Admin.find((user: any) => user.id === this.disableTarget?.id);
-    if (!row || !this.can('Admin') || row.values[4] !== 'Active') return;
+    if (!row || !this.can('Admin') || row.values[4] !== 'Active') {
+      this.error = 'Choose an active user you can manage. This user or your access may have changed.';
+      return;
+    }
     const snapshot = this.reviewSnapshot();
     if (
       row.values[4] === 'Active' &&
@@ -3433,15 +3396,73 @@ export class WorkspaceService {
       this.error = 'The last active Platform Admin cannot be disabled.';
       return;
     }
+    const previousAssignmentIds = new Set(this.disableAssignments.map((item) => item.id));
     this.disableAssignments = this.activeAssignments(row);
-    if (this.disableAssignments.length) {
+    if (
+      handover &&
+      (previousAssignmentIds.size !== this.disableAssignments.length ||
+        this.disableAssignments.some((item) => !previousAssignmentIds.has(item.id)))
+    ) {
+      this.error = "This user's work has changed. Review the updated selections before disabling.";
+      return;
+    }
+    if (this.disableAssignments.length && !handover) {
       this.error = 'Transfer all active work before disabling this user.';
       return;
+    }
+    if (handover) {
+      const ids = new Set(handover.assignmentIds);
+      const selected = this.disableAssignments.filter((item) => ids.has(item.id));
+      const receiver = this.rows.Admin.find((user: any) => user.id === handover.receiverId);
+      const addedUsers = this.usersCreatedBy(row);
+      const needsReceiver = selected.length > 0 || (handover.transferAddedUsers && addedUsers.length > 0);
+      if (
+        selected.length !== ids.size ||
+        (needsReceiver && !this.disableReceivers(selected, handover.transferAddedUsers).some(
+          (user) => user.id === receiver?.id,
+        ))
+      ) {
+        this.error = 'Choose a qualified active receiving user for the selected work. Work or users may have changed.';
+        return;
+      }
+      const at = new Date().toISOString();
+      for (const assignment of this.disableAssignments) {
+        const successor = ids.has(assignment.id) ? receiver : undefined;
+        this.moveAssignment(assignment, row.values[1], successor);
+        (row.history ||= []).push({
+          Action: successor
+            ? `Transferred ${assignment.kind.toLowerCase()} work: ${assignment.title} to ${successor.values[0]}`
+            : `Queued ${assignment.kind.toLowerCase()} work for reassignment: ${assignment.title}`,
+          User: this.auth.session?.email,
+          Date: at,
+        });
+        if (successor) {
+          (successor.history ||= []).push({
+            Action: `Received ${assignment.kind.toLowerCase()} work: ${assignment.title} from ${row.values[0]}`,
+            User: this.auth.session?.email,
+            Date: at,
+          });
+        } else {
+          this.pendingAssignments = this.pendingAssignments.filter((item) => item.id !== assignment.id);
+          this.pendingAssignments.push({ ...assignment, previousUser: row.values[1] });
+        }
+      }
+      if (handover.transferAddedUsers && receiver) {
+        for (const user of addedUsers) {
+          user.addedBy = receiver.values[1];
+          (user.history ||= []).push({
+            Action: `User handover from ${row.values[0]} (${row.values[1]}) to ${receiver.values[0]} (${receiver.values[1]})`,
+            User: this.auth.session?.email,
+            Date: at,
+          });
+        }
+      }
     }
     row.values[4] = 'Disabled';
     row.history ||= [];
     row.history.push({
       Action: 'Disabled',
+      ...(handover?.reason.trim() ? { Reason: handover.reason.trim() } : {}),
       User: this.auth.session?.email,
       Date: new Date().toISOString(),
     });
@@ -3459,7 +3480,8 @@ export class WorkspaceService {
     )
       return;
     this.disableTarget = null;
-    if (this.workTransferProgress?.userId === row.id) this.workTransferProgress = null;
+    this.disableAssignments = [];
+    this.error = '';
     this.notice = 'User disabled.';
     if (self) this.auth.logout();
   }

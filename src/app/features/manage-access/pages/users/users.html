@@ -95,41 +95,6 @@
     </section>
   }
 }
-@if (s.view === 'list' && !s.disableTarget) {
-  @if (transferNotification; as progress) {
-    <ngage-alert
-      class="transfer-snackbar"
-      [tone]="progress.remaining ? 'alert' : 'positive'"
-      dismissLabel="Dismiss transfer status"
-      (dismissed)="dismissTransferNotification()"
-    >
-      <span>
-        @if (progress.remaining) {
-          {{ progress.transferred }} assignment{{
-            progress.transferred === 1 ? '' : 's'
-          }}
-          transferred for {{ progress.name }}. {{ progress.remaining }} active assignment{{
-            progress.remaining === 1 ? '' : 's'
-          }}
-          remain.
-        } @else {
-          Work transferred for {{ progress.name }}. No active assignments remain.
-        }
-      </span>
-        @if (progress.remaining) {
-          <button
-            type="button"
-            ngageAlertAction
-            ngageButton
-            variant="border"
-            (click)="continueTransfer()"
-          >
-            Continue transfer
-          </button>
-        }
-    </ngage-alert>
-  }
-}
 @if (s.userView === 'list' || s.view !== 'list') {
   <app-workspace-record-list />
 }

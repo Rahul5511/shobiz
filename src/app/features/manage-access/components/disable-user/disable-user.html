@@ -1,50 +1,162 @@
 <dialog
-  #dialog
-  (cancel)="s.disableTarget = null"
-  aria-labelledby="disable-title"
-  aria-describedby="disable-description"
+  ngageModal
+  heading="Disable 1 user?"
+  [description]="name + ' will be disabled.'"
+  [isOpen]="true"
+  [scrollBody]="true"
+  (closeRequested)="close()"
 >
-  <header class="dialog-header">
-    <h2 id="disable-title">Disable {{ s.disableTarget?.values[0] }}</h2>
-    <p id="disable-description">
-      @if (s.disableAssignments.length) {
-        Transfer all active work before disabling this user.
-      } @else {
-        This user has no active assignments. Confirm to disable their login.
-      }
-    </p>
-  </header>
-  <div class="dialog-body">
-    @if (s.disableAssignments.length) {
-      <p class="assignment-title">
-        {{ s.disableAssignments.length }} active assignment{{
-          s.disableAssignments.length === 1 ? '' : 's'
-        }}
-        remaining
-      </p>
-      <p class="assignment-help">
-        Choose a receiving user for each assignment on the Clients and Events tabs. Calling work is
-        included under Events.
-      </p>
-      <p class="assignment-help">
-        The user will stay active. Return here and click Disable again after all work has been
-        transferred.
-      </p>
+  <form id="disable-user-form" (ngSubmit)="submit()">
+    <section class="user-summary" aria-label="User to disable">
+      <ngage-avatar [label]="name" [initials]="initials" />
+      <div class="user-details">
+        <strong>{{ name }}</strong>
+        <p>{{ s.roleLabels(user?.details?.Roles || []) }} · {{ user?.values[1] }}</p>
+      </div>
+      <ngage-tag tone="positive">Active</ngage-tag>
+    </section>
+    @if (hasHandover) {
+      <section class="handover" aria-labelledby="handover-title">
+        <h3 id="handover-title">Hand over {{ name }}'s work</h3>
+        <p class="hint">
+          Choose a receiving user for the selected work. Unchecked events and clients will be queued
+          for reassignment.
+        </p>
+        <label class="receiver-field" for="disable-receiver">
+          <span
+            >Reassign to
+            @if (needsReceiver) {
+              <span class="required">*</span>
+            }
+          </span>
+          <select
+            id="disable-receiver"
+            name="receiver"
+            ngageInput
+            [(ngModel)]="receiverId"
+            [required]="needsReceiver"
+            [disabled]="saving() || !needsReceiver"
+            aria-describedby="receiver-help"
+            (ngModelChange)="s.error = ''"
+          >
+            <option value="">Select receiving user</option>
+            @for (receiver of receivers; track receiver.id) {
+              <option [value]="receiver.id">
+                {{ receiver.values[0] }} - {{ s.roleLabels(receiver.details?.Roles || []) }}
+              </option>
+            }
+          </select>
+        </label>
+        <p id="receiver-help" class="hint">
+          @if (needsReceiver && !receivers.length) {
+            No active user is qualified for all selected work. Adjust your selections to transfer
+            eligible work; unchecked work will be queued.
+          } @else {
+            Only active users qualified for all selected work are shown.
+          }
+        </p>
+        <div class="work-options" role="group" aria-label="Work to hand over">
+          @if (eventWork.length) {
+            <label class="work-option">
+              <input
+                type="checkbox"
+                ngageChoice="checkbox"
+                name="events"
+                [(ngModel)]="events"
+                [disabled]="saving()"
+                (ngModelChange)="selectionChanged()"
+              />
+              <span
+                ><strong
+                  >{{ eventWork.length }} event / calling assignment{{
+                    eventWork.length === 1 ? '' : 's'
+                  }}</strong
+                >
+                <small>{{ titles(eventWork) }}</small></span
+              >
+            </label>
+          }
+          @if (clientWork.length) {
+            <label class="work-option">
+              <input
+                type="checkbox"
+                ngageChoice="checkbox"
+                name="clients"
+                [(ngModel)]="clients"
+                [disabled]="saving()"
+                (ngModelChange)="selectionChanged()"
+              />
+              <span
+                ><strong
+                  >{{ clientWork.length }} client assignment{{
+                    clientWork.length === 1 ? '' : 's'
+                  }}</strong
+                >
+                <small>{{ titles(clientWork) }}</small></span
+              >
+            </label>
+          }
+          @if (usersAdded.length) {
+            <label class="work-option">
+              <input
+                type="checkbox"
+                ngageChoice="checkbox"
+                name="addedUsers"
+                [(ngModel)]="addedUsers"
+                [disabled]="saving()"
+                (ngModelChange)="selectionChanged()"
+              />
+              <span
+                ><strong
+                  >{{ usersAdded.length }} user{{ usersAdded.length === 1 ? '' : 's' }} they
+                  added</strong
+                >
+                <small aria-live="polite">
+                  @if (!addedUsers) {
+                    Their Added by stays as {{ name }}.
+                  } @else if (receivingUserName) {
+                    Their Added by changes to {{ receivingUserName }}.
+                  } @else {
+                    Their Added by changes to the receiving user you select.
+                  }
+                </small></span
+              >
+            </label>
+          }
+        </div>
+      </section>
     }
+    <label class="reason-field" for="disable-reason"
+      ><span>Reason</span>
+      <input
+        id="disable-reason"
+        name="reason"
+        ngageInput
+        [(ngModel)]="reason"
+        [disabled]="saving()"
+        placeholder="e.g. Left the company"
+        maxlength="500"
+      />
+    </label>
+    <p class="disable-warning">
+      {{ name }} is signed out right away and can no longer log in. Their remarks, approvals and
+      history stay. You can enable them again later.
+    </p>
     @if (s.error) {
       <p class="dialog-error" role="alert">{{ s.error }}</p>
     }
-  </div>
-  <footer class="dialog-footer">
-    <button type="button" (click)="s.disableTarget = null" ngageButton variant="border">
+  </form>
+  <footer ngageModalFooter class="dialog-footer">
+    <button type="button" ngageButton variant="border" [disabled]="saving()" (click)="close()">
       Cancel
     </button>
-    @if (s.disableAssignments.length) {
-      <button type="button" (click)="s.openWorkTransfer()" ngageButton>
-        Transfer / Reassign Work
-      </button>
-    } @else {
-      <button type="button" (click)="s.confirmDisable()" ngageButton>Confirm disable</button>
-    }
+    <button
+      type="submit"
+      form="disable-user-form"
+      ngageButton
+      [disabled]="saving() || (needsReceiver && !receiverId)"
+    >
+      {{ saving() ? 'Disabling…' : 'Disable user' }}
+    </button>
   </footer>
 </dialog>

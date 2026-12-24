@@ -36,6 +36,8 @@ The exported orange backgrounds are retained. Solid button and positive/warning 
 
 ## Examples
 
+For a long form in `dialog[ngageModal]`, set `[scrollBody]="true"` to keep the header and projected footer visible while the body scrolls. Give the projected footer `flex: 0 0 auto`. Very short viewports use a single dialog scroll region so the content remains reachable.
+
 `NgageThemeToggle` provides a compact animated sun/moon switch. Bind `[dark]`
 and handle `(darkChange)` in the consumer; the component does not persist
 settings. The workspace integrates it with the existing theme settings and
